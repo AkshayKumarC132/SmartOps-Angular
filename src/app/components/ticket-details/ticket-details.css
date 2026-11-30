@@ -1752,3 +1752,39 @@
 .docx-preview-container .msdoc-root * {
   box-sizing: border-box;
 }
+
+
+/* ==========================================
+   TICKET COMMENTS
+========================================== */
+
+.comments-section { margin-top: 20px; }
+.comment-input-container { margin-top: 18px; }
+.comment-input {
+  width: 100%; min-height: 100px; resize: vertical; box-sizing: border-box;
+  padding: 14px; border: 1px solid #d0d5dd; border-radius: 10px;
+  background: #ffffff; color: #344054; font: inherit; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.comment-input:focus { border-color: #20a99e; box-shadow: 0 0 0 3px rgba(32,169,158,0.12); }
+.comment-input:disabled { opacity: 0.7; }
+.comment-input-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+.comment-input-footer small { color: #667085; }
+.comment-submit-button { border: none; border-radius: 8px; padding: 10px 18px; background: #0d9488; color: white; font-weight: 600; cursor: pointer; transition: background 0.2s, opacity 0.2s; }
+.comment-submit-button:hover:not(:disabled) { background: #0f766e; }
+.comment-submit-button:disabled { opacity: 0.5; cursor: not-allowed; }
+.comments-list { display: flex; flex-direction: column; gap: 18px; margin-top: 24px; }
+.comment-item { display: flex; align-items: flex-start; gap: 14px; padding: 16px 0; border-bottom: 1px solid #eaecf0; }
+.comment-avatar { width: 38px; height: 38px; min-width: 38px; border-radius: 50%; background: #e6f4f1; color: #0f766e; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.comment-content { flex: 1; min-width: 0; }
+.comment-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+.comment-meta strong { color: #344054; font-size: 14px; }
+.comment-meta span { color: #667085; font-size: 12px; }
+.comment-text { color: #475467; font-size: 14px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comments-empty, .comments-loading { padding: 22px 10px; text-align: center; color: #667085; font-size: 14px; }
+.comment-error { color: #b42318; font-size: 13px; margin-top: 12px; }
+@media (max-width: 600px) {
+  .comment-input-footer { align-items: flex-end; }
+  .comment-submit-button { padding: 9px 14px; }
+  .comment-meta { flex-direction: column; align-items: flex-start; gap: 4px; }
+}

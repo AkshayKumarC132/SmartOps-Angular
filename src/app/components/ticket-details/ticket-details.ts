@@ -39,6 +39,13 @@ export class TicketDetails implements OnInit, OnDestroy {
   ticket: any = null;
   ticketId: number | null = null;
 
+  // Ticket comments
+  comments: any[] = [];
+  commentsLoading = false;
+  commentSubmitting = false;
+  newComment = '';
+  commentsError = '';
+
   users: User[] = [];
   teams: any[] = [];
   teamsLoading = false;
@@ -896,6 +903,60 @@ onEscapeKey(event: Event): void {
     }
   }
 
+
+  // ============================================
+  // TICKET COMMENTS
+  // ============================================
+
+  loadComments(): void {
+    if (!this.ticketId) return;
+
+    this.commentsLoading = true;
+    this.commentsError = '';
+
+    this.ticketService.getTicketComments(this.ticketId).subscribe({
+      next: (response: any) => {
+        const activities = Array.isArray(response?.Data) ? response.Data : [];
+        this.comments = activities
+          .filter((activity: any) => activity?.action === 'COMMENT_ADDED')
+          .sort((a: any, b: any) =>
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          );
+        this.commentsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Failed to load ticket comments:', error);
+        this.commentsLoading = false;
+        this.commentsError = this.readApiError(error, 'Unable to load comments.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  addComment(): void {
+    if (!this.ticketId || !this.newComment.trim() || this.commentSubmitting) return;
+
+    this.commentSubmitting = true;
+    this.commentsError = '';
+    const commentText = this.newComment.trim();
+
+    this.ticketService.addTicketComment(this.ticketId, commentText).subscribe({
+      next: () => {
+        this.newComment = '';
+        this.commentSubmitting = false;
+        this.loadComments();
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Failed to add ticket comment:', error);
+        this.commentSubmitting = false;
+        this.commentsError = this.readApiError(error, 'Unable to add comment.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   ngOnDestroy(): void {
     this.releaseAttachmentPreviewUrl();
   }
@@ -1213,6 +1274,7 @@ onEscapeKey(event: Event): void {
         console.log('FULL TICKET RESPONSE:', response);
 
         this.ticket = response;
+        this.loadComments();
 
         this.setEditValuesFromTicket();
         this.setCurrentAssignee();

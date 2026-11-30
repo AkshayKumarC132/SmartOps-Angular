@@ -749,6 +749,69 @@
         </p>
 
       </section>
+
+      <!-- COMMENTS SECTION -->
+      <section class="ticket-card content-card comments-section">
+        <div class="section-heading">
+          <div class="section-icon">💬</div>
+          <div>
+            <h2>Comments</h2>
+            <p>Discussion about this ticket</p>
+          </div>
+        </div>
+
+        <div class="comment-input-container">
+          <textarea
+            class="comment-input"
+            [(ngModel)]="newComment"
+            rows="3"
+            maxlength="5000"
+            placeholder="Write a comment..."
+            [disabled]="commentSubmitting"
+            aria-label="Write a ticket comment"
+          ></textarea>
+          <div class="comment-input-footer">
+            <small>{{ newComment.length }}/5000</small>
+            <button
+              type="button"
+              class="comment-submit-button"
+              [disabled]="commentSubmitting || !newComment.trim()"
+              (click)="addComment()"
+            >
+              {{ commentSubmitting ? 'Posting...' : 'Post Comment' }}
+            </button>
+          </div>
+        </div>
+
+        <p *ngIf="commentsError" class="comment-error" role="alert">
+          {{ commentsError }}
+        </p>
+
+        <div *ngIf="commentsLoading" class="comments-loading">Loading comments...</div>
+
+        <div *ngIf="!commentsLoading && comments.length" class="comments-list">
+          <div *ngFor="let comment of comments" class="comment-item">
+            <div class="comment-avatar">
+              {{ (comment.performed_by || 'U').charAt(0).toUpperCase() }}
+            </div>
+            <div class="comment-content">
+              <div class="comment-meta">
+                <strong>{{ comment.performed_by || 'User' }}</strong>
+                <span>{{ comment.created_at | date:'medium' }}</span>
+              </div>
+              <div class="comment-text">{{ comment.description }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          *ngIf="!commentsLoading && !comments.length && !commentsError"
+          class="comments-empty"
+        >
+          No comments yet. Start the discussion.
+        </div>
+      </section>
+
  <!-- BOTTOM SAVE ACTIONS -->
 <div
   *ngIf="isEditing"
