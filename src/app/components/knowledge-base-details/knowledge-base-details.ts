@@ -10,10 +10,6 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import Swal from 'sweetalert2';
 
-// =========================================================
-// KNOWLEDGE BASE ARTICLE
-// =========================================================
-
 interface KBArticle {
   id: number;
   title: string;
@@ -29,15 +25,23 @@ interface KBArticle {
   updated_at?: string;
   slug?: string;
   rendered_content?: string;
-
   helpful_count?: number;
   not_helpful_count?: number;
   current_user_feedback?: 'like' | 'dislike' | null;
 }
 
-// =========================================================
-// COMPONENT
-// =========================================================
+interface KBArticleVersion {
+  id?: number;
+  version_number: number;
+  title: string;
+  content: string;
+  summary?: string;
+  category?: string;
+  tags?: any;
+  status?: string;
+  changed_by?: any;
+  created_at?: string;
+}
 
 @Component({
   selector: 'app-knowledge-base-details',
@@ -48,21 +52,25 @@ interface KBArticle {
 })
 export class KnowledgeBaseDetails implements OnInit {
 
-  // ARTICLE
   article: KBArticle | null = null;
 
-  // PAGE STATE
   loading = true;
   errorMessage = '';
   unpublishing = false;
   publishing = false;
 
-  // FEEDBACK
   feedback: 'like' | 'dislike' | null = null;
   feedbackSubmitted = false;
   feedbackSubmitting = false;
 
-  // API
+  // VERSION HISTORY
+  versions: KBArticleVersion[] = [];
+  versionsLoading = false;
+  versionsError = '';
+  versionsModalOpen = false;
+  selectedVersion: KBArticleVersion | null = null;
+  restoringVersion = false;
+
   private apiUrl = `${environment.apiUrl}/kb/articles/`;
 
   constructor(
@@ -72,14 +80,8 @@ export class KnowledgeBaseDetails implements OnInit {
     private cdr: ChangeDetectorRef
   ) {}
 
-  // =======================================================
-  // INIT
-  // =======================================================
-
   ngOnInit(): void {
     const articleId = this.route.snapshot.paramMap.get('id');
-
-    console.log('Knowledge Base Article ID:', articleId);
 
     if (!articleId) {
       this.loading = false;
@@ -91,25 +93,16 @@ export class KnowledgeBaseDetails implements OnInit {
     this.loadArticle(articleId);
   }
 
-  // =======================================================
-  // LOAD ARTICLE
-  // =======================================================
-
   loadArticle(articleId: string): void {
     this.loading = true;
     this.errorMessage = '';
 
     const url = `${this.apiUrl}${articleId}/`;
 
-    console.log('Knowledge Base Article API URL:', url);
-
     this.http.get<KBArticle>(url).subscribe({
       next: (response) => {
-        console.log('Knowledge Base Article Response:', response);
-
         this.article = response;
 
-        // Restore feedback saved for the logged-in user.
         this.feedback = response.current_user_feedback ?? null;
 
         this.feedbackSubmitted =
@@ -119,17 +112,11 @@ export class KnowledgeBaseDetails implements OnInit {
         this.loading = false;
         this.errorMessage = '';
 
-        console.log('Article loaded:', this.article);
-        console.log('Current user feedback:', this.feedback);
-
         this.cdr.detectChanges();
       },
 
       error: (error) => {
         console.error('Knowledge Base Article API Error:', error);
-        console.error('Status:', error.status);
-        console.error('Error body:', error.error);
-        console.error('URL:', error.url);
 
         this.loading = false;
         this.article = null;
@@ -153,6 +140,184 @@ export class KnowledgeBaseDetails implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  // =======================================================
+  // VERSION HISTORY
+  // =======================================================
+
+  openVersionHistory(): void {
+    if (!this.article) {
+      return;
+    }
+
+    this.versionsModalOpen = true;
+    this.versionsLoading = true;
+    this.versionsError = '';
+    this.selectedVersion = null;
+    this.versions = [];
+
+    const url = `${this.apiUrl}${this.article.id}/versions/`;
+
+    this.http.get<any>(url).subscribe({
+      next: (response) => {
+        if (Array.isArray(response)) {
+          this.versions = response;
+        } else if (Array.isArray(response?.results)) {
+          this.versions = response.results;
+        } else if (Array.isArray(response?.versions)) {
+          this.versions = response.versions;
+        } else {
+          this.versions = [];
+        }
+
+        this.versions.sort(
+          (a, b) => b.version_number - a.version_number
+        );
+
+        this.versionsLoading = false;
+
+        if (this.versions.length > 0) {
+          this.selectedVersion = this.versions[0];
+        }
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error) => {
+        console.error('Version history error:', error);
+
+        this.versionsLoading = false;
+        this.versionsError =
+          error.error?.detail ||
+          'Unable to load version history.';
+
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  closeVersionHistory(): void {
+    this.versionsModalOpen = false;
+    this.selectedVersion = null;
+  }
+
+  selectVersion(version: KBArticleVersion): void {
+    this.selectedVersion = version;
+  }
+
+  // =======================================================
+  // RESTORE VERSION
+  // =======================================================
+
+  async restoreVersion(version: KBArticleVersion): Promise<void> {
+    if (!this.article || this.restoringVersion) {
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      title: `Restore Version ${version.version_number}?`,
+      text: 'The selected version will become the current article content. The current content will remain in version history.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Restore Version',
+      cancelButtonText: 'Cancel',
+      reverseButtons: true,
+      confirmButtonColor: '#239f99',
+      cancelButtonColor: '#6b7280'
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    this.restoringVersion = true;
+
+    const url = `${this.apiUrl}${this.article.id}/restore/`;
+
+    const payload = {
+      version_number: version.version_number
+    };
+
+    this.http.post<any>(url, payload).subscribe({
+      next: (response) => {
+        this.restoringVersion = false;
+        this.versionsModalOpen = false;
+
+        const articleId = String(this.article?.id);
+
+        this.cdr.detectChanges();
+
+        void Swal.fire({
+          title: 'Version Restored!',
+          text: `Version ${version.version_number} has been restored successfully.`,
+          icon: 'success',
+          confirmButtonColor: '#239f99'
+        }).then(() => {
+          this.loadArticle(articleId);
+        });
+      },
+
+      error: (error) => {
+        console.error('Restore version error:', error);
+
+        this.restoringVersion = false;
+        this.cdr.detectChanges();
+
+        void Swal.fire({
+          title: 'Restore Failed',
+          text:
+            error.error?.detail ||
+            error.error?.message ||
+            'Unable to restore this version.',
+          icon: 'error',
+          confirmButtonColor: '#d33'
+        });
+      }
+    });
+  }
+
+  formatVersionDate(date: string | null | undefined): string {
+    if (!date) {
+      return 'Unknown date';
+    }
+
+    const parsedDate = new Date(date);
+
+    if (isNaN(parsedDate.getTime())) {
+      return 'Unknown date';
+    }
+
+    return parsedDate.toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  getVersionAuthor(version: KBArticleVersion): string {
+    const author = version.changed_by;
+
+    if (!author) {
+      return 'Unknown';
+    }
+
+    if (typeof author === 'string') {
+      return author;
+    }
+
+    if (typeof author === 'object') {
+      return (
+        author.username ||
+        author.email ||
+        author.name ||
+        'Unknown'
+      );
+    }
+
+    return 'Unknown';
   }
 
   // =======================================================
@@ -180,7 +345,7 @@ export class KnowledgeBaseDetails implements OnInit {
   }
 
   // =======================================================
-  // CHECK PUBLISHED STATUS
+  // PUBLISHED STATUS
   // =======================================================
 
   isPublished(): boolean {
@@ -196,7 +361,7 @@ export class KnowledgeBaseDetails implements OnInit {
   }
 
   // =======================================================
-  // CHECK DRAFT STATUS
+  // DRAFT STATUS
   // =======================================================
 
   isDraft(): boolean {
@@ -212,9 +377,7 @@ export class KnowledgeBaseDetails implements OnInit {
   }
 
   // =======================================================
-  // UNPUBLISH ARTICLE
-  // PATCH /kb/articles/{id}/
-  // Payload: { status: 'draft' }
+  // UNPUBLISH
   // =======================================================
 
   async unpublishArticle(): Promise<void> {
@@ -248,17 +411,10 @@ export class KnowledgeBaseDetails implements OnInit {
     const articleId = this.article.id;
     const url = `${this.apiUrl}${articleId}/`;
 
-    const payload = {
+    this.http.patch<any>(url, {
       status: 'draft'
-    };
-
-    console.log('Unpublish API URL:', url);
-    console.log('Unpublish payload:', payload);
-
-    this.http.patch<any>(url, payload).subscribe({
+    }).subscribe({
       next: (response) => {
-        console.log('Article unpublished successfully:', response);
-
         this.unpublishing = false;
 
         if (this.article) {
@@ -286,16 +442,14 @@ export class KnowledgeBaseDetails implements OnInit {
 
         this.unpublishing = false;
 
-        const errorMessage =
-          error.error?.detail ||
-          error.error?.message ||
-          'Unable to unpublish the article.';
-
         this.cdr.detectChanges();
 
         void Swal.fire({
           title: 'Unpublish failed',
-          text: errorMessage,
+          text:
+            error.error?.detail ||
+            error.error?.message ||
+            'Unable to unpublish the article.',
           icon: 'error',
           confirmButtonText: 'OK',
           confirmButtonColor: '#d33'
@@ -305,9 +459,7 @@ export class KnowledgeBaseDetails implements OnInit {
   }
 
   // =======================================================
-  // PUBLISH ARTICLE
-  // PATCH /kb/articles/{id}/
-  // Payload: { status: 'published' }
+  // PUBLISH
   // =======================================================
 
   async publishArticle(): Promise<void> {
@@ -341,46 +493,21 @@ export class KnowledgeBaseDetails implements OnInit {
     const articleId = this.article.id;
     const url = `${this.apiUrl}${articleId}/`;
 
-    const payload = {
+    this.http.patch<any>(url, {
       status: 'published'
-    };
-
-    console.log('Publish API URL:', url);
-    console.log('Publish payload:', payload);
-
-    this.http.patch<any>(url, payload).subscribe({
+    }).subscribe({
       next: (response) => {
-        console.log('Article published successfully:', response);
-
         this.publishing = false;
 
         if (this.article) {
           this.article = {
             ...this.article,
-            status: response?.status || 'published',
+            ...response,
+            status: 'published',
             published_at:
               response?.published_at ??
               this.article.published_at ??
               new Date().toISOString()
-          };
-        }
-
-        if (
-          response &&
-          typeof response === 'object' &&
-          this.article
-        ) {
-          this.article = {
-            ...this.article,
-            ...response,
-            status: response.status || 'published'
-          };
-        }
-
-        if (this.article) {
-          this.article = {
-            ...this.article,
-            status: 'published'
           };
         }
 
@@ -400,16 +527,14 @@ export class KnowledgeBaseDetails implements OnInit {
 
         this.publishing = false;
 
-        const errorMessage =
-          error.error?.detail ||
-          error.error?.message ||
-          'Unable to publish the article.';
-
         this.cdr.detectChanges();
 
         void Swal.fire({
           title: 'Publish failed',
-          text: errorMessage,
+          text:
+            error.error?.detail ||
+            error.error?.message ||
+            'Unable to publish the article.',
           icon: 'error',
           confirmButtonText: 'OK',
           confirmButtonColor: '#d33'
@@ -419,13 +544,10 @@ export class KnowledgeBaseDetails implements OnInit {
   }
 
   // =======================================================
-  // ARTICLE FEEDBACK
-  // Uses existing ArticleFeedbackSerializer
-  // POST /kb/articles/{id}/feedback/
+  // FEEDBACK
   // =======================================================
 
   submitFeedback(type: 'like' | 'dislike'): void {
-
     if (
       !this.article ||
       this.feedbackSubmitted ||
@@ -447,28 +569,19 @@ export class KnowledgeBaseDetails implements OnInit {
 
     this.feedbackSubmitting = true;
 
-    console.log('Submitting article feedback:', payload);
-    console.log('Feedback API URL:', url);
-
     this.http.post<any>(url, payload).subscribe({
-
-      next: (response) => {
-        console.log('Feedback saved successfully:', response);
-
+      next: () => {
         this.feedback = type;
         this.feedbackSubmitted = true;
         this.feedbackSubmitting = false;
 
         this.cdr.detectChanges();
 
-        // Reload authoritative counts and saved user feedback.
         this.loadArticle(String(articleId));
       },
 
       error: (error) => {
         console.error('Feedback submission failed:', error);
-        console.error('Feedback API status:', error.status);
-        console.error('Feedback API response:', error.error);
 
         this.feedbackSubmitting = false;
 
@@ -556,16 +669,12 @@ export class KnowledgeBaseDetails implements OnInit {
   }
 
   // =======================================================
-  // HELPFUL COUNT
+  // FEEDBACK COUNTS
   // =======================================================
 
   getLikes(article: KBArticle): number {
     return article.helpful_count ?? 0;
   }
-
-  // =======================================================
-  // NOT HELPFUL COUNT
-  // =======================================================
 
   getDislikes(article: KBArticle): number {
     return article.not_helpful_count ?? 0;

@@ -524,3 +524,426 @@
   }
 
 }
+
+/* =========================================================
+   VERSION HISTORY BUTTON
+========================================================= */
+
+.versions-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.versions-button:hover {
+  background: #eaf1f8;
+  border-color: #cbd5e1;
+}
+
+
+/* =========================================================
+   VERSION MODAL OVERLAY
+========================================================= */
+
+.version-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+
+/* =========================================================
+   VERSION MODAL
+========================================================= */
+
+.version-modal {
+  width: 100%;
+  max-width: 1100px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.2);
+}
+
+
+/* =========================================================
+   MODAL HEADER
+========================================================= */
+
+.version-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 24px 28px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.version-modal-header h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.version-modal-header p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.version-close-button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: white;
+  color: #6b7280;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.version-close-button:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+
+/* =========================================================
+   MODAL BODY
+========================================================= */
+
+.version-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  overflow: hidden;
+}
+
+
+/* =========================================================
+   VERSION LIST
+========================================================= */
+
+.version-list {
+  padding: 22px 16px;
+  overflow-y: auto;
+  border-right: 1px solid #e5e7eb;
+  background: #f8fafc;
+}
+
+.version-list h3 {
+  margin: 0 0 16px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #374151;
+}
+
+.version-list-item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  margin-bottom: 8px;
+  text-align: left;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: white;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.version-list-item:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.version-list-item.active-version {
+  border-color: #239f99;
+  background: #effcfb;
+  box-shadow: 0 0 0 1px #239f99;
+}
+
+.version-item-top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.version-item-top strong {
+  font-size: 14px;
+  color: #111827;
+}
+
+.latest-version-badge {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: #d1fae5;
+  color: #047857;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.version-date {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.version-author {
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+
+/* =========================================================
+   VERSION PREVIEW
+========================================================= */
+
+.version-preview {
+  padding: 26px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.version-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.version-preview-header h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  color: #111827;
+}
+
+.version-preview-date {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.restore-version-button {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 1px solid #a7e1c3;
+  border-radius: 8px;
+  background: #e7f8ef;
+  color: #168b57;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.restore-version-button:hover:not(:disabled) {
+  background: #d8f4e5;
+}
+
+.restore-version-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.version-preview-title {
+  margin: 22px 0 12px;
+  font-size: 24px;
+  line-height: 1.4;
+  color: #111827;
+}
+
+.version-preview-summary {
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.version-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.version-preview-meta span {
+  padding: 6px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #f9fafb;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.version-preview-content {
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fafafa;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.version-preview-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 13px;
+}
+
+.version-tag {
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+}
+
+
+/* =========================================================
+   MODAL STATES
+========================================================= */
+
+.version-loading,
+.version-error,
+.version-empty {
+  padding: 40px 24px;
+  text-align: center;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.version-error {
+  color: #dc2626;
+}
+
+
+/* =========================================================
+   MODAL FOOTER
+========================================================= */
+
+.version-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 24px;
+  border-top: 1px solid #e5e7eb;
+  background: #fafafa;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.version-footer-close {
+  padding: 9px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: white;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.version-footer-close:hover {
+  background: #f3f4f6;
+}
+
+
+/* =========================================================
+   RESPONSIVE VERSION MODAL
+========================================================= */
+
+@media (max-width: 768px) {
+
+  .version-modal-overlay {
+    padding: 10px;
+  }
+
+  .version-modal {
+    max-height: 95vh;
+  }
+
+  .version-modal-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .version-list {
+    max-height: 220px;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .version-preview {
+    max-height: 400px;
+    padding: 20px;
+  }
+
+  .version-preview-header {
+    flex-direction: column;
+  }
+
+  .restore-version-button {
+    width: 100%;
+  }
+
+  .version-preview-title {
+    font-size: 20px;
+  }
+
+  .version-modal-header {
+    padding: 20px;
+  }
+
+  .version-modal-footer {
+    padding: 14px 20px;
+  }
+
+  .article-actions {
+    flex-wrap: wrap;
+  }
+
+  .versions-button,
+  .edit-button,
+  .unpublish-button,
+  .publish-button {
+    flex: 1;
+  }
+
+}
+/* SweetAlert popup above Version History modal */
+.swal2-container {
+  z-index: 20000 !important;
+}

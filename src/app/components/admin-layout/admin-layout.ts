@@ -83,12 +83,10 @@ export class AdminLayout implements OnInit, OnDestroy {
 
       });
 
-    // Start a single notification polling mechanism.
-    // The service performs the initial request immediately,
-    // followed by requests at the configured interval.
-    // The service checks for a valid session before making any request.
+    // Start the WebSocket notification service.
+    // Notification history is loaded once through REST.
     if (this.authService.isLoggedIn()) {
-      this.notificationService.startPolling();
+      this.notificationService.connectWebSocket();;
     }
   }
 
@@ -179,8 +177,8 @@ export class AdminLayout implements OnInit, OnDestroy {
 
   logout(): void {
 
-  // Stop notification polling immediately
-  this.notificationService.stopPolling();
+  // Disconnect WebSocket immediately on logout.
+  this.notificationService.disconnectWebSocket();
 
   this.authService.logoutApi().subscribe({
     next: (response) => {
@@ -213,9 +211,8 @@ export class AdminLayout implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
 
-    // Release the notification badge subscription.
-    // Do not stop polling here because the layout may be
-    // recreated while the authenticated session remains active.
+   // Release the notification badge subscription.
+// The root notification service manages the WebSocket lifecycle.
     this.notificationSubscription?.unsubscribe();
 
     // Release navigation lock subscription.

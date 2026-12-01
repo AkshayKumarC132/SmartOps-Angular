@@ -1,7 +1,7 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from './auth.service';
+import { NotificationWebSocketService } from './notification-websocket.service';
 
 import {
   BehaviorSubject,
@@ -9,10 +9,8 @@ import {
   Subject,
   Subscription,
   map,
-  timer,
   catchError,
   of,
-  finalize,
   takeUntil
 } from 'rxjs';
 
@@ -40,6 +38,10 @@ export interface NotificationItem {
   deliveryStatus: string;
 }
 
+// =========================================================
+// NOTIFICATION SERVICE
+// =========================================================
+
 @Injectable({
   providedIn: 'root'
 })
@@ -55,28 +57,19 @@ export class NotificationService {
   private readonly readStorageKey =
     'smartops_read_notifications';
 
-  // Check only the Notifications API every 30 seconds.
-  private readonly pollingIntervalMs = 30000;
-
   // =========================================================
-  // POLLING VARIABLES
+  // WEBSOCKET VARIABLES
   // =========================================================
 
-  private pollingSubscription?: Subscription;
+  private webSocketSubscription: Subscription | null = null;
 
-  // Tracks the active polling HTTP request so logout can cancel it.
-  private pollingRequestSubscription?: Subscription;
-
-  private readonly sessionEndedSubscription: Subscription;
-
-  private pollingStarted = false;
+  private webSocketStarted = false;
 
   private initialFetchCompleted = false;
 
-  private pollingRequestInProgress = false;
-
-  // Stores IDs already processed by background polling.
   private knownNotificationIds = new Set<number>();
+
+  private readonly sessionEndedSubscription: Subscription;
 
   // =========================================================
   // NOTIFICATION SUBJECTS
@@ -100,71 +93,201 @@ export class NotificationService {
   readonly newNotification$ =
     this.newNotificationSubject.asObservable();
 
+  // =========================================================
+  // CONSTRUCTOR
+  // =========================================================
+
   constructor(
     private http: HttpClient,
-    private authService: AuthService
+    private authService: AuthService,
+    private notificationWebSocketService: NotificationWebSocketService
   ) {
 
-    // Stop polling and cancel pending work whenever the session ends.
-    this.sessionEndedSubscription = this.authService.sessionEnded$.subscribe(() => {
-      this.stopPolling();
-    });
+    this.sessionEndedSubscription =
+      this.authService.sessionEnded$.subscribe(() => {
+        this.disconnectWebSocket();
+      });
 
   }
 
   // =========================================================
-  // START GLOBAL NOTIFICATION POLLING
+  // START NOTIFICATION WEBSOCKET
+  // EXISTING connectWebSocket() CALLS REMAIN COMPATIBLE
   // =========================================================
 
-  startPolling(): void {
+  connectWebSocket(): void {
 
-    // Never start background requests without a valid authenticated session.
-    if (!this.authService.getAccessToken()) {
-      this.stopPolling();
+    const token = this.authService.getAccessToken();
+
+    if (!token) {
+      this.disconnectWebSocket();
       return;
     }
 
-    if (this.pollingStarted) {
+    if (this.webSocketStarted) {
+      return;
+    }
+
+    this.webSocketStarted = true;
+
+    console.log(
+      '[SmartOps Notifications] Starting WebSocket connection.'
+    );
+
+    // Load notification history once.
+    this.loadInitialNotifications();
+
+    // Connect WebSocket.
+    this.notificationWebSocketService.connect(token);
+
+    // Listen for real-time notifications.
+    this.webSocketSubscription =
+      this.notificationWebSocketService.notifications$.subscribe(
+        (item: any) => {
+
+          this.handleIncomingNotification(item);
+
+        }
+      );
+  }
+
+  // =========================================================
+  // STOP NOTIFICATION WEBSOCKET
+  // EXISTING disconnectWebSocket() CALLS REMAIN COMPATIBLE
+  // =========================================================
+
+  disconnectWebSocket(): void {
+
+    this.webSocketSubscription?.unsubscribe();
+    this.webSocketSubscription = null;
+
+    this.notificationWebSocketService.disconnect();
+
+    this.webSocketStarted = false;
+
+    console.log(
+      '[SmartOps Notifications] WebSocket disconnected.'
+    );
+  }
+
+  // =========================================================
+  // LOAD INITIAL NOTIFICATION HISTORY
+  // =========================================================
+
+  private loadInitialNotifications(): void {
+
+    if (!this.authService.getAccessToken()) {
+      return;
+    }
+
+    this.http.get<any>(this.apiUrl).pipe(
+
+      takeUntil(this.authService.sessionEnded$),
+
+      map(response =>
+        this.normalizeNotifications(response)
+      ),
+
+      catchError(error => {
+
+        console.error(
+          '[SmartOps Notifications] Initial notification loading failed:',
+          error
+        );
+
+        return of([]);
+      })
+
+    ).subscribe(notifications => {
+
+      if (!this.authService.getAccessToken()) {
+        return;
+      }
+
+      const converted =
+        this.convertNotifications(notifications);
+
+      for (const notification of converted) {
+        this.knownNotificationIds.add(notification.id);
+      }
+
+      this.initialFetchCompleted = true;
+
+      this.publishNotifications(
+        this.mergeNotifications(
+          this.notificationsSubject.value,
+          converted
+        )
+      );
+
       console.log(
-        '[SmartOps Notifications] Polling already running.'
+        '[SmartOps Notifications] Initial history loaded.',
+        {
+          total: this.notificationsSubject.value.length,
+          unread: this.unreadCountSubject.value
+        }
+      );
+
+    });
+  }
+
+  // =========================================================
+  // HANDLE INCOMING WEBSOCKET NOTIFICATION
+  // =========================================================
+
+  private handleIncomingNotification(item: any): void {
+
+    if (!item || !this.authService.getAccessToken()) {
+      return;
+    }
+
+    const notification =
+      this.convertNotification(item);
+
+    if (
+      !Number.isFinite(notification.id) ||
+      notification.id <= 0
+    ) {
+      console.warn(
+        '[SmartOps Notifications] Invalid WebSocket notification:',
+        item
       );
       return;
     }
 
-    this.pollingStarted = true;
+    // Prevent duplicate notification popups.
+    if (this.knownNotificationIds.has(notification.id)) {
 
-    console.log(
-      '[SmartOps Notifications] Starting notification polling.',
-      this.apiUrl
+      const existing =
+        this.notificationsSubject.value.find(
+          existingNotification =>
+            existingNotification.id === notification.id
+        );
+
+      if (existing) {
+        return;
+      }
+    }
+
+    this.knownNotificationIds.add(notification.id);
+
+    // Add notification to the list.
+    this.publishNotifications(
+      this.mergeNotifications(
+        this.notificationsSubject.value,
+        [notification]
+      )
     );
 
-    // Fetch immediately and then every 5 seconds.
-    this.pollingSubscription = timer(
-      0,
-      this.pollingIntervalMs
-    ).subscribe(() => {
-      this.fetchNotifications(true);
-    });
-  }
+    // Notify subscribers.
+    this.newNotificationSubject.next(notification);
 
-  // =========================================================
-  // STOP POLLING
-  // =========================================================
-
-  stopPolling(): void {
-
-    this.pollingSubscription?.unsubscribe();
-    this.pollingSubscription = undefined;
-
-    // Cancel an in-flight notification HTTP request as well.
-    this.pollingRequestSubscription?.unsubscribe();
-    this.pollingRequestSubscription = undefined;
-
-    this.pollingRequestInProgress = false;
-    this.pollingStarted = false;
+    // Show popup.
+    this.showToast(notification);
 
     console.log(
-      '[SmartOps Notifications] Polling stopped.'
+      '[SmartOps Notifications] WebSocket notification received:',
+      notification
     );
   }
 
@@ -179,21 +302,26 @@ export class NotificationService {
     }
 
     console.log(
-      '[SmartOps Notifications] Fetching notifications.'
+      '[SmartOps Notifications] Fetching notification history.'
     );
 
     return this.http.get<any>(this.apiUrl).pipe(
 
-      // Abort this request immediately when logout/session expiry occurs.
       takeUntil(this.authService.sessionEnded$),
 
-      map((response: any) => {
+      map(response => {
 
         const notifications =
           this.normalizeNotifications(response);
 
         const incoming =
           this.convertNotifications(notifications);
+
+        for (const notification of incoming) {
+          this.knownNotificationIds.add(notification.id);
+        }
+
+        this.initialFetchCompleted = true;
 
         const merged = this.mergeNotifications(
           this.notificationsSubject.value,
@@ -245,186 +373,6 @@ export class NotificationService {
     );
 
     return [];
-  }
-
-  // =========================================================
-  // BACKGROUND NOTIFICATION POLLING
-  // =========================================================
-
-  private fetchNotifications(
-    showNewNotifications: boolean
-  ): void {
-
-    if (!this.authService.getAccessToken()) {
-      this.stopPolling();
-      return;
-    }
-
-    if (this.pollingRequestInProgress) {
-      return;
-    }
-
-    this.pollingRequestInProgress = true;
-
-    console.log(
-      '[SmartOps Notifications] Checking Notifications API.'
-    );
-
-    this.pollingRequestSubscription = this.http.get<any>(this.apiUrl).pipe(
-
-      // Cancel the HTTP request if the session ends while it is in flight.
-      takeUntil(this.authService.sessionEnded$),
-
-      map((response: any) =>
-        this.normalizeNotifications(response)
-      ),
-
-      catchError(error => {
-
-        console.error(
-          '[SmartOps Notifications] Polling failed:',
-          error
-        );
-
-        return of(null);
-      }),
-
-      finalize(() => {
-
-        this.pollingRequestInProgress = false;
-        this.pollingRequestSubscription = undefined;
-      })
-
-    ).subscribe(notifications => {
-
-      if (!this.authService.getAccessToken()) {
-        this.stopPolling();
-        return;
-      }
-
-      if (notifications === null) {
-        return;
-      }
-
-      const sortedNotifications = [...notifications].sort(
-        (a, b) =>
-          new Date(a.created_at).getTime() -
-          new Date(b.created_at).getTime()
-      );
-
-      // -----------------------------------------------------
-      // FIRST FETCH
-      // -----------------------------------------------------
-
-      // Existing notifications should appear in the list,
-      // but must not generate popups on application startup.
-
-      if (!this.initialFetchCompleted) {
-
-        for (const notification of sortedNotifications) {
-
-          const id = Number(notification.id);
-
-          if (Number.isFinite(id)) {
-            this.knownNotificationIds.add(id);
-          }
-        }
-
-        this.initialFetchCompleted = true;
-
-        const incoming =
-          this.convertNotifications(notifications);
-
-        this.publishNotifications(
-          this.mergeNotifications(
-            this.notificationsSubject.value,
-            incoming
-          )
-        );
-
-        console.log(
-          '[SmartOps Notifications] Initial fetch completed.',
-          {
-            total: this.notificationsSubject.value.length,
-            unread: this.unreadCountSubject.value
-          }
-        );
-
-        return;
-      }
-
-      // -----------------------------------------------------
-      // DETECT NEW NOTIFICATIONS
-      // -----------------------------------------------------
-
-      const newNotifications: any[] = [];
-
-      for (const notification of sortedNotifications) {
-
-        const id = Number(notification.id);
-
-        if (!Number.isFinite(id)) {
-
-          console.warn(
-            '[SmartOps Notifications] Invalid notification ID:',
-            notification
-          );
-
-          continue;
-        }
-
-        if (!this.knownNotificationIds.has(id)) {
-
-          newNotifications.push(notification);
-
-          this.knownNotificationIds.add(id);
-        }
-      }
-
-      // -----------------------------------------------------
-      // UPDATE NOTIFICATION LIST
-      // -----------------------------------------------------
-
-      const incoming =
-        this.convertNotifications(notifications);
-
-      this.publishNotifications(
-        this.mergeNotifications(
-          this.notificationsSubject.value,
-          incoming
-        )
-      );
-
-      // -----------------------------------------------------
-      // SHOW POPUP FOR NEW NOTIFICATIONS
-      // -----------------------------------------------------
-
-      if (
-        showNewNotifications &&
-        newNotifications.length > 0
-      ) {
-
-        console.log(
-          '[SmartOps Notifications] New notifications detected:',
-          newNotifications.length
-        );
-
-        for (const item of newNotifications) {
-
-          const notification =
-            this.convertNotification(item);
-
-          console.log(
-            '[SmartOps Notifications] Showing popup:',
-            notification
-          );
-
-          this.newNotificationSubject.next(notification);
-
-          this.showToast(notification);
-        }
-      }
-    });
   }
 
   // =========================================================
@@ -558,6 +506,7 @@ export class NotificationService {
       performed_by:
         item.performed_by ||
         item.actor ||
+        item.actor_id ||
         null,
 
       action,
@@ -858,9 +807,7 @@ export class NotificationService {
     try {
 
       localStorage.setItem(
-
         this.readStorageKey,
-
         JSON.stringify([...new Set(ids)])
       );
 
@@ -948,7 +895,6 @@ export class NotificationService {
     for (const notification of notifications) {
 
       if (!readIds.includes(notification.id)) {
-
         readIds.push(notification.id);
       }
     }
@@ -1016,16 +962,17 @@ export class NotificationService {
 
   // =========================================================
   // REFRESH NOTIFICATIONS
+  // REST REQUEST ONLY WHEN EXPLICITLY CALLED
   // =========================================================
 
   refreshUnreadCount(): void {
 
     if (!this.authService.getAccessToken()) {
-      this.stopPolling();
+      this.disconnectWebSocket();
       return;
     }
 
-    this.fetchNotifications(false);
+    this.getNotifications().subscribe();
   }
 
   // =========================================================
