@@ -976,7 +976,7 @@ closeUserDetailsModal(): void {
       payload
     ).subscribe({
       next: response => {
-        console.log('User updated:', response);
+        // console.log('User updated:', response);
 
         this.saving = false;
         this.showEditModal = false;

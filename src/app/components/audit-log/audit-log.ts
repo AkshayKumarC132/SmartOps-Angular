@@ -251,10 +251,10 @@ export class AuditLog implements OnInit {
     const ticketId = this.getTicketId(activity);
 
     if (ticketId === null) {
-      console.warn(
-        'Cannot navigate: invalid ticket identifier.',
-        activity.ticket
-      );
+      // console.warn(
+      //   'Cannot navigate: invalid ticket identifier.',
+      //   activity.ticket
+      // );
       return;
     }
 

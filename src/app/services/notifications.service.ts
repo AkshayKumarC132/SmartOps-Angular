@@ -130,9 +130,9 @@ export class NotificationService {
 
     this.webSocketStarted = true;
 
-    console.log(
-      '[SmartOps Notifications] Starting WebSocket connection.'
-    );
+    // console.log(
+    //   '[SmartOps Notifications] Starting WebSocket connection.'
+    // );
 
     // Load notification history once.
     this.loadInitialNotifications();
@@ -165,9 +165,9 @@ export class NotificationService {
 
     this.webSocketStarted = false;
 
-    console.log(
-      '[SmartOps Notifications] WebSocket disconnected.'
-    );
+    // console.log(
+    //   '[SmartOps Notifications] WebSocket disconnected.'
+    // );
   }
 
   // =========================================================
@@ -220,13 +220,13 @@ export class NotificationService {
         )
       );
 
-      console.log(
-        '[SmartOps Notifications] Initial history loaded.',
-        {
-          total: this.notificationsSubject.value.length,
-          unread: this.unreadCountSubject.value
-        }
-      );
+      // console.log(
+      //   '[SmartOps Notifications] Initial history loaded.',
+      //   {
+      //     total: this.notificationsSubject.value.length,
+      //     unread: this.unreadCountSubject.value
+      //   }
+      // );
 
     });
   }
@@ -285,10 +285,10 @@ export class NotificationService {
     // Show popup.
     this.showToast(notification);
 
-    console.log(
-      '[SmartOps Notifications] WebSocket notification received:',
-      notification
-    );
+    // console.log(
+    //   '[SmartOps Notifications] WebSocket notification received:',
+    //   notification
+    // );
   }
 
   // =========================================================
@@ -301,9 +301,9 @@ export class NotificationService {
       return of(this.notificationsSubject.value);
     }
 
-    console.log(
-      '[SmartOps Notifications] Fetching notification history.'
-    );
+    // console.log(
+    //   '[SmartOps Notifications] Fetching notification history.'
+    // );
 
     return this.http.get<any>(this.apiUrl).pipe(
 
@@ -435,14 +435,14 @@ export class NotificationService {
 
     this.updateUnreadCount(merged);
 
-    console.log(
-      '[SmartOps Notifications] Badge updated:',
-      this.unreadCountSubject.value,
-      '| Total:',
-      merged.length,
-      '| Unread:',
-      merged.filter(item => !item.read).length
-    );
+    // console.log(
+    //   '[SmartOps Notifications] Badge updated:',
+    //   this.unreadCountSubject.value,
+    //   '| Total:',
+    //   merged.length,
+    //   '| Unread:',
+    //   merged.filter(item => !item.read).length
+    // );
   }
 
   // =========================================================
@@ -556,10 +556,10 @@ export class NotificationService {
     const ticketId =
       this.getTicketId(notification.ticket);
 
-    console.log(
-      '[SmartOps Notifications] Displaying popup:',
-      notification.title
-    );
+    // console.log(
+    //   '[SmartOps Notifications] Displaying popup:',
+    //   notification.title
+    // );
 
     void Swal.fire({
 
@@ -862,10 +862,10 @@ export class NotificationService {
 
       next: () => {
 
-        console.log(
-          '[SmartOps Notifications] Notification marked as read:',
-          id
-        );
+        // console.log(
+        //   '[SmartOps Notifications] Notification marked as read:',
+        //   id
+        // );
       },
 
       error: error => {
@@ -921,9 +921,9 @@ export class NotificationService {
 
       next: () => {
 
-        console.log(
-          '[SmartOps Notifications] All notifications marked as read.'
-        );
+        // console.log(
+        //   '[SmartOps Notifications] All notifications marked as read.'
+        // );
       },
 
       error: error => {

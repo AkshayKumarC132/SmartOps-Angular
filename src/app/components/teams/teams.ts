@@ -75,10 +75,10 @@ export class Teams implements OnInit {
       .subscribe({
 
         next: (response) => {
-          console.log(
-            'Teams API response:',
-            response
-          );
+          // console.log(
+          //   'Teams API response:',
+          //   response
+          // );
 
           if (Array.isArray(response)) {
             this.teams = response;
@@ -171,15 +171,15 @@ export class Teams implements OnInit {
     this.memberErrorMessage = '';
     this.successMessage = '';
 
-    console.log(
-      'Selected team:',
-      team
-    );
+    // console.log(
+    //   'Selected team:',
+    //   team
+    // );
 
-    console.log(
-      'Selected team members:',
-      team?.team_member_details
-    );
+    // console.log(
+    //   'Selected team members:',
+    //   team?.team_member_details
+    // );
 
     this.cdr.detectChanges();
   }
@@ -494,10 +494,10 @@ export class Teams implements OnInit {
       team_members: this.teamForm.team_members
     };
 
-    console.log(
-      'Team save payload:',
-      payload
-    );
+    // console.log(
+    //   'Team save payload:',
+    //   payload
+    // );
 
     this.saving = true;
 
@@ -510,10 +510,10 @@ export class Teams implements OnInit {
         .subscribe({
 
           next: (response) => {
-            console.log(
-              'Team updated:',
-              response
-            );
+            // console.log(
+            //   'Team updated:',
+            //   response
+            // );
 
             this.saving = false;
             this.showTeamModal = false;
@@ -561,10 +561,10 @@ export class Teams implements OnInit {
         .subscribe({
 
           next: (response) => {
-            console.log(
-              'Team created:',
-              response
-            );
+            // console.log(
+            //   'Team created:',
+            //   response
+            // );
 
             this.saving = false;
             this.showTeamModal = false;
@@ -769,10 +769,10 @@ export class Teams implements OnInit {
     this.memberErrorMessage = '';
     this.showAddMemberModal = true;
 
-    console.log(
-      'Opening Add Member for:',
-      this.selectedTeam
-    );
+    // console.log(
+    //   'Opening Add Member for:',
+    //   this.selectedTeam
+    // );
 
     this.loadUsers();
   }
@@ -785,19 +785,19 @@ export class Teams implements OnInit {
     this.usersLoading = true;
     this.memberErrorMessage = '';
 
-    console.log(
-      'Loading users for Teams...'
-    );
+    // console.log(
+    //   'Loading users for Teams...'
+    // );
 
     this.userService
       .getTeamUsers()
       .subscribe({
 
         next: (response) => {
-          console.log(
-            'Users loaded for Teams:',
-            response
-          );
+          // console.log(
+          //   'Users loaded for Teams:',
+          //   response
+          // );
 
           const responseUsers: User[] =
             Array.isArray(response)
@@ -1004,10 +1004,10 @@ export class Teams implements OnInit {
         .push(userId);
     }
 
-    console.log(
-      'Selected user IDs:',
-      this.selectedUserIds
-    );
+    // console.log(
+    //   'Selected user IDs:',
+    //   this.selectedUserIds
+    // );
   }
 
   /* =====================================================
@@ -1085,47 +1085,47 @@ export class Teams implements OnInit {
         finalMemberIds
     };
 
-    console.log(
-      '================================'
-    );
+    // console.log(
+    //   '================================'
+    // );
 
-    console.log(
-      'ADD MEMBERS'
-    );
+    // console.log(
+    //   'ADD MEMBERS'
+    // );
 
-    console.log(
-      'Team:',
-      this.selectedTeam.team_name
-    );
+    // console.log(
+    //   'Team:',
+    //   this.selectedTeam.team_name
+    // );
 
-    console.log(
-      'Existing IDs:',
-      existingIds
-    );
+    // console.log(
+    //   'Existing IDs:',
+    //   existingIds
+    // );
 
-    console.log(
-      'Selected IDs:',
-      this.selectedUserIds
-    );
+    // console.log(
+    //   'Selected IDs:',
+    //   this.selectedUserIds
+    // );
 
-    console.log(
-      'Allowed IDs:',
-      allowedSelectedUserIds
-    );
+    // console.log(
+    //   'Allowed IDs:',
+    //   allowedSelectedUserIds
+    // );
 
-    console.log(
-      'Final IDs:',
-      finalMemberIds
-    );
+    // console.log(
+    //   'Final IDs:',
+    //   finalMemberIds
+    // );
 
-    console.log(
-      'Payload:',
-      payload
-    );
+    // console.log(
+    //   'Payload:',
+    //   payload
+    // );
 
-    console.log(
-      '================================'
-    );
+    // console.log(
+    //   '================================'
+    // );
 
     this.memberSaving = true;
 
@@ -1137,10 +1137,10 @@ export class Teams implements OnInit {
       .subscribe({
 
         next: (response) => {
-          console.log(
-            'Members added successfully:',
-            response
-          );
+          // console.log(
+          //   'Members added successfully:',
+          //   response
+          // );
 
           this.memberSaving = false;
           this.showAddMemberModal = false;
@@ -1255,37 +1255,37 @@ export class Teams implements OnInit {
         updatedMemberIds
     };
 
-    console.log(
-      '================================'
-    );
+    // console.log(
+    //   '================================'
+    // );
 
-    console.log(
-      'REMOVE MEMBER'
-    );
+    // console.log(
+    //   'REMOVE MEMBER'
+    // );
 
-    console.log(
-      'Member:',
-      member
-    );
+    // console.log(
+    //   'Member:',
+    //   member
+    // );
 
-    console.log(
-      'Current IDs:',
-      currentMemberIds
-    );
+    // console.log(
+    //   'Current IDs:',
+    //   currentMemberIds
+    // );
 
-    console.log(
-      'Updated IDs:',
-      updatedMemberIds
-    );
+    // console.log(
+    //   'Updated IDs:',
+    //   updatedMemberIds
+    // );
 
-    console.log(
-      'Payload:',
-      payload
-    );
+    // console.log(
+    //   'Payload:',
+    //   payload
+    // );
 
-    console.log(
-      '================================'
-    );
+    // console.log(
+    //   '================================'
+    // );
 
     this.memberSaving = true;
     this.saving = true;
@@ -1301,10 +1301,10 @@ export class Teams implements OnInit {
       .subscribe({
 
         next: (response) => {
-          console.log(
-            'Member removed successfully:',
-            response
-          );
+          // console.log(
+          //   'Member removed successfully:',
+          //   response
+          // );
 
           this.memberSaving = false;
           this.saving = false;

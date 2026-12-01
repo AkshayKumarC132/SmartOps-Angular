@@ -194,10 +194,10 @@ export class TicketDetails implements OnInit, OnDestroy {
               .toLowerCase() === 'team member'
         );
 
-        console.log(
-          'Assignable Team Members:',
-          this.users
-        );
+        // console.log(
+        //   'Assignable Team Members:',
+        //   this.users
+        // );
 
         if (this.ticket) {
           this.setCurrentAssignee();
@@ -1271,7 +1271,7 @@ onEscapeKey(event: Event): void {
 
     this.ticketService.getTicket(id).subscribe({
       next: (response: any) => {
-        console.log('FULL TICKET RESPONSE:', response);
+        // console.log('FULL TICKET RESPONSE:', response);
 
         this.ticket = response;
         this.loadComments();
@@ -1358,11 +1358,11 @@ onEscapeKey(event: Event): void {
       assigned_to: this.selectedAssigneeId
     };
 
-    console.log(
-      'Updating ticket assignment:',
-      this.ticketId,
-      payload
-    );
+    // console.log(
+    //   'Updating ticket assignment:',
+    //   this.ticketId,
+    //   payload
+    // );
 
     this.ticketService
       .updateTicket(this.ticketId, payload)
@@ -1546,10 +1546,10 @@ onEscapeKey(event: Event): void {
     // is_locked is intentionally not sent.
     // The existing backend derives it from assigned_to and team.
 
-    console.log(
-      'Updating ticket with Admin edit form:',
-      updateData
-    );
+    // console.log(
+    //   'Updating ticket with Admin edit form:',
+    //   updateData
+    // );
 
     this.ticketService.updateTicket(
       this.ticketId,

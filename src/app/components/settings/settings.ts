@@ -160,10 +160,10 @@ export class Settings implements OnInit {
 
     this.userService.getUser(Number(userId)).subscribe({
       next: (response: any) => {
-        console.log(
-          'Settings User API Response:',
-          response
-        );
+        // console.log(
+        //   'Settings User API Response:',
+        //   response
+        // );
 
         this.user = response;
 
@@ -317,10 +317,10 @@ export class Settings implements OnInit {
           this.notificationLoading = false;
           this.cdr.detectChanges();
 
-          console.log(
-            'Notification preferences loaded:',
-            this.notificationPreferences
-          );
+          // console.log(
+          //   'Notification preferences loaded:',
+          //   this.notificationPreferences
+          // );
         },
 
         error: (error) => {
@@ -368,10 +368,10 @@ export class Settings implements OnInit {
       }
     };
 
-    console.log(
-      'Sending notification preferences:',
-      payload
-    );
+    // console.log(
+    //   'Sending notification preferences:',
+    //   payload
+    // );
 
     this.notificationSaving = true;
 
@@ -416,10 +416,10 @@ export class Settings implements OnInit {
             response?.message ||
             'Notification preferences saved successfully.';
 
-          console.log(
-            'Preferences returned by backend:',
-            this.notificationPreferences
-          );
+          // console.log(
+          //   'Preferences returned by backend:',
+          //   this.notificationPreferences
+          // );
 
           this.cdr.detectChanges();
 
@@ -453,10 +453,10 @@ export class Settings implements OnInit {
     response: any,
     allowOverwrite: boolean = true
   ): void {
-    console.log(
-      'Checking organization data:',
-      response
-    );
+    // console.log(
+    //   'Checking organization data:',
+    //   response
+    // );
 
     if (
       response?.organization &&
@@ -569,10 +569,10 @@ export class Settings implements OnInit {
   }
 
   loadOrganization(organizationId: number): void {
-    console.log(
-      'Loading organization:',
-      organizationId
-    );
+    // console.log(
+    //   'Loading organization:',
+    //   organizationId
+    // );
 
     this.http
       .get<any>(
@@ -580,10 +580,10 @@ export class Settings implements OnInit {
       )
       .subscribe({
         next: (organization) => {
-          console.log(
-            'Organization API Response:',
-            organization
-          );
+          // console.log(
+          //   'Organization API Response:',
+          //   organization
+          // );
 
           const name =
             organization?.name ||
@@ -793,7 +793,7 @@ export class Settings implements OnInit {
       .get<any>(`${environment.apiUrl}/auth/sessions/active/`)
       .subscribe({
         next: (response: any) => {
-          console.log('Active Sessions API Response:', response);
+          // console.log('Active Sessions API Response:', response);
 
           this.sessions = response?.Sessions || [];
           this.currentSessionId =
@@ -1023,7 +1023,7 @@ export class Settings implements OnInit {
       .updateUser(this.userId, payload)
       .subscribe({
         next: (response: any) => {
-          console.log('Profile updated:', response);
+          // console.log('Profile updated:', response);
 
           this.user = {
             ...this.user,
@@ -1139,7 +1139,7 @@ export class Settings implements OnInit {
       new_password: this.passwordForm.new_password
     }).subscribe({
       next: (response: any) => {
-        console.log('Password change response:', response);
+        // console.log('Password change response:', response);
 
         this.changingPassword = false;
 

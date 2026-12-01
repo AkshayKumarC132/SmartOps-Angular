@@ -167,7 +167,7 @@ loadOrganizationInfo(): void {
 
   const user = this.authService.getUser();
 
-  console.log('Logged-in user:', user);
+  // console.log('Logged-in user:', user);
 
   if (!user) {
     this.organizationName = 'Organization unavailable';
@@ -178,7 +178,7 @@ loadOrganizationInfo(): void {
   const organization =
     user.Organization ?? user.organization;
 
-  console.log('Organization data:', organization);
+  // console.log('Organization data:', organization);
 
   if (
     organization !== null &&
@@ -205,15 +205,15 @@ loadOrganizationInfo(): void {
   }
 
   this.organizationPlan = 'Not configured';
-  console.log(
-  'Final organization name:',
-  this.organizationName
-);
+//   console.log(
+//   'Final organization name:',
+//   this.organizationName
+// );
 
-console.log(
-  'Final organization plan:',
-  this.organizationPlan
-);
+// console.log(
+//   'Final organization plan:',
+//   this.organizationPlan
+// );
 }
 
   // ========================================
@@ -225,7 +225,7 @@ console.log(
     this.loadingTeams = true;
     this.teamError = '';
 
-    console.log('Loading teams and SLA configurations...');
+    // console.log('Loading teams and SLA configurations...');
 
     forkJoin({
       teams: this.ticketService.getTeams(),
@@ -234,12 +234,12 @@ console.log(
 
       next: (response) => {
 
-        console.log('Teams API Response:', response.teams);
+        // console.log('Teams API Response:', response.teams);
 
-        console.log(
-          'SLA Configurations API Response:',
-          response.configurations
-        );
+        // console.log(
+        // //   'SLA Configurations API Response:',
+        // //   response.configurations
+        // );
 
         if (!Array.isArray(response.teams)) {
 
@@ -303,10 +303,10 @@ console.log(
           }
         );
 
-        console.log(
-          'Teams with actual SLA configurations:',
-          this.teams
-        );
+        // console.log(
+        //   'Teams with actual SLA configurations:',
+        //   this.teams
+        // );
 
         this.loadingTeams = false;
 
@@ -677,10 +677,10 @@ console.log(
 
         next: (response) => {
 
-          console.log(
-            'SLA configuration updated:',
-            response
-          );
+          // console.log(
+          //   'SLA configuration updated:',
+          //   response
+          // );
 
           this.saving = false;
 
@@ -729,10 +729,10 @@ console.log(
 
         next: (response) => {
 
-          console.log(
-            'SLA configuration created:',
-            response
-          );
+          // console.log(
+          //   'SLA configuration created:',
+          //   response
+          // );
 
           this.saving = false;
 
@@ -819,10 +819,10 @@ console.log(
 
       next: (response) => {
 
-        console.log(
-          'SLA configuration deleted:',
-          response
-        );
+        // console.log(
+        //   'SLA configuration deleted:',
+        //   response
+        // );
 
         this.successMessage =
           response.message ||

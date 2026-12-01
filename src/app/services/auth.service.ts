@@ -458,15 +458,15 @@ confirmSession(
       this.scheduleSessionExpiry(expiresAt);
 
 
-      console.log(
-        'Login session confirmed successfully.'
-      );
+      // console.log(
+      //   'Login session confirmed successfully.'
+      // );
 
 
-      console.log(
-        'Session expires at:',
-        new Date(expiresAt).toLocaleString()
-      );
+      // console.log(
+      //   'Session expires at:',
+      //   new Date(expiresAt).toLocaleString()
+      // );
 
 
     })
@@ -527,9 +527,9 @@ confirmSession(
 
 
 
-    console.log(
-      `Automatic logout scheduled in ${Math.ceil(remainingTime / 60000)} minutes.`
-    );
+    // console.log(
+    //   `Automatic logout scheduled in ${Math.ceil(remainingTime / 60000)} minutes.`
+    // );
 
 
 

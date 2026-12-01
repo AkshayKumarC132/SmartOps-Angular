@@ -84,7 +84,7 @@ export class Tickets implements OnInit {
 
     this.ticketService.getTickets().subscribe({
       next: (response: any) => {
-        console.log('Admin Tickets Response:', response);
+        // console.log('Admin Tickets Response:', response);
 
         const tickets: Ticket[] = Array.isArray(response)
           ? response

@@ -29,7 +29,7 @@ export class NotificationWebSocketService {
     this.socket = new WebSocket(wsUrl);
 
     this.socket.onopen = () => {
-      console.log('[SmartOps WebSocket] Connected.');
+    //   console.log('[SmartOps WebSocket] Connected.');
     };
 
     this.socket.onmessage = (event: MessageEvent) => {
@@ -46,7 +46,7 @@ export class NotificationWebSocketService {
     };
 
     this.socket.onclose = (event) => {
-      console.log('[SmartOps WebSocket] Disconnected.', event.code);
+    //   console.log('[SmartOps WebSocket] Disconnected.', event.code);
       this.socket = null;
     };
   }

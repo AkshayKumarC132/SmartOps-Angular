@@ -155,10 +155,10 @@ export class KnowledgeBaseEdit implements OnInit {
       this.route.snapshot.paramMap.get('id');
 
 
-    console.log(
-      'Edit Article ID:',
-      articleId
-    );
+    // console.log(
+    //   'Edit Article ID:',
+    //   articleId
+    // );
 
 
     if (!articleId) {
@@ -191,10 +191,10 @@ export class KnowledgeBaseEdit implements OnInit {
       `${this.apiUrl}${articleId}/`;
 
 
-    console.log(
-      'Edit Article API URL:',
-      url
-    );
+    // console.log(
+    //   'Edit Article API URL:',
+    //   url
+    // );
 
 
     this.http
@@ -207,10 +207,10 @@ export class KnowledgeBaseEdit implements OnInit {
 
         next: (response) => {
 
-          console.log(
-            'Article loaded for editing:',
-            response
-          );
+          // console.log(
+          //   'Article loaded for editing:',
+          //   response
+          // );
 
 
           this.article = response;
@@ -382,10 +382,10 @@ export class KnowledgeBaseEdit implements OnInit {
       `${this.apiUrl}${this.article.id}/`;
 
 
-    console.log(
-      'Updating Knowledge Base Article:',
-      payload
-    );
+    // console.log(
+    //   'Updating Knowledge Base Article:',
+    //   payload
+    // );
 
 
     this.http
@@ -401,10 +401,10 @@ export class KnowledgeBaseEdit implements OnInit {
 
         next: (response) => {
 
-          console.log(
-            'Article updated successfully:',
-            response
-          );
+          // console.log(
+          //   'Article updated successfully:',
+          //   response
+          // );
 
 
           this.saving = false;
