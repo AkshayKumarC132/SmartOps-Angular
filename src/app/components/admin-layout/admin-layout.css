@@ -184,8 +184,8 @@
 
 
 .nav-item svg {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
 
   flex-shrink: 0;
 }
@@ -402,30 +402,20 @@
 .avatar {
   width: 30px;
   height: 30px;
-
   display: flex;
-
   align-items: center;
-
   justify-content: center;
-
   flex-shrink: 0;
-
   background: #e5f7f5;
-
   color: #20a99a;
-
   border-radius: 50%;
-
   font-size: 13px;
-
   font-weight: 600;
-
   text-transform: uppercase;
-
-  .avatar:hover {
-  background: #ccefeb;
 }
+
+.avatar:hover {
+  background: #ccefeb;
 }
 
 

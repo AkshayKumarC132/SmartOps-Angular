@@ -3,7 +3,7 @@
   max-width: 1500px;
   margin: 0 auto;
   padding: 26px 24px 40px;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Inter', sans-serif;
   color: #101828;
 }
 
@@ -23,14 +23,14 @@
 .page-heading h1 {
   margin: 0;
   color: #101828;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
 }
 
 .page-heading p {
   margin: 6px 0 0;
   color: #667085;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .page-heading .last-updated {
