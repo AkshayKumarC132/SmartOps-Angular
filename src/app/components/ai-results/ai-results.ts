@@ -7,19 +7,12 @@ import {
   OnInit
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  catchError,
-  finalize,
-  forkJoin,
-  of,
-  take
-} from 'rxjs';
+import { finalize, take } from 'rxjs';
 import Swal from 'sweetalert2';
 import {
   AIResult,
   AIResultService
 } from '../../services/ai-result.service';
-import { NavigationLockService } from '../../services/navigation-lock.service';
 interface StructuredAIResult {
   summary: string;
   suggested_tags: string[];
@@ -39,11 +32,7 @@ export class AiResults implements OnInit {
 
   results: AIResult[] = [];
 
-  // Stores confidence scores retrieved from the backend.
-  confidenceByResult: Record<number, number | null> = {};
-
   loading = false;
-  calculatingConfidence = false;
   errorMessage = '';
   successMessage = '';
 
@@ -51,11 +40,20 @@ export class AiResults implements OnInit {
   feedbackSubmitted: Record<number, boolean> = {};
   feedbackChoice: Record<number, boolean> = {};
 
+  // Live responses from the backend evidence and evaluation endpoints.
+  evidenceByResult: Record<number, unknown> = {};
+  evaluationByResult: Record<number, unknown> = {};
+  evidenceLoading: Record<number, boolean> = {};
+  evaluationLoading: Record<number, boolean> = {};
+  evidenceError: Record<number, string> = {};
+  evaluationError: Record<number, string> = {};
+  evidenceVisible: Record<number, boolean> = {};
+  evaluationVisible: Record<number, boolean> = {};
+
   constructor(
-  private readonly aiResultService: AIResultService,
-  private readonly cdr: ChangeDetectorRef,
-  private readonly navigationLock: NavigationLockService
-) {}
+    private readonly aiResultService: AIResultService,
+    private readonly cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.loadResults();
@@ -86,7 +84,8 @@ export class AiResults implements OnInit {
             loading: this.loading,
             totalResults: this.results.length,
             completedResults: this.completedResults,
-            averageConfidence: this.averageConfidence
+            evaluatedResults: this.evaluatedResults,
+            evidenceAnalyzedResults: this.evidenceAnalyzedResults
           });
 
           this.cdr.markForCheck();
@@ -114,7 +113,8 @@ export class AiResults implements OnInit {
           );
 
           this.results = [];
-          this.confidenceByResult = {};
+          this.evidenceByResult = {};
+          this.evaluationByResult = {};
 
           if (error instanceof HttpErrorResponse) {
             if (error.status === 0) {
@@ -145,228 +145,85 @@ export class AiResults implements OnInit {
   }
 
   // --------------------------------------------------
-  // Calculate Confidence Scores (manual action only)
+  // Backend Evidence Analysis and Evaluation
   // --------------------------------------------------
 
-  async calculateConfidenceScores(): Promise<void> {
-    if (this.loading || this.calculatingConfidence) {
-      return;
-    }
-
-    const completedResults = this.results.filter(
-      item => this.normalizeStatus(item.processing_status) === 'COMPLETED'
-    );
-
-    if (completedResults.length === 0) {
-      await Swal.fire({
-        icon: 'info',
-        title: 'No Completed Results',
-        text: 'There are no completed AI results available for confidence calculation.',
-        confirmButtonColor: '#6557e8'
-      });
-      return;
-    }
-
-    // Step 1: Ask for confirmation before making any confidence API calls.
-    const confirmation = await Swal.fire({
-      icon: 'question',
-      title: 'Calculate Confidence Scores?',
-      text: `Do you want to calculate confidence scores for ${completedResults.length} completed AI results?`,
-      showCancelButton: true,
-      confirmButtonText: 'Yes, Calculate',
-      cancelButtonText: 'Cancel',
-      confirmButtonColor: '#6557e8',
-      cancelButtonColor: '#64748b',
-      reverseButtons: true
-    });
-
-    if (!confirmation.isConfirmed) {
-      return;
-    }
-
-    this.calculatingConfidence = true;
-    this.errorMessage = '';
-    this.successMessage = '';
+  analyzeEvidence(item: AIResult): void {
+    if (this.evidenceLoading[item.id]) return;
+    this.evidenceLoading[item.id] = true;
+    this.evidenceError[item.id] = '';
+    this.evidenceVisible[item.id] = true;
     this.cdr.markForCheck();
 
-    // Step 2: Activate the existing application-wide navigation lock/waiting popup.
-    this.navigationLock.begin();
-
-    const requests = completedResults.map(item =>
-      this.aiResultService.getConfidence(item.id).pipe(
-        take(1),
-        catchError(error => {
-          console.warn(
-            `[AI Results] Confidence calculation failed for result ${item.id}:`,
-            error
-          );
-          return of(null);
-        })
-      )
-    );
-
-    // Each request is allowed to finish; one failed result does not stop the others.
-    forkJoin(requests).pipe(take(1)).subscribe({
-      next: async responses => {
-        let successfulCount = 0;
-        let failedCount = 0;
-
-        responses.forEach((response, index) => {
-          const item = completedResults[index];
-
-          if (response === null) {
-            failedCount++;
-            return;
-          }
-
-          const scores = this.extractConfidenceScores(response);
-
-          if (scores.length === 0) {
-            failedCount++;
-            return;
-          }
-
-          const average =
-            scores.reduce((sum, value) => sum + value, 0) / scores.length;
-
-          this.confidenceByResult[item.id] =
-            Math.round(average * 100) / 100;
-
-          successfulCount++;
-        });
-
+    this.aiResultService.getEvidence(item.id).pipe(
+      take(1),
+      finalize(() => {
+        this.evidenceLoading[item.id] = false;
         this.cdr.markForCheck();
-
-        // Step 3: Close the waiting popup/lock before showing the final popup.
-        // The SweetAlert success/warning modal prevents page interaction until OK.
-        this.navigationLock.end();
-
-        try {
-          await Swal.fire({
-            icon: failedCount === 0 ? 'success' : 'warning',
-            title: failedCount === 0
-              ? 'Confidence Calculation Completed!'
-              : 'Calculation Partially Completed',
-            text: failedCount === 0
-              ? `Confidence scores successfully calculated for ${successfulCount} AI results.`
-              : `Successfully calculated ${successfulCount} of ${completedResults.length} results. ${failedCount} results could not be calculated.`,
-            confirmButtonText: 'OK',
-            confirmButtonColor: '#6557e8',
-            allowOutsideClick: false,
-            allowEscapeKey: false
-          });
-        } finally {
-          // Step 4: Re-enable the Calculate button only after the final popup is dismissed.
-          this.calculatingConfidence = false;
-          this.cdr.markForCheck();
-        }
+      })
+    ).subscribe({
+      next: response => {
+        this.evidenceByResult[item.id] = response;
       },
-      error: async error => {
-        console.error('[AI Results] Confidence calculation error:', error);
-        this.navigationLock.end();
-
-        try {
-          await Swal.fire({
-            icon: 'error',
-            title: 'Calculation Failed',
-            text: 'Unable to complete confidence score calculation.',
-            confirmButtonColor: '#6557e8',
-            allowOutsideClick: false,
-            allowEscapeKey: false
-          });
-        } finally {
-          this.calculatingConfidence = false;
-          this.cdr.markForCheck();
-        }
+      error: (error: HttpErrorResponse) => {
+        this.evidenceError[item.id] = this.getApiErrorMessage(
+          error,
+          error.status === 403
+            ? 'Evidence analysis is not permitted for this account or AI is disabled.'
+            : 'Evidence analysis failed. Please try again.'
+        );
+        console.error('[AI Results] Evidence analysis failed:', error);
+        this.cdr.markForCheck();
       }
     });
   }
 
-  // --------------------------------------------------
-  // Parse Confidence API Response
-  // --------------------------------------------------
+  evaluateAIResult(item: AIResult): void {
+    if (this.evaluationLoading[item.id]) return;
+    this.evaluationLoading[item.id] = true;
+    this.evaluationError[item.id] = '';
+    this.evaluationVisible[item.id] = true;
+    this.cdr.markForCheck();
 
-  private extractConfidenceScores(response: unknown): number[] {
-    if (
-      response === null ||
-      typeof response !== 'object' ||
-      Array.isArray(response)
-    ) {
-      return [];
-    }
-
-    const data = response as Record<string, unknown>;
-    const confidenceResults = data['confidence_results'];
-
-    if (
-      confidenceResults === null ||
-      typeof confidenceResults !== 'object' ||
-      Array.isArray(confidenceResults)
-    ) {
-      return [];
-    }
-
-    const confidence =
-      confidenceResults as Record<string, unknown>;
-
-    const scores: number[] = [];
-
-    const addScore = (value: unknown): void => {
-      if (
-        typeof value !== 'number' ||
-        !Number.isFinite(value)
-      ) {
-        return;
+    this.aiResultService.evaluateResult(item.id).pipe(
+      take(1),
+      finalize(() => {
+        this.evaluationLoading[item.id] = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.evaluationByResult[item.id] = response;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.evaluationError[item.id] = this.getApiErrorMessage(
+          error,
+          error.status === 403
+            ? 'Evaluation is not permitted for this account or AI is disabled.'
+            : error.status === 400
+              ? 'Only completed AI results with valid result data can be evaluated.'
+              : 'AI evaluation failed. Please try again.'
+        );
+        console.error('[AI Results] AI evaluation failed:', error);
+        this.cdr.markForCheck();
       }
-
-      const percentage = value <= 1
-        ? value * 100
-        : value;
-
-      if (percentage >= 0 && percentage <= 100) {
-        scores.push(percentage);
-      }
-    };
-
-    const addArrayScores = (value: unknown): void => {
-      if (!Array.isArray(value)) {
-        return;
-      }
-
-      value.forEach(entry => {
-        if (
-          entry !== null &&
-          typeof entry === 'object' &&
-          !Array.isArray(entry)
-        ) {
-          const record = entry as Record<string, unknown>;
-
-          addScore(record['confidence_score']);
-        }
-      });
-    };
-
-    // Knowledge-base suggestion confidence.
-    addArrayScores(confidence['knowledge_base']);
-
-    // Suggested tag confidence.
-    addArrayScores(confidence['tags']);
-
-    // Suggested team confidence.
-    const team = confidence['team'];
-
-    if (
-      team !== null &&
-      typeof team === 'object' &&
-      !Array.isArray(team)
-    ) {
-      const teamRecord = team as Record<string, unknown>;
-
-      addScore(teamRecord['confidence_score']);
-    }
-
-    return scores;
+    });
   }
+
+  toggleEvidence(item: AIResult): void {
+    this.evidenceVisible[item.id] = !this.evidenceVisible[item.id];
+    this.cdr.markForCheck();
+  }
+
+  toggleEvaluation(item: AIResult): void {
+    this.evaluationVisible[item.id] = !this.evaluationVisible[item.id];
+    this.cdr.markForCheck();
+  }
+
+  formatApiResponse(value: unknown): string {
+    return JSON.stringify(value, null, 2);
+  }
+
 
   // --------------------------------------------------
   // Dashboard Metrics
@@ -397,29 +254,25 @@ export class AiResults implements OnInit {
     }).length;
   }
 
-  /**
-   * Calculates average confidence from actual API data.
-   * Results without confidence scores are excluded.
-   */
-  
-get averageConfidence(): number | null {
-  const values = this.results
-    .map(item => this.getConfidence(item))
-    .filter((value): value is number =>
-      value !== null && Number.isFinite(value)
-    );
-
-  if (values.length === 0) {
-    return null;
+  get evaluatedResults(): number {
+    return this.results.filter(item =>
+      Object.prototype.hasOwnProperty.call(this.evaluationByResult, item.id)
+    ).length;
   }
 
-  const average =
-    values.reduce((sum, value) => sum + value, 0) /
-    values.length;
+  get evidenceAnalyzedResults(): number {
+    return this.results.filter(item =>
+      Object.prototype.hasOwnProperty.call(this.evidenceByResult, item.id)
+    ).length;
+  }
 
-  return Math.round(average * 100) / 100;
-}
-
+  get awaitingAnalysis(): number {
+    return this.results.filter(item =>
+      this.normalizeStatus(item.processing_status) === 'COMPLETED' &&
+      (!Object.prototype.hasOwnProperty.call(this.evaluationByResult, item.id) ||
+       !Object.prototype.hasOwnProperty.call(this.evidenceByResult, item.id))
+    ).length;
+  }
 
   get completionRate(): number | null {
     if (this.totalResults === 0) {
@@ -432,7 +285,7 @@ get averageConfidence(): number | null {
   }
 
   // --------------------------------------------------
-  // Result Type and Confidence
+  // Result Type
   // --------------------------------------------------
 
   getResultType(item: AIResult): string {
@@ -470,34 +323,6 @@ get averageConfidence(): number | null {
     }
 
     return 'AI Analysis';
-  }
-
-  getConfidence(item: AIResult): number | null {
-    const result = this.parseResult(item.result);
-    const metadata = item.metadata ?? {};
-
-    const value =
-      metadata['confidence'] ??
-      metadata['confidence_score'] ??
-      result['confidence'] ??
-      result['confidence_score'];
-
-    if (
-      typeof value !== 'number' ||
-      !Number.isFinite(value)
-    ) {
-      return this.confidenceByResult[item.id] ?? null;
-    }
-
-    const percentage = value <= 1
-      ? value * 100
-      : value;
-
-    if (percentage < 0 || percentage > 100) {
-      return this.confidenceByResult[item.id] ?? null;
-    }
-
-    return Math.round(percentage);
   }
 
   // --------------------------------------------------
@@ -862,6 +687,46 @@ get averageConfidence(): number | null {
   // --------------------------------------------------
   // Private Helpers
   // --------------------------------------------------
+
+  /** Extract useful backend error text from common Django/DRF response shapes. */
+  private getApiErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    const payload: unknown = error.error;
+
+    if (typeof payload === 'string' && payload.trim()) {
+      return payload.trim();
+    }
+
+    if (payload && typeof payload === 'object') {
+      const body = payload as Record<string, unknown>;
+      const keys = ['Error', 'error', 'detail', 'message', 'non_field_errors'];
+
+      for (const key of keys) {
+        const value = body[key];
+        if (typeof value === 'string' && value.trim()) {
+          return value.trim();
+        }
+        if (Array.isArray(value)) {
+          const messages = value.filter((entry): entry is string =>
+            typeof entry === 'string' && Boolean(entry.trim())
+          );
+          if (messages.length) return messages.join(' ');
+        }
+        if (value && typeof value === 'object') {
+          const nested = value as Record<string, unknown>;
+          const nestedMessage = nested['message'] ?? nested['detail'] ?? nested['Error'] ?? nested['error'];
+          if (typeof nestedMessage === 'string' && nestedMessage.trim()) {
+            return nestedMessage.trim();
+          }
+        }
+      }
+    }
+
+    if (error.status === 0) {
+      return 'Cannot connect to the backend. Check that Django is running and the API URL is correct.';
+    }
+
+    return fallback;
+  }
 
   normalizeStatus(
     status: string | null | undefined

@@ -12,16 +12,8 @@
     <div class="header-actions">
       <button
         type="button"
-        class="confidence-button"
-        [disabled]="loading || calculatingConfidence"
-        (click)="calculateConfidenceScores()">
-        {{ calculatingConfidence ? 'Calculating...' : 'Calculate Confidence Score' }}
-      </button>
-
-      <button
-        type="button"
         class="refresh-button"
-        [disabled]="loading || calculatingConfidence"
+        [disabled]="loading"
         (click)="loadResults()">
         {{ loading ? 'Loading...' : '↻ Refresh' }}
       </button>
@@ -53,21 +45,15 @@
     </article>
 
     <article class="summary-card">
-      <span class="summary-label">Avg Confidence</span>
+      <span class="summary-label">Evaluated</span>
+      <strong>{{ evaluatedResults }}</strong>
+      <small>AI results successfully evaluated</small>
+    </article>
 
-      <strong>
-        {{ averageConfidence === null ? '—' : averageConfidence + '%' }}
-      </strong>
-
-      <div
-        class="metric-bar"
-        *ngIf="averageConfidence !== null">
-        <span [style.width.%]="averageConfidence"></span>
-      </div>
-
-      <small *ngIf="averageConfidence === null">
-        No confidence data available
-      </small>
+    <article class="summary-card">
+      <span class="summary-label">Evidence Analyzed</span>
+      <strong>{{ evidenceAnalyzedResults }}</strong>
+      <small>{{ awaitingAnalysis }} completed results awaiting evaluation or evidence analysis</small>
     </article>
 
     <article class="summary-card">
@@ -153,15 +139,7 @@
             </ng-container>
           </span>
 
-          <ng-container *ngIf="getConfidence(item) !== null">
-            <span class="confidence-value">
-              {{ getConfidence(item) }}%
-            </span>
 
-            <span class="confidence-bar">
-              <span [style.width.%]="getConfidence(item)"></span>
-            </span>
-          </ng-container>
         </div>
 
       </header>
@@ -219,6 +197,56 @@
 
       </div>
 
+
+      <!-- Backend-powered evidence analysis and AI evaluation -->
+      <section class="analysis-actions" aria-label="AI analysis actions">
+        <div class="analysis-actions-copy">
+          <strong>Quality analysis</strong>
+          <span>Run evidence analysis or evaluate this AI result using SmartOps backend.</span>
+        </div>
+        <div class="analysis-action-buttons">
+          <button
+            type="button"
+            class="analysis-button evidence-action"
+            [disabled]="evidenceLoading[item.id]"
+            (click)="analyzeEvidence(item)">
+            {{ evidenceLoading[item.id] ? 'Analyzing evidence…' : 'Analyze Evidence' }}
+          </button>
+          <button
+            type="button"
+            class="analysis-button evaluation-action"
+            [disabled]="evaluationLoading[item.id] || normalizeStatus(item.processing_status) !== 'COMPLETED'"
+            (click)="evaluateAIResult(item)">
+            {{ evaluationLoading[item.id] ? 'Evaluating…' : 'Evaluate AI Result' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="analysis-result-panel" *ngIf="evidenceVisible[item.id]">
+        <header class="analysis-panel-header">
+          <div>
+            <strong>Evidence Analysis</strong>
+            <span>Fresh evidence assessment from the backend</span>
+          </div>
+          <button type="button" class="panel-close" (click)="toggleEvidence(item)" aria-label="Hide evidence analysis">Hide</button>
+        </header>
+        <p class="analysis-error" *ngIf="evidenceError[item.id]">{{ evidenceError[item.id] }}</p>
+        <div class="analysis-loading" *ngIf="evidenceLoading[item.id]">Analyzing recommendation evidence…</div>
+        <pre class="analysis-json" *ngIf="evidenceByResult[item.id]">{{ evidenceByResult[item.id] | json }}</pre>
+      </section>
+
+      <section class="analysis-result-panel evaluation-panel" *ngIf="evaluationVisible[item.id]">
+        <header class="analysis-panel-header">
+          <div>
+            <strong>AI Evaluation</strong>
+            <span>Backend evaluation of the generated response</span>
+          </div>
+          <button type="button" class="panel-close" (click)="toggleEvaluation(item)" aria-label="Hide AI evaluation">Hide</button>
+        </header>
+        <p class="analysis-error" *ngIf="evaluationError[item.id]">{{ evaluationError[item.id] }}</p>
+        <div class="analysis-loading" *ngIf="evaluationLoading[item.id]">Evaluating AI result…</div>
+        <pre class="analysis-json" *ngIf="evaluationByResult[item.id]">{{ evaluationByResult[item.id] | json }}</pre>
+      </section>
 
       <!-- AI feedback -->
       <section class="ai-feedback" *ngIf="normalizeStatus(item.processing_status) === 'COMPLETED'">
