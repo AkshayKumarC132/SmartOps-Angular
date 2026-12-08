@@ -46,6 +46,11 @@ export class TicketDetails implements OnInit, OnDestroy {
   newComment = '';
   commentsError = '';
 
+  // Individual ticket activity timeline
+  ticketActivities: any[] = [];
+  ticketActivitiesLoading = false;
+  ticketActivitiesError = '';
+
   users: User[] = [];
   teams: any[] = [];
   teamsLoading = false;
@@ -934,6 +939,75 @@ onEscapeKey(event: Event): void {
     });
   }
 
+  loadTicketActivities(): void {
+    if (!this.ticketId) return;
+
+    this.ticketActivitiesLoading = true;
+    this.ticketActivitiesError = '';
+
+    this.ticketService.getTicketActivities(this.ticketId).subscribe({
+      next: (response: any) => {
+        const rows = Array.isArray(response?.Data)
+          ? response.Data
+          : Array.isArray(response?.data)
+            ? response.data
+            : Array.isArray(response?.results)
+              ? response.results
+              : Array.isArray(response)
+                ? response
+                : [];
+
+        // Show only the 5 most recent activities, newest first.
+        this.ticketActivities = [...rows]
+          .sort(
+            (a: any, b: any) =>
+              new Date(b.created_at || b.timestamp || 0).getTime() -
+              new Date(a.created_at || a.timestamp || 0).getTime()
+          )
+          .slice(0, 5);
+
+        this.ticketActivitiesLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Failed to load ticket activity:', error);
+        this.ticketActivitiesLoading = false;
+        this.ticketActivitiesError = this.readApiError(
+          error,
+          'Unable to load this ticket activity.'
+        );
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  getActivityActor(activity: any): string {
+    const actor =
+      activity?.performed_by ??
+      activity?.user ??
+      activity?.created_by ??
+      activity?.actor ??
+      'System';
+
+    if (typeof actor === 'string') return actor;
+
+    return actor?.username ||
+      actor?.name ||
+      actor?.email ||
+      'System';
+  }
+
+  getActivityDescription(activity: any): string {
+    return String(
+      activity?.description ??
+      activity?.message ??
+      activity?.details ??
+      activity?.action_display ??
+      activity?.action ??
+      'Ticket activity'
+    ).replace(/_/g, ' ');
+  }
+
   addComment(): void {
     if (!this.ticketId || !this.newComment.trim() || this.commentSubmitting) return;
 
@@ -946,6 +1020,7 @@ onEscapeKey(event: Event): void {
         this.newComment = '';
         this.commentSubmitting = false;
         this.loadComments();
+        this.loadTicketActivities();
         this.cdr.detectChanges();
       },
       error: (error: any) => {
@@ -1275,6 +1350,7 @@ onEscapeKey(event: Event): void {
 
         this.ticket = response;
         this.loadComments();
+        this.loadTicketActivities();
 
         this.setEditValuesFromTicket();
         this.setCurrentAssignee();

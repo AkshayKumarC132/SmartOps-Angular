@@ -1788,3 +1788,119 @@
   .comment-submit-button { padding: 9px 14px; }
   .comment-meta { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+
+/* ==========================================
+   INDIVIDUAL TICKET ACTIVITY TIMELINE
+========================================== */
+
+.ticket-activity-section {
+  margin-top: 20px;
+}
+
+.ticket-activity-section .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.activity-refresh-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border: 1px solid #d0e8e5;
+  border-radius: 8px;
+  background: #f0faf8;
+  color: #0f766e;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activity-refresh-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ticket-activity-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 22px;
+}
+
+.ticket-activity-item {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 15px 0;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.ticket-activity-item:last-child {
+  border-bottom: 0;
+}
+
+.ticket-activity-marker {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  flex: 0 0 10px;
+  border-radius: 50%;
+  background: #20a99e;
+  box-shadow: 0 0 0 4px #e8f7f5;
+}
+
+.ticket-activity-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ticket-activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.ticket-activity-meta strong {
+  color: #344054;
+  font-size: 14px;
+}
+
+.ticket-activity-meta span {
+  color: #667085;
+  font-size: 12px;
+}
+
+.ticket-activity-content p {
+  margin: 0;
+  color: #475467;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.activity-state {
+  padding: 22px 10px;
+  text-align: center;
+  color: #667085;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .ticket-activity-section .section-heading {
+    align-items: flex-start;
+  }
+
+  .activity-refresh-button {
+    padding: 7px 10px;
+  }
+
+  .ticket-activity-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+}

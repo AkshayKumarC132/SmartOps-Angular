@@ -812,6 +812,54 @@
         </div>
       </section>
 
+      <!-- INDIVIDUAL TICKET ACTIVITY TIMELINE -->
+      <section class="ticket-card content-card ticket-activity-section">
+        <div class="section-heading">
+          <div class="section-icon">◷</div>
+          <div>
+            <h2>Ticket Activity</h2>
+            <p>History of changes and actions for this ticket</p>
+          </div>
+          <button
+            type="button"
+            class="activity-refresh-button"
+            [disabled]="ticketActivitiesLoading"
+            (click)="loadTicketActivities()"
+          >
+            {{ ticketActivitiesLoading ? 'Refreshing...' : 'Refresh' }}
+          </button>
+        </div>
+
+        <p *ngIf="ticketActivitiesError" class="comment-error" role="alert">
+          {{ ticketActivitiesError }}
+        </p>
+
+        <div *ngIf="ticketActivitiesLoading && !ticketActivities.length"
+             class="activity-state">
+          Loading ticket activity...
+        </div>
+
+        <div *ngIf="!ticketActivitiesLoading && !ticketActivitiesError && !ticketActivities.length"
+             class="activity-state">
+          No activity recorded for this ticket yet.
+        </div>
+
+        <div *ngIf="ticketActivities.length" class="ticket-activity-list">
+          <div *ngFor="let activity of ticketActivities" class="ticket-activity-item">
+            <div class="ticket-activity-marker"></div>
+            <div class="ticket-activity-content">
+              <div class="ticket-activity-meta">
+                <strong>{{ getActivityActor(activity) }}</strong>
+                <span>
+                  {{ (activity.created_at || activity.timestamp) | date:'medium' }}
+                </span>
+              </div>
+              <p>{{ getActivityDescription(activity) }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
  <!-- BOTTOM SAVE ACTIONS -->
 <div
   *ngIf="isEditing"

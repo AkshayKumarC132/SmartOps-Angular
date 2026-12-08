@@ -555,7 +555,9 @@ private filterUsersForAdminPortal(
           : (response?.results ?? response?.users ?? response?.data ?? []);
 
         // Keep active and inactive accounts visible in User Management.
-        this.users = this.filterUsersForAdminPortal(allUsers);
+        // Django endpoint already scopes this list to the Admin's organization.
+        // Display the scoped response directly; avoid filtering again on missing org fields.
+        this.users = allUsers;
 
         // Preserve existing AI-access behavior.
         this.users.forEach(user => {
@@ -924,6 +926,9 @@ closeUserDetailsModal(): void {
   // =====================================================
   // UPDATE USER
   // =====================================================
+  // =====================================================
+  // UPDATE USER
+  // =====================================================
 
   updateUser(): void {
     this.errorMessage = '';
@@ -943,6 +948,15 @@ closeUserDetailsModal(): void {
       return;
     }
 
+    const userId = this.editingUser.id;
+    const newPassword = this.userForm.password;
+
+    if (newPassword.trim() && newPassword.length < 7) {
+      this.errorMessage =
+        'Password must contain at least 7 characters.';
+      return;
+    }
+
     const aiEnabled = this.canUseAI(this.userForm.role)
       ? this.userForm.is_ai_enabled
       : false;
@@ -959,43 +973,75 @@ closeUserDetailsModal(): void {
       payload.role = this.userForm.role;
     }
 
-    if (this.userForm.password.trim()) {
-      if (this.userForm.password.length < 7) {
-        this.errorMessage =
-          'Password must contain at least 7 characters.';
-        return;
-      }
-
-      payload.password = this.userForm.password;
-    }
-
+    // Do not include the password in the profile update payload.
     this.saving = true;
 
-    this.userService.updateUser(
-      this.editingUser.id,
-      payload
-    ).subscribe({
-      next: response => {
-        // console.log('User updated:', response);
+    this.userService.updateUser(userId, payload).subscribe({
+      next: () => {
+        // If no new password was entered, finish the profile update.
+        if (!newPassword.trim()) {
+          this.finishUserUpdate(
+            'User updated successfully.'
+          );
+          return;
+        }
 
-        this.saving = false;
-        this.showEditModal = false;
-        this.editingUser = null;
-        this.successMessage = 'User updated successfully.';
-        this.showActionToast('User updated successfully.');
+        // Change the password through the dedicated Django endpoint.
+        this.userService.changeUserPassword(
+          userId,
+          newPassword
+        ).subscribe({
+          next: () => {
+            this.finishUserUpdate(
+              'User details and password updated successfully.'
+            );
+          },
 
-        this.loadUsers();
-        this.cdr.detectChanges();
+          error: error => {
+            console.error(
+              'Password update error:',
+              error
+            );
+
+            this.saving = false;
+
+            this.handleError(
+              error,
+              'User details were updated, but the password could not be changed.'
+            );
+
+            this.cdr.detectChanges();
+          }
+        });
       },
 
       error: error => {
         console.error('User update error:', error);
 
         this.saving = false;
-        this.handleError(error, 'Unable to update user.');
+
+        this.handleError(
+          error,
+          'Unable to update user.'
+        );
+
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private finishUserUpdate(message: string): void {
+    this.saving = false;
+    this.showEditModal = false;
+    this.editingUser = null;
+    this.userForm.password = '';
+
+    this.successMessage = message;
+
+    this.showActionToast(message);
+
+    this.loadUsers();
+    this.cdr.detectChanges();
   }
 
   // =====================================================

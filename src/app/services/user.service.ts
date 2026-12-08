@@ -1,4 +1,3 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
@@ -32,10 +31,6 @@ export interface User {
   is_active?: boolean;
   created_at?: string;
   updated_at?: string;
-
-  // ==========================================================
-  // ORGANIZATION / TENANT METADATA
-  // ==========================================================
 
   organization_id?: number | string | null;
   organizationId?: number | string | null;
@@ -72,14 +67,17 @@ export type RegistrationRole =
 })
 export class UserService {
 
+  private readonly baseUrl =
+    environment.apiUrl.replace(/\/+$/, '');
+
   private readonly apiUrl =
-    `${environment.apiUrl.replace(/\/+$/, '')}/auth/users/`;
+    `${this.baseUrl}/auth/users/`;
 
   private readonly registerUrl =
-    `${environment.apiUrl.replace(/\/+$/, '')}/auth/register/`;
+    `${this.baseUrl}/auth/register/`;
 
   private readonly changePasswordUrl =
-    `${environment.apiUrl.replace(/\/+$/, '')}/auth/change-password/`;
+    `${this.baseUrl}/auth/change-password/`;
 
   constructor(
     private readonly http: HttpClient
@@ -90,26 +88,26 @@ export class UserService {
   // ==========================================================
 
   getUsers(): Observable<User[]> {
-
     return this.http.get<User[]>(
       this.apiUrl
     );
   }
+
   // ==========================================================
-  // GET USERS FROM CURRENT ORGANIZATION FOR TEAMS
+  // GET USERS FROM CURRENT ORGANIZATION
   // ==========================================================
 
   getTeamUsers(): Observable<User[]> {
-  return this.http.get<User[]>(
-    `${this.apiUrl}?organization_only=true`
-  );
-}
+    return this.http.get<User[]>(
+      `${this.apiUrl}?organization_only=true`
+    );
+  }
+
   // ==========================================================
   // GET USER BY ID
   // ==========================================================
 
   getUser(id: number): Observable<User> {
-
     return this.http.get<User>(
       `${this.apiUrl}${id}/`
     );
@@ -117,7 +115,7 @@ export class UserService {
 
   // ==========================================================
   // CREATE USER
-  // Uses POST /auth/register/
+  // POST /auth/register/
   // ==========================================================
 
   registerUser(data: {
@@ -147,12 +145,13 @@ export class UserService {
   }
 
   // ==========================================================
-  // UPDATE USER
+  // UPDATE USER PROFILE
+  // Password is not sent through this endpoint.
   // ==========================================================
 
   updateUser(
     id: number,
-    data: Partial<User> & { password?: string }
+    data: Partial<User>
   ): Observable<User> {
 
     return this.http.patch<User>(
@@ -163,23 +162,50 @@ export class UserService {
 
   // ==========================================================
   // DELETE USER
-  // Uses DELETE /auth/users/<id>/
   // ==========================================================
 
   deleteUser(
-  id: number,
-  action: 'deactivate' | 'permanent_delete'
+    id: number,
+    action: 'deactivate' | 'permanent_delete'
+  ): Observable<any> {
+
+    return this.http.delete<any>(
+      `${this.apiUrl}${id}/`,
+      {
+        body: {
+          action
+        }
+      }
+    );
+  }
+
+  // ==========================================================
+  // CHANGE PASSWORD FOR A SELECTED USER
+  //
+  // POST /auth/change-password/
+  //
+  // Expected request:
+  // {
+  //   user_id: number,
+  //   new_password: string
+  // }
+  // ==========================================================
+
+  changeUserPassword(
+  userId: number,
+  newPassword: string
 ): Observable<any> {
-  return this.http.delete<any>(
-    `${this.apiUrl}${id}/`,
+  return this.http.post(
+    `${environment.apiUrl}/auth/admin-reset-password/`,
     {
-      body: { action }
+      user_id: userId,
+      new_password: newPassword
     }
   );
 }
 
   // ==========================================================
-  // CHANGE PASSWORD
+  // CHANGE CURRENT LOGGED-IN USER'S PASSWORD
   // ==========================================================
 
   changePassword(data: {

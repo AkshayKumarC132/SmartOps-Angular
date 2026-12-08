@@ -210,6 +210,12 @@ export class TicketService {
     );
   }
 
+  getTicketActivities(ticketId: number): Observable<any> {
+    return this.http.get(
+      `${environment.apiUrl}/ticket-activity/${ticketId}/activities/`
+    );
+  }
+
   addTicketComment(ticketId: number, comment: string): Observable<any> {
     return this.http.post(
       `${environment.apiUrl}/tickets/${ticketId}/comments/`,

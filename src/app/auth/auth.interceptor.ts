@@ -39,7 +39,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   // These endpoints must remain reachable without an active access token.
   const isLoginRequest =
-    /\/auth\/admin\/login\/?(?:\?.*)?$/.test(req.url);
+    /\/auth\/login\/?(?:\?.*)?$/.test(req.url);
 
   const isConfirmRequest =
     /\/auth\/session\/confirm\/?(?:\?.*)?$/.test(req.url);
