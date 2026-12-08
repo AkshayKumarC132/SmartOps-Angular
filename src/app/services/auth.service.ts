@@ -230,7 +230,7 @@ export class AuthService {
 
 
     return this.http.post<LoginResponse>(
-      `${this.apiUrl}/auth/login/`,
+      `${this.apiUrl}/auth/admin/login/`,
       {
         username,
         password

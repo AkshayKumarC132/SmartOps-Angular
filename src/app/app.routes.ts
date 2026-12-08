@@ -5,9 +5,9 @@ import { roleGuard } from './auth/role.guard';
 import { navigationLockCanActivateChild } from './auth/navigation-lock.guard';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
+  { path: '', redirectTo: 'admin-login', pathMatch: 'full' },
   {
-    path: 'login',
+    path: 'admin-login',
     loadComponent: () => import('./components/login/login').then(m => m.Login)
   },
   {
@@ -79,5 +79,5 @@ export const routes: Routes = [
       }
     ]
   },
-  { path: '**', redirectTo: 'login' }
+  { path: '**', redirectTo: 'admin-login' }
 ];
