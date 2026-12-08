@@ -1,0 +1,282 @@
+
+<div class="tickets-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <h1>Tickets</h1>
+      <p>Manage and support tickets</p>
+    </div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filter-card">
+
+    <div class="search-box">
+      <svg viewBox="0 0 24 24">
+        <circle
+          cx="11"
+          cy="11"
+          r="7"
+        ></circle>
+
+        <path d="M20 20l-4-4"></path>
+      </svg>
+
+      <input
+        type="text"
+        [(ngModel)]="searchText"
+        placeholder="Search tickets..."
+      >
+    </div>
+
+    <div class="filter-group">
+
+      <!-- STATUS FILTER -->
+      <select [(ngModel)]="selectedStatus">
+        <option value="All">All Statuses</option>
+        <option value="Open">Open</option>
+        <option value="Assigned">Assigned</option>
+        <option value="In_Progress">In Progress</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Closed">Closed</option>
+      </select>
+
+      <!-- PRIORITY FILTER -->
+      <select [(ngModel)]="selectedPriority">
+        <option value="All">All Priorities</option>
+        <option value="Low">Low</option>
+        <option value="Medium">Medium</option>
+        <option value="High">High</option>
+        <option value="Critical">Critical</option>
+      </select>
+
+      <!-- CLEAR FILTERS -->
+      <button
+        type="button"
+        class="clear-button"
+        (click)="clearFilters()"
+      >
+        Clear
+      </button>
+
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div
+    *ngIf="loading"
+    class="state-message"
+  >
+    Loading tickets...
+  </div>
+
+  <!-- ERROR -->
+  <div
+    *ngIf="errorMessage"
+    class="error-message"
+  >
+    {{ errorMessage }}
+  </div>
+
+  <!-- TICKET TABLE -->
+  <div
+    *ngIf="!loading && !errorMessage"
+    class="table-card"
+  >
+
+    <!-- TABLE HEADER -->
+    <div class="table-header">
+      <div>
+        <h2>All Tickets</h2>
+
+        <p>
+          {{ filteredTickets.length }}
+          ticket{{ filteredTickets.length === 1 ? '' : 's' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-wrapper">
+      <table>
+
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Ticket Name</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Category</th>
+            <th>Team</th>
+            <!-- <th>Assigned To</th> -->
+            <th>SLA Resolution Due Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="let ticket of filteredTickets"
+            class="clickable-ticket-row"
+            tabindex="0"
+            [attr.aria-label]="'Open ticket ' + ticket.ticket_id + ' details'"
+            (click)="openTicket(ticket.id)"
+            (keydown.enter)="openTicket(ticket.id)"
+            (keydown.space)="$event.preventDefault(); openTicket(ticket.id)"
+          >
+
+            <!-- TICKET ID -->
+            <td>
+              <button
+                type="button"
+                class="ticket-link"
+                (click)="$event.stopPropagation(); openTicket(ticket.id)"
+                (keydown.enter)="$event.stopPropagation()"
+                (keydown.space)="$event.stopPropagation()"
+              >
+                {{ ticket.ticket_id }}
+              </button>
+            </td>
+
+            <!-- TICKET NAME -->
+            <td>
+              <div class="ticket-name">
+                {{ ticket.ticket_name }}
+              </div>
+
+              <div
+                class="ticket-summary"
+                *ngIf="ticket.summary"
+              >
+                {{ ticket.summary }}
+              </div>
+            </td>
+
+            <!-- STATUS -->
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="ticket.status"
+              >
+                {{ formatStatus(ticket.status) }}
+              </span>
+            </td>
+
+            <!-- PRIORITY -->
+            <td>
+              <span
+                class="priority-badge"
+                [ngClass]="ticket.priority?.toLowerCase()"
+              >
+                {{ ticket.priority }}
+              </span>
+            </td>
+
+            <!-- CATEGORY -->
+            <td>
+              {{ ticket.category || 'Not specified' }}
+            </td>
+
+            <!-- TEAM -->
+            <td>
+              {{ getDisplayValue(ticket.team) }}
+            </td>
+
+            <!-- ASSIGNED TO
+            <td>
+              {{ getAssignedToDisplay(ticket) }}
+            </td> -->
+
+            <!-- SLA DUE -->
+            <td>
+              <ng-container
+                *ngIf="getSlaDueDate(ticket) as dueDate; else noSla"
+              >
+                <div class="sla-date">
+                  {{ dueDate | date:'medium' }}
+                </div>
+
+                <span
+                  class="sla-badge"
+                  [ngClass]="{
+                    'sla-overdue': isSlaOverdue(ticket),
+                    'sla-within': !isSlaOverdue(ticket)
+                  }"
+                >
+                  {{ getSlaLabel(ticket) }}
+                </span>
+              </ng-container>
+
+              <ng-template #noSla>
+                <span class="sla-not-set">
+                  Not set
+                </span>
+              </ng-template>
+            </td>
+
+            <!-- ACTION -->
+            <td>
+
+              <!-- EXISTING VIEW BUTTON -->
+              <button
+                type="button"
+                class="view-button"
+                (click)="$event.stopPropagation(); openTicket(ticket.id)"
+                (keydown.enter)="$event.stopPropagation()"
+                (keydown.space)="$event.stopPropagation()"
+              >
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"
+                  ></path>
+
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="3"
+                  ></circle>
+                </svg>
+
+                View
+              </button>
+
+              <!-- ADDED DELETE BUTTON -->
+              <button
+                type="button"
+                class="delete-button"
+                [disabled]="deletingTicketId === ticket.id"
+                (click)="$event.stopPropagation(); deleteTicket(ticket)"
+                (keydown.enter)="$event.stopPropagation()"
+                (keydown.space)="$event.stopPropagation()"
+              >
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 6h18"></path>
+                  <path d="M8 6V4h8v2"></path>
+                  <path d="M19 6l-1 14H6L5 6"></path>
+                  <path d="M10 11v5M14 11v5"></path>
+                </svg>
+
+                {{ deletingTicketId === ticket.id ? 'Deleting...' : 'Delete' }}
+              </button>
+
+            </td>
+
+          </tr>
+
+          <!-- NO RESULTS -->
+          <tr *ngIf="filteredTickets.length === 0">
+            <td
+              colspan="8"
+              class="empty-table"
+            >
+              No tickets found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

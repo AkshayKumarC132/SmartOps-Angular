@@ -1,0 +1,775 @@
+
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit
+} from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { finalize, take } from 'rxjs';
+import Swal from 'sweetalert2';
+import {
+  AIResult,
+  AIResultService
+} from '../../services/ai-result.service';
+interface StructuredAIResult {
+  summary: string;
+  suggested_tags: string[];
+  suggested_team: string | null;
+  knowledge_base_suggestions: string[];
+}
+
+@Component({
+  selector: 'app-ai-results',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './ai-results.html',
+  styleUrl: './ai-results.css'
+})
+export class AiResults implements OnInit {
+  readonly Math = Math;
+
+  results: AIResult[] = [];
+
+  loading = false;
+  errorMessage = '';
+  successMessage = '';
+
+  feedbackSubmitting: Record<number, boolean> = {};
+  feedbackSubmitted: Record<number, boolean> = {};
+  feedbackChoice: Record<number, boolean> = {};
+
+  // Live responses from the backend evidence and evaluation endpoints.
+  evidenceByResult: Record<number, unknown> = {};
+  evaluationByResult: Record<number, unknown> = {};
+  evidenceLoading: Record<number, boolean> = {};
+  evaluationLoading: Record<number, boolean> = {};
+  evidenceError: Record<number, string> = {};
+  evaluationError: Record<number, string> = {};
+  evidenceVisible: Record<number, boolean> = {};
+  evaluationVisible: Record<number, boolean> = {};
+
+  constructor(
+    private readonly aiResultService: AIResultService,
+    private readonly cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.loadResults();
+  }
+
+  // --------------------------------------------------
+  // Load AI Results
+  // --------------------------------------------------
+
+  loadResults(): void {
+    if (this.loading) {
+      return;
+    }
+
+    this.loading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.cdr.markForCheck();
+
+    this.aiResultService.getResults()
+      .pipe(
+        take(1),
+        finalize(() => {
+          this.loading = false;
+
+          console.log('[AI Results] Loading finished:', {
+            loading: this.loading,
+            totalResults: this.results.length,
+            completedResults: this.completedResults,
+            evaluatedResults: this.evaluatedResults,
+            evidenceAnalyzedResults: this.evidenceAnalyzedResults
+          });
+
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (response: AIResult[]) => {
+          this.results = Array.isArray(response)
+            ? [...response]
+            : [];
+
+          console.log('[AI Results] Component state updated:', {
+            totalResults: this.results.length,
+            results: this.results,
+            completedResults: this.completedResults
+          });
+
+          this.cdr.markForCheck();
+        },
+
+        error: (error: HttpErrorResponse | Error) => {
+          console.error(
+            '[AI Results] Failed to load results:',
+            error
+          );
+
+          this.results = [];
+          this.evidenceByResult = {};
+          this.evaluationByResult = {};
+
+          if (error instanceof HttpErrorResponse) {
+            if (error.status === 0) {
+              this.errorMessage =
+                'Cannot connect to the backend. Check that Django is running and the API URL is correct.';
+            } else if (error.status === 401) {
+              this.errorMessage =
+                'Your session has expired. Please log in again.';
+            } else if (error.status === 403) {
+              this.errorMessage =
+                'You do not have permission to view AI results.';
+            } else {
+              this.errorMessage =
+                error.error?.Error ||
+                error.error?.detail ||
+                error.error?.message ||
+                `Unable to load AI results (HTTP ${error.status}).`;
+            }
+          } else {
+            this.errorMessage =
+              error.message ||
+              'Unable to load AI results. Please try again.';
+          }
+
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  // --------------------------------------------------
+  // Backend Evidence Analysis and Evaluation
+  // --------------------------------------------------
+
+  analyzeEvidence(item: AIResult): void {
+    if (this.evidenceLoading[item.id]) return;
+    this.evidenceLoading[item.id] = true;
+    this.evidenceError[item.id] = '';
+    this.evidenceVisible[item.id] = true;
+    this.cdr.markForCheck();
+
+    this.aiResultService.getEvidence(item.id).pipe(
+      take(1),
+      finalize(() => {
+        this.evidenceLoading[item.id] = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.evidenceByResult[item.id] = response;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.evidenceError[item.id] = this.getApiErrorMessage(
+          error,
+          error.status === 403
+            ? 'Evidence analysis is not permitted for this account or AI is disabled.'
+            : 'Evidence analysis failed. Please try again.'
+        );
+        console.error('[AI Results] Evidence analysis failed:', error);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  evaluateAIResult(item: AIResult): void {
+    if (this.evaluationLoading[item.id]) return;
+    this.evaluationLoading[item.id] = true;
+    this.evaluationError[item.id] = '';
+    this.evaluationVisible[item.id] = true;
+    this.cdr.markForCheck();
+
+    this.aiResultService.evaluateResult(item.id).pipe(
+      take(1),
+      finalize(() => {
+        this.evaluationLoading[item.id] = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.evaluationByResult[item.id] = response;
+      },
+      error: (error: HttpErrorResponse) => {
+        this.evaluationError[item.id] = this.getApiErrorMessage(
+          error,
+          error.status === 403
+            ? 'Evaluation is not permitted for this account or AI is disabled.'
+            : error.status === 400
+              ? 'Only completed AI results with valid result data can be evaluated.'
+              : 'AI evaluation failed. Please try again.'
+        );
+        console.error('[AI Results] AI evaluation failed:', error);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  toggleEvidence(item: AIResult): void {
+    this.evidenceVisible[item.id] = !this.evidenceVisible[item.id];
+    this.cdr.markForCheck();
+  }
+
+  toggleEvaluation(item: AIResult): void {
+    this.evaluationVisible[item.id] = !this.evaluationVisible[item.id];
+    this.cdr.markForCheck();
+  }
+
+  formatApiResponse(value: unknown): string {
+    return JSON.stringify(value, null, 2);
+  }
+
+
+  // --------------------------------------------------
+  // Dashboard Metrics
+  // --------------------------------------------------
+
+  get totalResults(): number {
+    return this.results.length;
+  }
+
+  get completedResults(): number {
+    return this.results.filter(
+      item =>
+        this.normalizeStatus(item.processing_status) ===
+        'COMPLETED'
+    ).length;
+  }
+
+  get pendingReviews(): number {
+    return this.results.filter(item => {
+      const status = this.normalizeStatus(item.review_status);
+
+      return [
+        'PENDING',
+        'REVIEW_PENDING',
+        'PENDING_REVIEW',
+        'AWAITING_REVIEW'
+      ].includes(status);
+    }).length;
+  }
+
+  get evaluatedResults(): number {
+    return this.results.filter(item =>
+      Object.prototype.hasOwnProperty.call(this.evaluationByResult, item.id)
+    ).length;
+  }
+
+  get evidenceAnalyzedResults(): number {
+    return this.results.filter(item =>
+      Object.prototype.hasOwnProperty.call(this.evidenceByResult, item.id)
+    ).length;
+  }
+
+  get awaitingAnalysis(): number {
+    return this.results.filter(item =>
+      this.normalizeStatus(item.processing_status) === 'COMPLETED' &&
+      (!Object.prototype.hasOwnProperty.call(this.evaluationByResult, item.id) ||
+       !Object.prototype.hasOwnProperty.call(this.evidenceByResult, item.id))
+    ).length;
+  }
+
+  get completionRate(): number | null {
+    if (this.totalResults === 0) {
+      return null;
+    }
+
+    return Math.round(
+      (this.completedResults / this.totalResults) * 100
+    );
+  }
+
+  // --------------------------------------------------
+  // Result Type
+  // --------------------------------------------------
+
+  getResultType(item: AIResult): string {
+    const result = this.parseResult(item.result);
+    const metadata = item.metadata ?? {};
+
+    const explicitType =
+      metadata['result_type'] ??
+      metadata['type'] ??
+      result['result_type'] ??
+      result['type'];
+
+    if (
+      typeof explicitType === 'string' &&
+      explicitType.trim()
+    ) {
+      return this.formatStatus(explicitType);
+    }
+
+    const structured = this.getStructuredResult(item);
+
+    if (structured.knowledge_base_suggestions.length > 0) {
+      return 'KB Generation';
+    }
+
+    if (
+      structured.suggested_team ||
+      structured.suggested_tags.length > 0
+    ) {
+      return 'Routing';
+    }
+
+    if (structured.summary) {
+      return 'Summary';
+    }
+
+    return 'AI Analysis';
+  }
+
+  // --------------------------------------------------
+  // Structured AI Result Data
+  // --------------------------------------------------
+
+  getStructuredResult(item: AIResult): StructuredAIResult {
+    const result = this.parseResult(item.result);
+
+    const rawTags = result['suggested_tags'];
+    const rawTeam = result['suggested_team'];
+    const rawSuggestions = result['knowledge_base_suggestions'];
+    const rawSummary = result['summary'];
+
+    return {
+      summary:
+        typeof rawSummary === 'string'
+          ? rawSummary.trim()
+          : '',
+
+      suggested_tags: Array.isArray(rawTags)
+        ? rawTags.filter(
+            (value): value is string =>
+              typeof value === 'string'
+          )
+        : [],
+
+      suggested_team:
+        typeof rawTeam === 'string' && rawTeam.trim()
+          ? rawTeam.trim()
+          : null,
+
+      knowledge_base_suggestions:
+        Array.isArray(rawSuggestions)
+          ? rawSuggestions.filter(
+              (value): value is string =>
+                typeof value === 'string'
+            )
+          : []
+    };
+  }
+
+  hasStructuredResult(item: AIResult): boolean {
+    const result = this.getStructuredResult(item);
+
+    return Boolean(
+      result.summary ||
+      result.suggested_tags.length > 0 ||
+      result.suggested_team ||
+      result.knowledge_base_suggestions.length > 0
+    );
+  }
+
+  // --------------------------------------------------
+  // Result Summary
+  // --------------------------------------------------
+
+  getResultSummary(item: AIResult): string {
+    const result = this.parseResult(item.result);
+
+    if (
+      typeof result['summary'] === 'string' &&
+      result['summary'].trim()
+    ) {
+      return result['summary'].trim();
+    }
+
+    if (
+      typeof item.result === 'string' &&
+      item.result.trim()
+    ) {
+      return item.result.trim();
+    }
+
+    const alternativeKeys = [
+      'suggestion',
+      'analysis',
+      'description',
+      'text',
+      'recommendation',
+      'generated_text'
+    ];
+
+    for (const key of alternativeKeys) {
+      const value = result[key];
+
+      if (
+        typeof value === 'string' &&
+        value.trim()
+      ) {
+        return value.trim();
+      }
+    }
+
+    const status = this.normalizeStatus(
+      item.processing_status
+    );
+
+    if (status === 'FAILED') {
+      return item.error_message ||
+        'AI processing failed.';
+    }
+
+    if (
+      status === 'PENDING' ||
+      status === 'PROCESSING'
+    ) {
+      return 'AI analysis is still processing.';
+    }
+
+    if (
+      item.result !== null &&
+      item.result !== undefined
+    ) {
+      return JSON.stringify(item.result, null, 2);
+    }
+
+    return 'No generated analysis is available for this result.';
+  }
+
+  // --------------------------------------------------
+  // Ticket Navigation
+  // --------------------------------------------------
+
+  getTicketLabel(item: AIResult): string {
+    if (
+      item.ticket_id !== null &&
+      item.ticket_id !== undefined &&
+      String(item.ticket_id).trim()
+    ) {
+      return String(item.ticket_id);
+    }
+
+    return `Ticket #${item.ticket}`;
+  }
+
+  getTicketRouteId(item: AIResult): number | string {
+    // Use the actual ticket primary key for navigation.
+    return item.ticket;
+  }
+
+  // --------------------------------------------------
+  // Provider and Status Formatting
+  // --------------------------------------------------
+
+  formatProvider(provider: string | null): string {
+    if (!provider) {
+      return 'AI model';
+    }
+
+    switch (provider.toUpperCase()) {
+      case 'OPENAI':
+        return 'OpenAI';
+
+      case 'OLLAMA':
+        return 'Ollama';
+
+      default:
+        return provider;
+    }
+  }
+
+  formatStatus(
+    status: string | null | undefined
+  ): string {
+    if (!status) {
+      return 'Unknown';
+    }
+
+    return status
+      .replace(/[_-]+/g, ' ')
+      .trim()
+      .toLowerCase()
+      .replace(/\b\w/g, character =>
+        character.toUpperCase()
+      );
+  }
+
+  getStatusClass(
+    status: string | null | undefined
+  ): string {
+    if (!status) {
+      return 'unknown';
+    }
+
+    const normalized = this.normalizeStatus(status);
+
+    switch (normalized) {
+      case 'COMPLETED':
+      case 'APPROVED':
+      case 'SUCCESS':
+        return 'completed';
+
+      case 'FAILED':
+      case 'REJECTED':
+      case 'ERROR':
+        return 'failed';
+
+      case 'PENDING':
+      case 'REVIEW_PENDING':
+      case 'PENDING_REVIEW':
+      case 'AWAITING_REVIEW':
+        return 'review-pending';
+
+      case 'PROCESSING':
+      case 'IN_PROGRESS':
+        return 'processing';
+
+      default:
+        return 'unknown';
+    }
+  }
+
+  // --------------------------------------------------
+  // Stable List Rendering
+  // --------------------------------------------------
+
+  trackByResultId(
+    _index: number,
+    item: AIResult
+  ): number {
+    return item.id;
+  }
+
+
+  // --------------------------------------------------
+  // AI Result Feedback
+  // --------------------------------------------------
+
+  submitFeedback(item: AIResult, isHelpful: boolean): void {
+    if (this.feedbackSubmitting[item.id] || this.feedbackSubmitted[item.id]) {
+      return;
+    }
+
+    if (this.normalizeStatus(item.processing_status) !== 'COMPLETED') {
+      void Swal.fire({
+        icon: 'info',
+        title: 'Feedback unavailable',
+        text: 'Feedback can only be submitted for completed AI results.',
+        confirmButtonColor: '#6557e8'
+      });
+      return;
+    }
+
+    this.feedbackSubmitting[item.id] = true;
+    this.cdr.markForCheck();
+
+    this.aiResultService.submitFeedback(item.id, isHelpful).pipe(
+      take(1),
+      finalize(() => {
+        this.feedbackSubmitting[item.id] = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: () => {
+        this.feedbackSubmitted[item.id] = true;
+        this.feedbackChoice[item.id] = isHelpful;
+        this.cdr.markForCheck();
+        void Swal.fire({
+          icon: 'success',
+          title: 'Feedback submitted',
+          text: 'Thank you for helping us improve AI results!',
+          confirmButtonColor: '#6557e8'
+        });
+      },
+      error: (error: HttpErrorResponse) => {
+        const message = error.error?.Error || error.error?.detail || error.error?.message ||
+          (error.status === 409 ? 'Feedback has already been submitted for this AI result.' :
+          error.status === 403 ? 'You do not have permission to submit feedback for this result.' :
+          error.status === 400 ? 'Feedback can only be submitted for completed AI results.' :
+          'Unable to submit feedback. Please try again.');
+        if (error.status === 409) {
+          this.feedbackSubmitted[item.id] = true;
+        }
+        this.cdr.markForCheck();
+        void Swal.fire({
+          icon: error.status === 403 ? 'warning' : 'error',
+          title: error.status === 409 ? 'Feedback already submitted' : 'Feedback submission failed',
+          text: message,
+          confirmButtonColor: '#6557e8'
+        });
+      }
+    });
+  }
+
+  // --------------------------------------------------
+  // Request AI Retest
+  // --------------------------------------------------
+
+  async retestResult(item: AIResult): Promise<void> {
+    const status = this.normalizeStatus(item.processing_status);
+
+    if (
+      this.loading ||
+      item.is_retested ||
+      item.original_ai_result_id != null ||
+      !['COMPLETED', 'FAILED'].includes(status)
+    ) {
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      icon: 'question',
+      title: 'Request AI retest?',
+      text: `Request an AI retest for ${this.getTicketLabel(item)}?`,
+      showCancelButton: true,
+      confirmButtonText: 'Yes, retest',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#6557e8',
+      cancelButtonColor: '#64748b',
+      reverseButtons: true
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.aiResultService.retestResult(item.id)
+      .pipe(take(1))
+      .subscribe({
+        next: () => {
+          this.successMessage =
+            `Retest request submitted for ${this.getTicketLabel(item)}.`;
+
+          this.cdr.markForCheck();
+
+          void Swal.fire({
+            icon: 'success',
+            title: 'Retest requested',
+            text: this.successMessage,
+            confirmButtonColor: '#6557e8'
+          });
+
+          this.loadResults();
+        },
+
+        error: (error: HttpErrorResponse) => {
+          console.error('[AI Results] Retest error:', error);
+
+          this.errorMessage =
+            error.error?.Error ||
+            error.error?.detail ||
+            error.error?.message ||
+            error.message ||
+            'Unable to submit the retest request.';
+
+          this.cdr.markForCheck();
+
+          void Swal.fire({
+            icon: 'error',
+            title: 'Retest failed',
+            text: this.errorMessage,
+            confirmButtonColor: '#6557e8'
+          });
+        }
+      });
+  }
+
+  // --------------------------------------------------
+  // Private Helpers
+  // --------------------------------------------------
+
+  /** Extract useful backend error text from common Django/DRF response shapes. */
+  private getApiErrorMessage(error: HttpErrorResponse, fallback: string): string {
+    const payload: unknown = error.error;
+
+    if (typeof payload === 'string' && payload.trim()) {
+      return payload.trim();
+    }
+
+    if (payload && typeof payload === 'object') {
+      const body = payload as Record<string, unknown>;
+      const keys = ['Error', 'error', 'detail', 'message', 'non_field_errors'];
+
+      for (const key of keys) {
+        const value = body[key];
+        if (typeof value === 'string' && value.trim()) {
+          return value.trim();
+        }
+        if (Array.isArray(value)) {
+          const messages = value.filter((entry): entry is string =>
+            typeof entry === 'string' && Boolean(entry.trim())
+          );
+          if (messages.length) return messages.join(' ');
+        }
+        if (value && typeof value === 'object') {
+          const nested = value as Record<string, unknown>;
+          const nestedMessage = nested['message'] ?? nested['detail'] ?? nested['Error'] ?? nested['error'];
+          if (typeof nestedMessage === 'string' && nestedMessage.trim()) {
+            return nestedMessage.trim();
+          }
+        }
+      }
+    }
+
+    if (error.status === 0) {
+      return 'Cannot connect to the backend. Check that Django is running and the API URL is correct.';
+    }
+
+    return fallback;
+  }
+
+  normalizeStatus(
+    status: string | null | undefined
+  ): string {
+    return (status || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '_');
+  }
+
+  /**
+   * Handles an object response or a JSON string response.
+   */
+  private parseResult(
+    value: unknown
+  ): Record<string, unknown> {
+    if (
+      value !== null &&
+      typeof value === 'object' &&
+      !Array.isArray(value)
+    ) {
+      return value as Record<string, unknown>;
+    }
+
+    if (
+      typeof value === 'string' &&
+      value.trim()
+    ) {
+      try {
+        const parsed: unknown = JSON.parse(value);
+
+        if (
+          parsed !== null &&
+          typeof parsed === 'object' &&
+          !Array.isArray(parsed)
+        ) {
+          return parsed as Record<string, unknown>;
+        }
+      } catch {
+        // Plain text is handled by getResultSummary().
+      }
+    }
+
+    return {};
+  }
+}

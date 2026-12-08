@@ -1,0 +1,219 @@
+
+<section class="teams-page">
+
+  <div class="page-header">
+    <div>
+      <h1>My Teams</h1>
+      <p class="page-subtitle">
+        Teams you are currently a member of
+      </p>
+    </div>
+
+    <button
+      class="refresh-button"
+      type="button"
+      (click)="loadTeams()"
+      [disabled]="loading">
+
+      <span class="refresh-icon">↻</span>
+      {{ loading ? 'Loading...' : 'Refresh' }}
+
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div
+    class="loading-state"
+    *ngIf="loading"
+    role="status">
+
+    <div class="spinner"></div>
+    <p>Loading your teams and member counts...</p>
+
+  </div>
+
+  <!-- Error -->
+  <div
+    class="error-state"
+    *ngIf="!loading && error"
+    role="alert">
+
+    <p>{{ error }}</p>
+
+    <button
+      type="button"
+      (click)="loadTeams()">
+      Try Again
+    </button>
+
+  </div>
+
+  <!-- Team cards -->
+  <div
+    class="teams-grid"
+    *ngIf="!loading && !error && teams.length > 0">
+
+    <article
+      class="team-card"
+      *ngFor="let team of teams; trackBy: trackByTeamId"
+      role="button"
+      tabindex="0"
+      [attr.aria-label]="'View members of ' + team.team_name"
+      (click)="openTeamMembers(team)"
+      (keydown.enter)="openTeamMembers(team)"
+      (keydown.space)="$event.preventDefault(); openTeamMembers(team)">
+
+      <div class="team-card-header">
+
+        <div class="team-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+
+          </svg>
+        </div>
+
+        <span class="team-status">
+          Member
+        </span>
+
+      </div>
+
+      <div class="team-info">
+
+        <h2>{{ team.team_name }}</h2>
+
+        <!-- Count comes from the /teams/ API -->
+        <p class="team-member-count">
+          {{ team.member_count }}
+          {{ team.member_count === 1 ? 'member' : 'members' }}
+        </p>
+
+        <p
+          class="team-description"
+          *ngIf="team.description">
+
+          {{ team.description }}
+
+        </p>
+
+        <p
+          class="team-description no-description"
+          *ngIf="!team.description">
+
+          No description available
+
+        </p>
+
+      </div>
+
+    </article>
+
+  </div>
+
+  <!-- Empty state -->
+  <div
+    class="empty-state"
+    *ngIf="!loading && !error && teams.length === 0">
+
+    <div class="empty-icon" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+
+      </svg>
+    </div>
+
+    <h2>No teams found</h2>
+
+    <p>
+      You are not currently a member of any teams.
+    </p>
+
+  </div>
+
+  <!-- Team members popup -->
+  <div
+    class="team-modal-backdrop"
+    *ngIf="selectedTeam"
+    (click)="closeTeamMembers()">
+
+    <section
+      class="team-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="selectedTeam.team_name + ' team members'"
+      (click)="$event.stopPropagation()">
+
+      <header class="team-modal-header">
+
+        <div>
+          <h2>{{ selectedTeam.team_name }}</h2>
+
+          <p>
+            {{ selectedTeam.member_count }}
+            {{ selectedTeam.member_count === 1 ? 'team member' : 'team members' }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="team-modal-close"
+          aria-label="Close"
+          (click)="closeTeamMembers()">
+          ×
+        </button>
+
+      </header>
+
+      <!-- Member list -->
+      <div
+        class="team-members-list"
+        *ngIf="selectedTeam.members.length > 0; else noTeamMembers">
+
+        <div
+          class="team-member-row"
+          *ngFor="let member of selectedTeam.members">
+
+          <div class="member-avatar">
+            {{ member.name.charAt(0).toUpperCase() }}
+          </div>
+
+          <div class="member-details">
+            <strong>{{ member.name }}</strong>
+            <span>User ID: {{ member.user_id }}</span>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Empty member list -->
+      <ng-template #noTeamMembers>
+        <p class="team-members-empty">
+          No member details were returned for this team by the Teams API.
+        </p>
+      </ng-template>
+
+    </section>
+  </div>
+
+</section>

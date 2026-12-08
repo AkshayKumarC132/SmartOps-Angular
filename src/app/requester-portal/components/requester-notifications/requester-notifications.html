@@ -1,0 +1,151 @@
+<div class="notifications-page">
+
+  <header class="notifications-header">
+    <div class="header-left">
+      <h1>Notifications</h1>
+      <span class="unread-count" *ngIf="unreadCount > 0" aria-live="polite">
+        {{ unreadCount }} unread
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="mark-all-button"
+      *ngIf="unreadCount > 0"
+      (click)="markAllRead()"
+      [disabled]="busy"
+      aria-label="Mark all notifications as read">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 12l4 4L19 6" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M9 12l3 3 7-7" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Mark All Read</span>
+    </button>
+  </header>
+
+  <div class="filters-row">
+    <div class="filter-select">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M7 12h10M10 18h4" fill="none"
+          stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <select aria-label="Filter notifications by read status"
+        [value]="filter" (change)="setFilter($any($event.target).value)">
+        <option value="All">All</option>
+        <option value="Unread">Unread</option>
+      </select>
+      <span class="select-arrow">▾</span>
+    </div>
+
+    <div class="filter-select type-filter">
+      <select aria-label="Filter notifications by event type"
+        [value]="typeFilter" (change)="setTypeFilter($any($event.target).value)">
+        <option value="All">All types</option>
+        <option value="Status Change">Status Change</option>
+        <option value="Assignment">Assignment</option>
+        <option value="Attachment Added">Attachment Added</option>
+        <option value="Created">Created</option>
+        <option value="Comment Added">Comment Added</option>
+        <option value="Other">Other</option>
+      </select>
+      <span class="select-arrow">▾</span>
+    </div>
+
+    <button type="button" class="refresh-button" (click)="refresh()"
+      [disabled]="loading || busy" aria-label="Refresh notifications"
+      title="Refresh notifications">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 7v5h-5M4 17v-5h5" fill="none" stroke="currentColor"
+          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M5.6 9A7 7 0 0 1 17.4 6L20 12M4 12l2.6 6A7 7 0 0 0 18.4 15"
+          fill="none" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="error-state" *ngIf="!loading && error" role="alert">
+    <p>{{ error }}</p>
+    <button type="button" (click)="refresh()" [disabled]="loading">Retry</button>
+  </div>
+
+  <div class="loading-state" *ngIf="loading" role="status" aria-live="polite">
+    <div class="loading-spinner"></div>
+    <span>Loading notifications...</span>
+  </div>
+
+  <div class="empty-state"
+    *ngIf="!loading && !error && visibleNotifications.length === 0">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"
+          fill="none" stroke="currentColor" stroke-width="1.7"
+          stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M10 21h4" fill="none" stroke="currentColor"
+          stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h3>No notifications</h3>
+    <p>{{ filter === 'Unread' || typeFilter !== 'All'
+      ? 'No notifications match your selected filters.'
+      : "You're all caught up." }}</p>
+    <button type="button" *ngIf="filter !== 'All' || typeFilter !== 'All'"
+      (click)="clearFilters()">Clear filters</button>
+  </div>
+
+  <div class="notification-list" *ngIf="!loading && !error && visibleNotifications.length > 0">
+    <article class="notification-card" *ngFor="let item of visibleNotifications"
+      [class.unread]="!item.read" (click)="markRead(item)"
+      [attr.aria-label]="displayTitle(item)">
+      <div class="notification-icon" [ngClass]="iconType(item)">
+        <svg *ngIf="iconType(item) === 'status'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v18M3 12h18" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+        <svg *ngIf="iconType(item) === 'assignment'" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 11l2 2 3-4"
+            fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg *ngIf="iconType(item) === 'attachment'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 12.5l5.5-5.5a3.2 3.2 0 0 1 4.5 4.5l-6.5 6.5a5 5 0 0 1-7-7l7-7"
+            fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg *ngIf="iconType(item) === 'created'" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <svg *ngIf="iconType(item) === 'comment' || iconType(item) === 'default'"
+          viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2 2v-5.5A7.5 7.5 0 1 1 20 11.5Z"
+            fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div class="notification-content">
+        <div class="notification-title">{{ displayTitle(item) }}</div>
+        <div class="notification-meta">
+          <span class="ticket-link" *ngIf="item.ticket">{{ item.ticket }}</span>
+          <span class="notification-date">{{ displayDate(item.created_at) }}</span>
+          <span class="status-pill sent">Sent</span>
+          <span class="channel-pill">{{ item.performed_by ? 'In-app' : 'Notification' }}</span>
+        </div>
+      </div>
+
+      <button type="button" class="read-button" *ngIf="!item.read"
+        [disabled]="busy" (click)="$event.stopPropagation(); markRead(item)"
+        title="Mark as read" aria-label="Mark notification as read">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12l4 4L19 6" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <span class="read-label" *ngIf="item.read">Read</span>
+    </article>
+  </div>
+</div>

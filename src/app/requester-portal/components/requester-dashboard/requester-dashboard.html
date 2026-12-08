@@ -1,0 +1,76 @@
+<div class="dashboard-page requester-dashboard">
+  <div class="page-heading">
+    <div class="page-heading-content">
+      <h1>Welcome back, {{ username }}</h1>
+      <p>Requester Dashboard</p>
+    </div>
+    <button type="button" class="dashboard-refresh" (click)="refreshDashboard()" [disabled]="loading">
+      {{ loading ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message" role="alert">
+    {{ errorMessage }}
+    <button type="button" class="retry-button" (click)="refreshDashboard()">Retry</button>
+  </div>
+
+  <div *ngIf="loading" class="loading" role="status">Loading requester dashboard...</div>
+
+  <ng-container *ngIf="!loading">
+    <div class="stats-grid requester-stats-grid">
+      <div class="stat-card">
+        <div class="stat-content"><span>Open Tickets</span><h2>{{ openTickets }}</h2></div>
+        <div class="stat-icon blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V7z"></path><path d="M12 7v12"></path></svg></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content"><span>In Progress</span><h2>{{ inProgressTickets }}</h2></div>
+        <div class="stat-icon orange"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content"><span>Resolved</span><h2>{{ resolvedTickets }}</h2></div>
+        <div class="stat-icon green"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 12l3 3 5-6"></path></svg></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content"><span>Urgent</span><h2>{{ criticalTickets }}</h2></div>
+        <div class="stat-icon red"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2.5 20h19L12 3z"></path><path d="M12 9v4M12 17h.01"></path></svg></div>
+      </div>
+    </div>
+
+    <div class="dashboard-bottom">
+      <section class="recent-tickets">
+        <div class="section-header"><h2>Recent Tickets</h2><a routerLink="/requester/tickets" class="section-link">View all</a></div>
+        <div *ngIf="recentTickets.length === 0" class="empty-message">No tickets found. Your submitted requests will appear here.</div>
+        <a class="ticket-item requester-ticket-item" *ngFor="let ticket of recentTickets | slice:0:5" [routerLink]="['/requester/tickets', ticket.id]">
+          <div class="ticket-top">
+            <span class="ticket-id">{{ ticket.ticket_id }}</span>
+            <span class="status-badge" [ngClass]="ticket.status">{{ formatStatus(ticket.status) }}</span>
+            <span class="priority-badge" [ngClass]="(ticket.priority || '').toLowerCase()">{{ ticket.priority }}</span>
+          </div>
+          <h3>{{ ticket.ticket_name || 'Untitled ticket' }}</h3>
+          <p>{{ ticket.category || 'No category' }} <span *ngIf="ticket.created_at">· {{ ticket.created_at | date:'dd MMM yyyy' }}</span></p>
+        </a>
+      </section>
+
+      <section class="recent-activity">
+        <div class="activity-title">
+          <svg viewBox="0 0 24 24"><path d="M3 12h4l2-7 4 14 2-7h6"></path></svg>
+          <h2>Recent Activity</h2>
+        </div>
+        <div *ngIf="recentActivities.length === 0" class="activity-placeholder"><p>No recent activity.</p></div>
+        <div class="activity-list" *ngIf="recentActivities.length > 0">
+          <div class="activity-item" *ngFor="let activity of recentActivities | slice:0:5">
+            <div class="activity-dot"></div>
+            <div class="activity-content">
+              <div class="activity-description">{{ activity.description || activity.action }}</div>
+              <div class="activity-meta">
+                <span>{{ activity.performed_by || 'System' }}</span>
+                <span *ngIf="activity.ticket"> · {{ activity.ticket }}</span>
+              </div>
+              <time>{{ activity.created_at | date:'dd MMM yyyy, hh:mm a' }}</time>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+</ng-container>
+</div>

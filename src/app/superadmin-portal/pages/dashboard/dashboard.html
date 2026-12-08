@@ -1,0 +1,209 @@
+<div class="dashboard">
+  <header class="welcome-section">
+    <div class="welcome-text">
+      <h1>Super Admin Dashboard</h1>
+      <p>Platform-wide overview across all organizations</p>
+    </div>
+  </header>
+
+  <div *ngIf="statsError" class="error-message" role="alert">
+    {{ statsError }}
+  </div>
+
+  <!-- Dashboard statistics -->
+  <section class="stats-grid" aria-label="Dashboard statistics">
+    <article class="stat-card">
+      <div class="stat-icon organizations-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <path d="M9 21V9h6v12M7 7h2m6 0h2M7 11h1m8 0h1M7 15h1m8 0h1" />
+        </svg>
+      </div>
+      <h2>{{ loadingStats ? '—' : (stats?.total_organizations ?? '—') }}</h2>
+      <p class="stat-label">Total Organizations</p>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon users-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          <circle cx="10" cy="7" r="4" />
+          <path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      </div>
+      <h2>{{ loadingStats ? '—' : (stats?.total_users ?? '—') }}</h2>
+      <p class="stat-label">Total Users</p>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon tickets-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h16v4a3 3 0 0 0 0 6v4H4v-4a3 3 0 0 0 0-6V5Z" />
+          <path d="M13 8v2m0 4v2" />
+        </svg>
+      </div>
+      <h2>{{ loadingStats ? '—' : (stats?.total_tickets ?? '—') }}</h2>
+      <p class="stat-label">Total Tickets</p>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon open-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      </div>
+      <h2>{{ loadingStats ? '—' : (stats?.open_tickets ?? '—') }}</h2>
+      <p class="stat-label">Open Tickets</p>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon urgent-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3 22 21H2L12 3ZM12 9v5M12 17h.01" />
+        </svg>
+      </div>
+      <h2>{{ loadingStats ? '—' : (stats?.urgent_tickets ?? '—') }}</h2>
+      <p class="stat-label">Urgent Tickets</p>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-icon requests-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+      </div>
+      <h2>{{ loadingStats ? '—' : (stats?.pending_requests ?? '—') }}</h2>
+      <p class="stat-label">Pending Requests</p>
+    </article>
+  </section>
+
+  <!-- Pending organization requests -->
+  <section class="pending-requests">
+    <div class="pending-heading">
+      <div class="pending-title-row">
+        <span class="pending-clock" aria-hidden="true">◷</span>
+        <h2>Pending Organization Requests</h2>
+      </div>
+      <p>New organizations waiting for approval.</p>
+    </div>
+
+    <p *ngIf="pendingRequestsLoading" class="request-empty" role="status">
+      Loading pending requests…
+    </p>
+
+    <div *ngIf="pendingRequestsError" class="error-message" role="alert">
+      {{ pendingRequestsError }}
+      <button type="button" (click)="loadPendingRequests()">Retry</button>
+    </div>
+
+    <ng-container *ngIf="!pendingRequestsLoading && !pendingRequestsError">
+      <p *ngIf="pendingRequests.length === 0" class="request-empty">
+        No pending organization requests.
+      </p>
+
+      <ul *ngIf="pendingRequests.length > 0" class="pending-request-list">
+        <li *ngFor="let request of pendingRequests">
+          <strong>{{ request.organization_name }}</strong>
+          <span *ngIf="request.requested_by_username as username">
+            · Requested by {{ username }}
+          </span>
+          <span> · {{ request.created_at | date:'dd MMM yyyy' }}</span>
+        </li>
+      </ul>
+    </ng-container>
+
+    <a class="view-requests-button" routerLink="/super-admin/requests">
+      View Organization Requests
+      <span aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  <div class="dashboard-cards">
+    <!-- Organizations -->
+    <section class="organizations-card">
+      <h2>Organizations</h2>
+
+      <p *ngIf="organizationsLoading" class="org-message" role="status">
+        Loading organizations…
+      </p>
+
+      <p *ngIf="organizationsError" class="org-error" role="alert">
+        {{ organizationsError }}
+      </p>
+
+      <ng-container *ngIf="!organizationsLoading && !organizationsError">
+        <p *ngIf="organizations.length === 0" class="org-message">
+          No organizations found.
+        </p>
+        <div *ngFor="let org of organizations" class="organization-item">
+          <div class="org-icon" aria-hidden="true">
+            {{ org.name.charAt(0) | uppercase }}
+          </div>
+
+          <div class="org-details">
+            <div class="org-name">{{ org.name }}</div>
+            <div class="org-slug">{{ org.slug }}</div>
+          </div>
+
+          <span class="org-badge" [class.inactive]="!org.is_active">
+            {{ org.is_active ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+      </ng-container>
+
+      <a class="manage-all-btn" routerLink="/super-admin/organizations">
+        Manage All
+      </a>
+    </section>
+
+    <!-- Recent tickets -->
+    <section class="recent-tickets-card">
+      <h2>Recent Tickets (All Orgs)</h2>
+
+      <p *ngIf="recentTicketsLoading" class="org-message" role="status">
+        Loading recent tickets…
+      </p>
+
+      <p *ngIf="recentTicketsError" class="org-error" role="alert">
+        {{ recentTicketsError }}
+      </p>
+
+      <ng-container *ngIf="!recentTicketsLoading && !recentTicketsError">
+        <p *ngIf="recentTickets.length === 0" class="org-message">
+          No tickets found.
+        </p>
+
+        <article *ngFor="let ticket of recentTickets" class="recent-ticket">
+          <div class="recent-ticket-details">
+            <div class="recent-ticket-title" [title]="ticket.ticket_name">
+              {{ ticket.ticket_id }}: {{ ticket.ticket_name }}
+            </div>
+
+            <div class="recent-ticket-meta">
+              {{ ticket.requester || 'Unknown requester' }} ·
+              {{ ticket.team || 'Unassigned team' }}
+            </div>
+          </div>
+
+          <span
+            class="recent-ticket-status"
+            [class.is-open]="(ticket.status | lowercase) === 'open'"
+          >
+            {{ ticket.status | uppercase }}
+          </span>
+        </article>
+      </ng-container>
+
+      <a class="manage-all-btn" routerLink="/super-admin/tickets">
+        View All Tickets
+      </a>
+    </section>
+  </div>
+</div>

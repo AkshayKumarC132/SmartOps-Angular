@@ -1,0 +1,578 @@
+:host {
+  display: block;
+  min-width: 0;
+  font-family: Inter, Arial, sans-serif;
+  color: #111827;
+}
+
+.dashboard {
+  --dashboard-border: #d8dde5;
+  --dashboard-muted: #64748b;
+  --dashboard-surface: #fff;
+  --dashboard-teal: #137c73;
+  --dashboard-radius: 10px;
+  --dashboard-shadow: 0 1px 3px rgb(15 23 42 / 6%);
+
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: 16px 30px 30px;
+  background: #f4f5f7;
+}
+
+/* Dashboard heading */
+
+.welcome-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.welcome-text {
+  min-width: 0;
+}
+
+.welcome-text h1 {
+  margin: 0 0 4px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.welcome-text p {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: var(--dashboard-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.refresh-button:hover {
+  background: #eef2f6;
+}
+
+.refresh-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.refresh-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Statistics */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 30px;
+}
+
+.stat-card {
+  display: flex;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 142px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 8px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+  background: var(--dashboard-surface);
+  box-shadow: var(--dashboard-shadow);
+  text-align: center;
+}
+
+.stat-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  margin-bottom: 10px;
+}
+
+.stat-icon svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+.organizations-icon,
+.requests-icon {
+  color: #1b9f96;
+}
+
+.users-icon {
+  color: #087cff;
+}
+
+.tickets-icon {
+  color: #11645d;
+}
+
+.open-icon {
+  color: #e9950b;
+}
+
+.urgent-icon {
+  color: #dc2626;
+}
+
+.stat-card h2 {
+  margin: 0 0 4px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Pending organization requests */
+
+.pending-requests {
+  padding: 30px;
+  border: 1px solid #f4d39a;
+  border-radius: var(--dashboard-radius);
+  background: #f4f1eb;
+}
+
+.pending-heading {
+  margin-bottom: 16px;
+}
+
+.pending-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pending-title-row h2,
+.dashboard-cards > section > h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pending-clock {
+  flex-shrink: 0;
+  color: #b96d00;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.pending-heading p {
+  margin: 10px 0 0;
+  color: var(--dashboard-muted);
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.request-empty {
+  padding: 16px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+  background: var(--dashboard-surface);
+  color: var(--dashboard-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Organizations and recent tickets */
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 20px;
+  margin-top: 30px;
+}
+
+.dashboard-cards > .organizations-card,
+.dashboard-cards > .recent-tickets-card {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 30px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+  background: var(--dashboard-surface);
+  box-shadow: var(--dashboard-shadow);
+}
+
+.dashboard-cards > section > h2 {
+  margin-bottom: 18px;
+}
+
+.organization-item,
+.recent-ticket {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  gap: 14px;
+  min-height: 76px;
+  margin-bottom: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius);
+  background: var(--dashboard-surface);
+}
+
+.org-icon {
+  display: grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 9px;
+  background: #e6f4f3;
+  color: var(--dashboard-teal);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.org-details,
+.recent-ticket-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.org-name,
+.recent-ticket-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.org-name {
+  overflow-wrap: anywhere;
+}
+
+.recent-ticket-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.org-slug,
+.recent-ticket-meta {
+  margin-top: 3px;
+  color: var(--dashboard-muted);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.org-badge,
+.recent-ticket-status {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e8ebef;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.org-badge {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.org-badge.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.recent-ticket-status.is-open {
+  background: var(--dashboard-teal);
+  color: #fff;
+}
+
+/* Links and API messages */
+
+.view-requests-button,
+.manage-all-btn {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 15px;
+  padding: 10px 12px;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 8px;
+  background: #f4f5f7;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.2s ease;
+}
+
+.view-requests-button:hover,
+.manage-all-btn:hover {
+  background: #e9eef3;
+}
+
+.view-requests-button:focus-visible,
+.manage-all-btn:focus-visible,
+.refresh-button:focus-visible {
+  outline: 2px solid var(--dashboard-teal);
+  outline-offset: 2px;
+}
+
+.org-message {
+  margin: 0 0 12px;
+  color: var(--dashboard-muted);
+  font-size: 14px;
+}
+
+.error-message,
+.org-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* Tablet and mobile */
+
+@media (max-width: 1200px) {
+  .stats-grid {
+    gap: 12px;
+  }
+
+  .dashboard-cards > .organizations-card,
+  .dashboard-cards > .recent-tickets-card {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .dashboard {
+    padding: 16px 12px;
+  }
+
+  .welcome-section {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 20px;
+  }
+
+  .welcome-text h1 {
+    font-size: 24px;
+  }
+
+  .welcome-text p,
+  .pending-heading p {
+    font-size: 14px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    min-height: 115px;
+  }
+
+  .stat-card h2 {
+    font-size: 26px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+  }
+
+  .pending-requests,
+  .dashboard-cards > .organizations-card,
+  .dashboard-cards > .recent-tickets-card {
+    padding: 16px;
+  }
+
+  .dashboard-cards {
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .organization-item,
+  .recent-ticket {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .org-name,
+  .recent-ticket-title {
+    font-size: 15px;
+  }
+
+  .org-slug,
+  .recent-ticket-meta {
+    font-size: 13px;
+  }
+
+  .org-badge,
+  .recent-ticket-status {
+    padding-inline: 8px;
+    font-size: 11px;
+  }
+}
+@media (min-width: 901px) {
+  .dashboard {
+    padding: 16px 24px 24px;
+  }
+
+  .welcome-section {
+    margin-bottom: 20px;
+  }
+
+  .welcome-text h1 {
+    font-size: 25px;
+  }
+
+  .welcome-text p {
+    font-size: 14px;
+  }
+
+  .stats-grid {
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    min-height: 112px;
+    padding: 12px 8px;
+  }
+
+  .stat-icon {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 6px;
+  }
+
+  .stat-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .stat-card h2 {
+    font-size: 26px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+  }
+
+  .pending-requests,
+  .dashboard-cards > .organizations-card,
+  .dashboard-cards > .recent-tickets-card {
+    padding: 18px;
+  }
+
+  .pending-title-row h2,
+  .dashboard-cards > section > h2 {
+    font-size: 17px;
+  }
+
+  .pending-heading p {
+    font-size: 14px;
+  }
+
+  .dashboard-cards {
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .dashboard-cards > section > h2 {
+    margin-bottom: 12px;
+  }
+
+  .organization-item,
+  .recent-ticket {
+    min-height: 58px;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 9px 12px;
+  }
+
+  .org-icon {
+    flex-basis: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .org-name,
+  .recent-ticket-title {
+    font-size: 14px;
+  }
+
+  .org-slug,
+  .recent-ticket-meta {
+    font-size: 12px;
+  }
+
+  .org-badge,
+  .recent-ticket-status {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .view-requests-button,
+  .manage-all-btn {
+    min-height: 36px;
+    margin-top: 10px;
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+}

@@ -11,7 +11,7 @@ import {
 } from '@angular/common/http';
 
 import { routes } from './app.routes';
-import { authInterceptor } from './auth/auth.interceptor';
+import { authInterceptor } from './admin-portal/auth/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [

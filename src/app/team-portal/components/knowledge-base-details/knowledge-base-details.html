@@ -1,0 +1,434 @@
+
+<div class="knowledge-base-details-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <button type="button" class="back-button" (click)="goBack()">
+      ← Back
+    </button>
+    <h1>Knowledge Base</h1>
+  </div>
+
+  <!-- LOADING -->
+  <div *ngIf="loading" class="state-message">
+    Loading article...
+  </div>
+
+  <!-- ERROR -->
+  <div *ngIf="!loading && errorMessage" class="state-message error">
+    {{ errorMessage }}
+  </div>
+
+  <!-- ARTICLE -->
+  <article
+    *ngIf="!loading && !errorMessage && article"
+    class="article-details"
+  >
+
+    <!-- ARTICLE HEADER -->
+    <div class="article-header">
+
+      <div class="article-header-content">
+
+        <span
+          class="status-badge"
+          [class.draft-status]="isDraft()"
+          [class.published-status]="isPublished()"
+        >
+          {{ formatStatus(article.status) }}
+        </span>
+
+        <h1>{{ article.title }}</h1>
+
+        <p *ngIf="article.summary" class="summary">
+          {{ article.summary }}
+        </p>
+
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="article-actions">
+
+        <!-- VERSION HISTORY -->
+        <button
+          type="button"
+          class="versions-button"
+          (click)="openVersionHistory()"
+        >
+          <span>⏱</span> Versions
+        </button>
+
+        <!-- EDIT -->
+        <button
+          type="button"
+          class="edit-button"
+          (click)="editArticle()"
+        >
+          ✏ Edit
+        </button>
+
+        <!-- UNPUBLISH -->
+        <button
+          type="button"
+          class="unpublish-button"
+          *ngIf="isPublished()"
+          [disabled]="unpublishing || publishing"
+          (click)="unpublishArticle()"
+        >
+          {{
+            unpublishing
+              ? 'Unpublishing...'
+              : 'Unpublish'
+          }}
+        </button>
+
+        <!-- PUBLISH -->
+        <button
+          type="button"
+          class="publish-button"
+          *ngIf="isDraft()"
+          [disabled]="publishing || unpublishing"
+          (click)="publishArticle()"
+        >
+          {{
+            publishing
+              ? 'Publishing...'
+              : 'Publish'
+          }}
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- ARTICLE CONTENT -->
+    <div
+      class="article-content"
+      *ngIf="article.rendered_content"
+      [innerHTML]="article.rendered_content"
+    ></div>
+
+    <!-- FALLBACK CONTENT -->
+    <div
+      class="article-content"
+      *ngIf="!article.rendered_content"
+    >
+      {{ article.content }}
+    </div>
+
+    <!-- ARTICLE META -->
+    <div class="article-meta">
+      <span>By {{ getAuthor(article) }}</span>
+
+      <span>
+        Updated:
+        {{ article.updated_at || article.created_at | date:'medium' }}
+      </span>
+    </div>
+
+    <!-- FEEDBACK -->
+    <div class="feedback-section">
+
+      <div class="feedback-divider"></div>
+
+      <div class="feedback-content">
+
+        <h3>Was this article helpful?</h3>
+
+        <p>
+          Your feedback helps us improve our Knowledge Base.
+        </p>
+
+        <!-- FEEDBACK BUTTONS -->
+        <div class="feedback-buttons">
+
+          <!-- YES -->
+          <button
+            type="button"
+            class="feedback-button"
+            [class.selected]="feedback === 'like'"
+            [disabled]="feedbackSubmitted || feedbackSubmitting"
+            (click)="submitFeedback('like')"
+          >
+            <span class="feedback-icon">👍</span>
+            <span>Yes</span>
+            <span class="feedback-count">
+              {{ getLikes(article) }}
+            </span>
+          </button>
+
+          <!-- NO -->
+          <button
+            type="button"
+            class="feedback-button"
+            [class.selected]="feedback === 'dislike'"
+            [disabled]="feedbackSubmitted || feedbackSubmitting"
+            (click)="submitFeedback('dislike')"
+          >
+            <span class="feedback-icon">👎</span>
+            <span>No</span>
+            <span class="feedback-count">
+              {{ getDislikes(article) }}
+            </span>
+          </button>
+
+        </div>
+
+        <!-- SUBMITTING -->
+        <p
+          *ngIf="feedbackSubmitting"
+          class="feedback-success"
+        >
+          Submitting feedback...
+        </p>
+
+        <!-- SUCCESS -->
+        <p
+          *ngIf="feedbackSubmitted && !feedbackSubmitting"
+          class="feedback-success"
+        >
+          Thank you for your feedback!
+        </p>
+
+      </div>
+
+    </div>
+
+  </article>
+
+  <!-- =====================================================
+       VERSION HISTORY MODAL
+  ====================================================== -->
+
+  <div
+    class="version-modal-overlay"
+    *ngIf="versionsModalOpen"
+    (click)="closeVersionHistory()"
+  >
+
+    <div
+      class="version-modal"
+      (click)="$event.stopPropagation()"
+    >
+
+      <!-- MODAL HEADER -->
+      <div class="version-modal-header">
+
+        <div>
+          <h2>Version History</h2>
+
+          <p *ngIf="article">
+            {{ article.title }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="version-close-button"
+          (click)="closeVersionHistory()"
+          aria-label="Close version history"
+        >
+          ✕
+        </button>
+
+      </div>
+
+      <!-- LOADING -->
+      <div
+        *ngIf="versionsLoading"
+        class="version-loading"
+      >
+        Loading version history...
+      </div>
+
+      <!-- ERROR -->
+      <div
+        *ngIf="!versionsLoading && versionsError"
+        class="version-error"
+      >
+        {{ versionsError }}
+      </div>
+
+      <!-- EMPTY -->
+      <div
+        *ngIf="
+          !versionsLoading &&
+          !versionsError &&
+          versions.length === 0
+        "
+        class="version-empty"
+      >
+        No previous versions found.
+      </div>
+
+      <!-- VERSION BODY -->
+      <div
+        class="version-modal-body"
+        *ngIf="!versionsLoading && !versionsError && versions.length > 0"
+      >
+
+        <!-- VERSION LIST -->
+        <div class="version-list">
+
+          <h3>Saved Versions</h3>
+
+          <button
+            type="button"
+            class="version-list-item"
+            *ngFor="let version of versions"
+            [class.active-version]="selectedVersion === version"
+            (click)="selectVersion(version)"
+          >
+
+            <div class="version-item-top">
+
+              <strong>
+                Version {{ version.version_number }}
+              </strong>
+
+              <span
+                class="latest-version-badge"
+                *ngIf="version === versions[0]"
+              >
+                Latest
+              </span>
+
+            </div>
+
+            <span class="version-date">
+              {{ formatVersionDate(version.created_at) }}
+            </span>
+
+            <span class="version-author">
+              By {{ getVersionAuthor(version) }}
+            </span>
+
+          </button>
+
+        </div>
+
+        <!-- VERSION PREVIEW -->
+        <div
+          class="version-preview"
+          *ngIf="selectedVersion"
+        >
+
+          <div class="version-preview-header">
+
+            <div>
+              <h3>
+                Version {{ selectedVersion.version_number }}
+              </h3>
+
+              <span class="version-preview-date">
+                {{ formatVersionDate(selectedVersion.created_at) }}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="restore-version-button"
+              [disabled]="restoringVersion"
+              (click)="restoreVersion(selectedVersion)"
+            >
+              {{
+                restoringVersion
+                  ? 'Restoring...'
+                  : 'Restore this version'
+              }}
+            </button>
+
+          </div>
+
+          <!-- PREVIEW TITLE -->
+          <h2 class="version-preview-title">
+            {{ selectedVersion.title }}
+          </h2>
+
+          <!-- PREVIEW SUMMARY -->
+          <p
+            class="version-preview-summary"
+            *ngIf="selectedVersion.summary"
+          >
+            {{ selectedVersion.summary }}
+          </p>
+
+          <!-- PREVIEW STATUS -->
+          <div class="version-preview-meta">
+
+            <span>
+              Status:
+              {{ formatStatus(selectedVersion.status) }}
+            </span>
+
+            <span *ngIf="selectedVersion.category">
+              Category:
+              {{ selectedVersion.category }}
+            </span>
+
+          </div>
+
+          <!-- PREVIEW CONTENT -->
+          <div class="version-preview-content">
+            {{ selectedVersion.content }}
+          </div>
+
+          <!-- TAGS -->
+          <div
+            class="version-preview-tags"
+            *ngIf="selectedVersion.tags"
+          >
+
+            <strong>Tags:</strong>
+
+            <ng-container
+              *ngIf="getTags({
+                id: article?.id || 0,
+                title: selectedVersion.title,
+                content: selectedVersion.content,
+                tags: selectedVersion.tags
+              }).length > 0"
+            >
+
+              <span
+                class="version-tag"
+                *ngFor="let tag of getTags({
+                  id: article?.id || 0,
+                  title: selectedVersion.title,
+                  content: selectedVersion.content,
+                  tags: selectedVersion.tags
+                })"
+              >
+                {{ tag }}
+              </span>
+
+            </ng-container>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="version-modal-footer">
+
+        <span>
+          {{ versions.length }} saved version(s)
+        </span>
+
+        <button
+          type="button"
+          class="version-footer-close"
+          (click)="closeVersionHistory()"
+        >
+          Close
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

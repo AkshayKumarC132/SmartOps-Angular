@@ -1,0 +1,328 @@
+
+<div class="dashboard-page">
+  <div class="page-heading">
+    <div class="page-heading-content">
+      <h1>Welcome back, {{ username }}</h1>
+      <p>Team Member Dashboard</p>
+
+      <p *ngIf="dashboardLastUpdated" class="last-updated">
+        Last updated:
+        {{ dashboardLastUpdated | date:'dd MMM yyyy, hh:mm a' }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="dashboard-refresh"
+      (click)="refreshDashboard()"
+      [disabled]="ticketsLoading || teamsLoading || kbArticlesLoading || usersLoading || activitiesLoading"
+      aria-label="Refresh dashboard data"
+    >
+      {{
+        ticketsLoading || teamsLoading || kbArticlesLoading ||
+        usersLoading || activitiesLoading
+          ? 'Refreshing...'
+          : 'Refresh Dashboard'
+      }}
+    </button>
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message" role="alert">
+    {{ errorMessage }}
+  </div>
+
+  <div *ngIf="loading" class="loading" role="status">
+    Loading dashboard...
+  </div>
+
+  <ng-container *ngIf="!loading">
+    <div class="dashboard-alert">
+      <div class="alert-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </div>
+
+      <div class="alert-content">
+        <strong>Ticket Overview</strong>
+        <p>
+          {{ totalTickets }}
+          tickets are currently available in SmartOps.
+        </p>
+      </div>
+    </div>
+
+    <!-- Primary ticket statistics -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>Open Tickets</span>
+          <h2>{{ ticketsLoading ? '…' : openTickets }}</h2>
+        </div>
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V7z"></path>
+            <path d="M12 7v12"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>In Progress</span>
+          <h2>{{ ticketsLoading ? '…' : inProgressTickets }}</h2>
+        </div>
+        <div class="stat-icon orange">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>Resolved</span>
+          <h2>{{ ticketsLoading ? '…' : resolvedTickets }}</h2>
+        </div>
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M8 12l3 3 5-6"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>Critical</span>
+          <h2>{{ ticketsLoading ? '…' : CriticalTickets }}</h2>
+        </div>
+        <div class="stat-icon red">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3L2.5 20h19L12 3z"></path>
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>Assigned Tickets</span>
+          <h2>{{ ticketsLoading ? '…' : assignedTickets }}</h2>
+        </div>
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 12l2 2 4-4"></path>
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          </svg>
+        </div>
+      </div>
+
+      <div class="stat-card teams-stat-card">
+        <div class="stat-content">
+          <span>Teams</span>
+
+          <div class="team-name-list" *ngIf="!teamsLoading && teams.length > 0">
+            <span class="team-name-item" *ngFor="let team of teams">
+              {{ team.team_name || team.name }}
+            </span>
+          </div>
+
+          <small class="team-names" *ngIf="teamsLoading">Loading teams…</small>
+          <small class="team-names" *ngIf="!teamsLoading && teams.length === 0">
+            No teams assigned
+          </small>
+
+          <small *ngIf="teamsError" class="metric-error">
+            {{ teamsError }}
+          </small>
+        </div>
+        <div class="stat-icon teal">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 19V9"></path>
+            <path d="M10 19V5"></path>
+            <path d="M16 19v-7"></path>
+            <path d="M22 19H2"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>KB Articles</span>
+          <h2>{{ kbArticlesLoading ? '…' : totalKbArticles }}</h2>
+          <small *ngIf="kbArticlesError" class="metric-error">
+            {{ kbArticlesError }}
+          </small>
+        </div>
+        <div class="stat-icon teal">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path>
+            <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"></path>
+          </svg>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-content">
+          <span>Total Tickets</span>
+          <h2>{{ ticketsLoading ? '…' : totalTickets }}</h2>
+        </div>
+        <div class="stat-icon teal">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 17l6-6 4 4 8-9"></path>
+            <path d="M15 6h6v6"></path>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Tickets and Recent Activity -->
+    <div class="dashboard-bottom">
+      <section class="recent-tickets">
+        <div class="section-header">
+          <h2>Recent Tickets</h2>
+          <button type="button" (click)="goToTickets()">
+            View All
+          </button>
+        </div>
+
+        <div
+          *ngIf="ticketsLoading"
+          class="empty-message"
+          role="status"
+        >
+          Loading tickets...
+        </div>
+
+        <div
+          *ngIf="!ticketsLoading && ticketsError"
+          class="error-message section-error"
+          role="alert"
+        >
+          <p>{{ ticketsError }}</p>
+          <button type="button" (click)="loadTickets()">
+            Retry
+          </button>
+        </div>
+
+        <div
+          *ngIf="!ticketsLoading && !ticketsError && recentTickets.length === 0"
+          class="empty-message"
+        >
+          No tickets found.
+        </div>
+
+        <ng-container *ngIf="!ticketsLoading && !ticketsError">
+          <div
+            class="ticket-item"
+            *ngFor="let ticket of recentTickets"
+            (click)="openTicket(ticket.id)"
+            tabindex="0"
+            role="button"
+            [attr.aria-label]="'Open ticket ' + ticket.ticket_id"
+            (keydown.enter)="openTicket(ticket.id)"
+            (keydown.space)="openTicket(ticket.id); $event.preventDefault()"
+          >
+            <div class="ticket-top">
+              <span class="ticket-id">
+                {{ ticket.ticket_id }}
+              </span>
+
+              <span
+                class="status-badge"
+                [ngClass]="ticket.status"
+              >
+                {{
+                  ticket.status === 'In_Progress'
+                    ? 'IN PROGRESS'
+                    : ticket.status
+                }}
+              </span>
+
+              <span
+                class="priority-badge"
+                [ngClass]="(ticket.priority || '').toLowerCase()"
+              >
+                {{ ticket.priority }}
+              </span>
+            </div>
+
+            <h3>{{ ticket.ticket_name || 'Untitled ticket' }}</h3>
+            <p>{{ ticket.category || 'No category' }}</p>
+          </div>
+        </ng-container>
+      </section>
+
+      <section class="recent-activity">
+        <div class="activity-title">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12h4l2-7 4 14 2-7h6"></path>
+          </svg>
+          <h2>Recent Activity</h2>
+        </div>
+
+        <div
+          *ngIf="activitiesLoading"
+          class="activity-placeholder"
+          role="status"
+        >
+          <p>Loading recent activity...</p>
+        </div>
+
+        <div
+          *ngIf="!activitiesLoading && activitiesError"
+          class="activity-placeholder"
+          role="alert"
+        >
+          <div>
+            <p>{{ activitiesError }}</p>
+            <button type="button" (click)="loadAuditActivities()">
+              Retry
+            </button>
+          </div>
+        </div>
+
+        <div
+          class="activity-list"
+          *ngIf="!activitiesLoading && !activitiesError && auditActivities.length > 0"
+        >
+          <div
+            class="activity-item"
+            *ngFor="let activity of auditActivities"
+          >
+            <div class="activity-dot"></div>
+
+            <div class="activity-content">
+              <div class="activity-description">
+                {{ activity.description }}
+              </div>
+
+              <div class="activity-meta">
+                <span>
+                  By {{ activity.performed_by || 'System' }}
+                </span>
+                <span *ngIf="activity.ticket">
+                  • {{ activity.ticket }}
+                </span>
+              </div>
+
+              <div class="activity-time">
+                {{ activity.created_at | date:'dd MMM yyyy, hh:mm a' }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="activity-placeholder"
+          *ngIf="!activitiesLoading && !activitiesError && auditActivities.length === 0"
+        >
+          <p>No recent activity found.</p>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+</div>

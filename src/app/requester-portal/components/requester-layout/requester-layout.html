@@ -1,0 +1,65 @@
+<div class="admin-layout" [class.sidebar-collapsed]="sidebarCollapsed">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <div class="brand-text"><div class="brand-title">SmartOps Hub</div><div class="brand-subtitle">Requester Portal</div></div>
+    </div>
+    <nav class="sidebar-nav" aria-label="Requester navigation">
+      <div class="nav-section-title">Navigation</div>
+      <a routerLink="/requester/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span>
+      </a>
+      <a routerLink="/requester/tickets" routerLinkActive="active" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4a2.5 2.5 0 0 0 0 5v5H4v-5a2.5 2.5 0 0 0 0-5V5z"/><path d="M9 8v2m0 4v2" stroke-dasharray="1 2"/></svg><span>Tickets</span>
+      </a>
+      <a routerLink="/requester/create-ticket" routerLinkActive="active" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4a2.5 2.5 0 0 0 0 5v5H4v-5a2.5 2.5 0 0 0 0-5V5z"/><path d="M12 8v8m-4-4h8"/></svg><span>Create Ticket</span>
+      </a>
+      <a routerLink="/requester/knowledge-base" routerLinkActive="active" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v17H7.5A3.5 3.5 0 0 0 4 22V5.5z"/><path d="M4 6h16M8 6v13"/></svg><span>Knowledge Base</span>
+      </a>
+      <div class="nav-section-title other-title">Other</div>
+      <a routerLink="/requester/notifications" routerLinkActive="active" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>Notifications</span>
+      </a>
+      <a routerLink="/requester/settings" routerLinkActive="active" class="nav-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="m19.4 13.5 1.2 1-1.5 2.6-1.5-.5a7.7 7.7 0 0 1-1.7 1l-.3 1.6h-3l-.3-1.6a7.7 7.7 0 0 1-1.7-1l-1.5.5-1.5-2.6 1.2-1a7 7 0 0 1 0-2l-1.2-1 1.5-2.6 1.5.5a7.7 7.7 0 0 1 1.7-1l.3-1.6h3l.3 1.6a7.7 7.7 0 0 1 1.7 1l1.5-.5 1.5 2.6-1.2 1a7 7 0 0 1 0 2z" transform="translate(-1 -1)"/></svg><span>Settings</span>
+      </a>
+    </nav>
+  </aside>
+  <main class="main-area">
+    <header class="topbar">
+      <div class="topbar-left"><button type="button" class="sidebar-toggle" (click)="toggleSidebar()" [title]="sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'" [attr.aria-label]="sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4v16" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><span>SmartOps</span></div>
+      <div class="topbar-user">
+        <button
+          type="button"
+          class="notification"
+          (click)="openNotifications()"
+          title="Notifications"
+          aria-label="Notifications"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span class="notification-count" *ngIf="notificationCount > 0">
+            {{ notificationCount > 99 ? '99+' : notificationCount }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="avatar"
+          (click)="openProfile()"
+          title="My Profile"
+          aria-label="Open requester profile"
+        >
+          {{ avatarLetter }}
+        </button>
+
+        <!-- <span class="requester-role">Requester</span> -->
+        <button type="button" class="logout" (click)="logout()" title="Logout" aria-label="Logout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4M14 8l4 4-4 4M9 12h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    </header>
+    <section class="page-content"><router-outlet></router-outlet></section>
+  </main>
+</div>

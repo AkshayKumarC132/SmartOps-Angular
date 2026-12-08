@@ -1,0 +1,221 @@
+
+<div class="settings-page">
+  <header class="page-header">
+    <h1>⚙ System Settings</h1>
+    <p>Platform-wide configuration and feature flags</p>
+  </header>
+
+  <nav class="settings-tabs" aria-label="System settings">
+    <button
+      type="button"
+      [class.active]="activeTab === 'platform'"
+      (click)="setTab('platform')">
+      ◎ Platform
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab === 'features'"
+      (click)="setTab('features')">
+      ◉ Feature Flags
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab === 'security'"
+      (click)="setTab('security')">
+      ♢ Security
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab === 'email'"
+      (click)="setTab('email')">
+      ✉ Email
+    </button>
+  </nav>
+
+  <section class="settings-card">
+
+    <p *ngIf="loadingSettings" role="status">
+      Loading system settings...
+    </p>
+
+    <p *ngIf="settingsError" class="error-message" role="alert">
+      {{ settingsError }}
+    </p>
+
+    <button
+      *ngIf="settingsError && !loadingSettings"
+      type="button"
+      (click)="loadSystemSettings()">
+      Retry
+    </button>
+
+    <ng-container *ngIf="!loadingSettings">
+
+      <!-- Platform tab -->
+      <div *ngIf="activeTab === 'platform'">
+        <h2>Platform Settings</h2>
+        <p class="description">General platform configuration</p>
+
+        <div class="form-grid">
+          <label>
+            Platform Name
+            <input type="text" [(ngModel)]="platformName">
+          </label>
+
+          <label>
+            Tagline
+            <input type="text" [(ngModel)]="tagline">
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <strong>Maintenance Mode</strong>
+            <p>Only super admins can access the platform</p>
+          </div>
+
+          <input
+            type="checkbox"
+            aria-label="Maintenance Mode"
+            [(ngModel)]="maintenanceMode">
+        </div>
+      </div>
+
+      <!-- Feature Flags tab -->
+      <div *ngIf="activeTab === 'features'">
+        <h2>Feature Flags</h2>
+        <p class="description">Enable or disable platform features</p>
+
+        <p *ngIf="flagError" role="alert">
+          {{ flagError }}
+        </p>
+
+        <div *ngFor="let flag of featureFlags" class="flag-row">
+          <div>
+            <strong>{{ flag.label }}</strong>
+            <p>{{ flag.description }}</p>
+          </div>
+
+          <div class="flag-controls">
+            <span class="flag-badge" [class.flag-on]="flag.enabled">
+              {{ flag.enabled ? 'ON' : 'OFF' }}
+            </span>
+
+            <button
+              type="button"
+              class="flag-switch"
+              role="switch"
+              [class.flag-on]="flag.enabled"
+              [attr.aria-label]="flag.label"
+              [attr.aria-checked]="flag.enabled"
+              [disabled]="!flag.editable || savingSettings"
+              (click)="toggleFlag(flag)">
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security tab -->
+      <div *ngIf="activeTab === 'security'" class="security-section">
+        <h2>Security Settings</h2>
+        <p class="description">Platform-wide security configuration</p>
+
+        <div class="security-grid">
+          <label class="security-field">
+            Max Login Attempts
+            <input
+              type="number"
+              min="1"
+              [(ngModel)]="security.maxLoginAttempts">
+          </label>
+
+          <label class="security-field">
+            Session Timeout (minutes)
+            <input
+              type="number"
+              min="1"
+              [(ngModel)]="security.sessionTimeout">
+          </label>
+
+          <label class="security-field">
+            Min Password Length
+            <input
+              type="number"
+              min="1"
+              [(ngModel)]="security.minPasswordLength">
+          </label>
+        </div>
+
+        <div class="security-divider"></div>
+
+        <div class="security-toggle-row">
+          <div>
+            <strong>Enforce SSO</strong>
+            <p>Require organizations to use SSO for authentication</p>
+          </div>
+
+          <label class="security-switch">
+            <input
+              type="checkbox"
+              aria-label="Enforce SSO"
+              [(ngModel)]="security.enforceSSO">
+            <span class="security-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Email tab -->
+      <div *ngIf="activeTab === 'email'">
+        <h2>Email Settings</h2>
+        <p class="description">Configure outgoing email details</p>
+
+        <label class="form-field">
+          SMTP Host
+          <input
+            type="text"
+            [(ngModel)]="email.smtpHost">
+        </label>
+
+        <label class="form-field">
+          SMTP Port
+          <input
+            type="number"
+            min="1"
+            max="65535"
+            [(ngModel)]="email.smtpPort">
+        </label>
+
+        <label class="form-field">
+          Sender Name
+          <input
+            type="text"
+            [(ngModel)]="email.senderName">
+        </label>
+
+        <label class="form-field">
+          Sender Email
+          <input
+            type="email"
+            [(ngModel)]="email.senderEmail">
+        </label>
+      </div>
+
+    </ng-container>
+
+    <p *ngIf="message" class="success-message" role="status">
+      {{ message }}
+    </p>
+
+    <button
+      type="button"
+      class="save-button"
+      [disabled]="loadingSettings || savingSettings || !!settingsError"
+      (click)="saveSettings()">
+      {{ savingSettings ? 'Saving...' : 'Save Changes' }}
+    </button>
+
+  </section>
+</div>

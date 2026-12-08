@@ -1,0 +1,138 @@
+<div class="requester-detail">
+  <button class="back" type="button" (click)="back()">← My Tickets</button>
+
+  <div *ngIf="loading" class="state">Loading ticket details…</div>
+  <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+
+  <ng-container *ngIf="!loading && ticket">
+    <header class="detail-head">
+      <div class="heading-content">
+        <span class="ticket-id">{{ ticket.ticket_id || ('Ticket #' + ticket.id) }}</span>
+        <h1>{{ ticket.ticket_name }}</h1>
+        <p>{{ ticket.category || 'General' }} · Created {{ ticket.created_at | date:'dd MMM yyyy, hh:mm a' }}</p>
+      </div>
+      <div class="head-actions">
+        <span class="status">{{ fmt(ticket.status) }}</span>
+        <button class="secondary" *ngIf="canEdit && !editing" type="button" (click)="startEdit()">Edit Ticket</button>
+      </div>
+    </header>
+
+    <div class="detail-grid">
+      <main>
+        <section class="panel">
+          <h2>{{ editing ? 'Edit Ticket Details' : 'Description' }}</h2>
+
+          <div *ngIf="editing" class="edit-fields">
+            <label>
+              Ticket name
+              <input [(ngModel)]="editName" name="editName" maxlength="100" required>
+            </label>
+
+            <label>
+              Description
+              <textarea [(ngModel)]="editDescription" name="editDescription" rows="5" maxlength="5000" required></textarea>
+            </label>
+
+            <div class="form-row">
+              <label>
+                Category
+                <select [(ngModel)]="editCategory" name="editCategory" required>
+                  <option value="" disabled>Select category</option>
+                  <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+                </select>
+              </label>
+              <label>
+                Priority
+                <select [(ngModel)]="editPriority" name="editPriority" required>
+                  <option *ngFor="let priority of priorities" [value]="priority">{{ priority }}</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              Organization tags
+              <select [(ngModel)]="selectedTags" name="editTags" multiple size="5" [disabled]="tagsLoading">
+                <option *ngFor="let tag of availableTags" [ngValue]="tagName(tag)">{{ tagName(tag) }}</option>
+              </select>
+              <small class="field-hint" *ngIf="tagsLoading">Loading organization tags…</small>
+              <small class="field-hint" *ngIf="!tagsLoading && !availableTags.length">No organization tags available. Ask an Admin to create tags.</small>
+              <small class="field-hint">Use Ctrl (Windows) or Command (Mac) to select multiple tags.</small>
+            </label>
+
+            <div class="edit-actions">
+              <button class="secondary" type="button" (click)="editing=false" [disabled]="updating">Cancel</button>
+              <button class="primary" type="button" (click)="saveEdit()" [disabled]="updating || tagsLoading">
+                {{ updating ? 'Saving…' : 'Save Changes' }}
+              </button>
+            </div>
+          </div>
+
+          <p *ngIf="!editing" class="body-text">{{ ticket.description || 'No description provided.' }}</p>
+
+          <div class="summary" *ngIf="ticket.summary && !editing">
+            <h3>Summary</h3>
+            <p>{{ ticket.summary }}</p>
+          </div>
+
+          <div class="ticket-tags" *ngIf="!editing && ticket.tags?.length">
+            <span class="tag-chip" *ngFor="let tag of ticket.tags">{{ tagName(tag) }}</span>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Attachments</h2>
+            <label class="upload" *ngIf="canUploadAttachments">
+              {{ uploading ? 'Uploading…' : '＋ Add files' }}
+              <input type="file" multiple (change)="upload($event)" [disabled]="uploading" hidden>
+            </label>
+          </div>
+          <p *ngIf="!ticket.attachments?.length" class="muted">No attachments added.</p>
+          <div class="attachment" *ngFor="let attachment of ticket.attachments">
+            <span>{{ attachment.original_filename || attachment.file_name || attachment.name || 'Attachment' }}</span>
+            <a *ngIf="attachmentUrl(attachment)" [href]="attachmentUrl(attachment)" target="_blank" rel="noopener noreferrer">View</a>
+          </div>
+          <p class="field-hint" *ngIf="canUploadAttachments">Up to 3 files per upload, 10 MB each, and 5 attachments per ticket.</p>
+        </section>
+
+        <section class="panel">
+          <h2>Comments & Activity</h2>
+          <p *ngIf="!activities.length" class="muted">No activity available yet.</p>
+          <div class="activity" *ngFor="let item of activities">
+            <strong>{{ item.performed_by || item.user || item.actor || 'Support' }}</strong>
+            <p>{{ item.comment || item.description || item.action || item.message }}</p>
+            <small>{{ item.created_at | date:'dd MMM yyyy, hh:mm a' }}</small>
+          </div>
+
+          <form class="comment-form" (ngSubmit)="addComment()">
+            <textarea name="comment" [(ngModel)]="comment" rows="3" maxlength="2000" placeholder="Write a comment…" required></textarea>
+            <button class="primary" type="submit" [disabled]="sending || !comment.trim()">
+              {{ sending ? 'Sending…' : 'Add Comment' }}
+            </button>
+          </form>
+        </section>
+      </main>
+
+      <aside>
+        <section class="panel">
+          <h2>Ticket Details</h2>
+          <dl>
+            <dt>Status</dt><dd>{{ fmt(ticket.status) }}</dd>
+            <dt>Priority</dt><dd>{{ ticket.priority || 'Not set' }}</dd>
+            <dt>Assigned team</dt><dd>{{ ticket.team?.name || ticket.team_name || ticket.team || 'Not assigned' }}</dd>
+            <dt>Assigned to</dt><dd>{{ ticket.assigned_to?.username || ticket.assigned_to_name || ticket.assigned_to || 'Not assigned' }}</dd>
+            <dt>SLA due</dt>
+            <dd>{{ ticket.sla_resolution_due_date ? (ticket.sla_resolution_due_date | date:'dd MMM yyyy, hh:mm a') : 'Not set' }}</dd>
+          </dl>
+
+          <button class="primary full" *ngIf="canClose" type="button" (click)="changeStatus('Closed')" [disabled]="updating">
+            {{ updating ? 'Updating…' : 'Close Resolved Ticket' }}
+          </button>
+          <button class="secondary full" *ngIf="canReopen" type="button" (click)="changeStatus('ReOpened')" [disabled]="updating">
+            {{ updating ? 'Updating…' : 'Reopen Ticket' }}
+          </button>
+        </section>
+      </aside>
+    </div>
+  </ng-container>
+</div>

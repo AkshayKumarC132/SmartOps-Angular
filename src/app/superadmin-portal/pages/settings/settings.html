@@ -1,0 +1,420 @@
+
+<div class="settings-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <h1>Settings</h1>
+  </div>
+
+  <!-- SETTINGS TABS -->
+  <div class="settings-tabs">
+    <button
+      type="button"
+      [class.active]="activeTab === 'profile'"
+      (click)="setTab('profile')">
+      Profile
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab === 'security'"
+      (click)="setTab('security')">
+      Security
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab === 'notifications'"
+      (click)="setTab('notifications')">
+      Notifications
+    </button>
+  </div>
+
+  <!-- ================= PROFILE TAB ================= -->
+  <section
+    class="settings-card"
+    *ngIf="activeTab === 'profile'">
+
+    <div class="card-heading">
+      <h2>Profile Information</h2>
+    </div>
+
+    <div *ngIf="loading" class="loading-message">
+      Loading profile...
+    </div>
+
+    <ng-container *ngIf="!loading">
+
+      <div class="profile-summary">
+        <div class="avatar">
+          {{ username ? username.charAt(0).toUpperCase() : 'U' }}
+        </div>
+
+        <div class="profile-details">
+          <h3>{{ username }}</h3>
+          <p>{{ email }}</p>
+          <span class="role-badge">{{ responseRole }}</span>
+        </div>
+      </div>
+
+      <!-- PROFILE FORM -->
+      <form (ngSubmit)="saveProfile()">
+
+        <div class="form-row">
+
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input
+              id="username"
+              type="text"
+              name="username"
+              [ngModel]="username"
+              readonly>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              required>
+          </div>
+
+        </div>
+
+        <p
+          class="success-message"
+          *ngIf="savedMessage">
+          {{ savedMessage }}
+        </p>
+
+        <div class="form-actions">
+          <button
+            class="primary-button"
+            type="submit"
+            [disabled]="savingProfile || loading">
+            {{ savingProfile ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+
+      </form>
+
+    </ng-container>
+
+  </section>
+
+  <!-- ================= SECURITY TAB ================= -->
+  <div
+    class="security-section"
+    *ngIf="activeTab === 'security'">
+
+    <!-- CHANGE PASSWORD CARD -->
+    <section class="security-card">
+
+      <h2>Change Password</h2>
+
+      <form (ngSubmit)="changePassword()">
+
+        <div class="form-group full-width">
+          <label for="currentPassword">
+            Current Password
+          </label>
+
+          <input
+            id="currentPassword"
+            type="password"
+            name="currentPassword"
+            [(ngModel)]="currentPassword"
+            placeholder="Enter current password"
+            autocomplete="current-password"
+            required>
+        </div>
+
+        <div class="password-row">
+
+          <div class="form-group">
+            <label for="newPassword">New Password</label>
+
+            <input
+              id="newPassword"
+              type="password"
+              name="newPassword"
+              [(ngModel)]="newPassword"
+              placeholder="New password"
+              autocomplete="new-password"
+              required>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">
+              Confirm New Password
+            </label>
+
+            <input
+              id="confirmPassword"
+              type="password"
+              name="confirmPassword"
+              [(ngModel)]="confirmPassword"
+              placeholder="Confirm password"
+              autocomplete="new-password"
+              required>
+          </div>
+
+        </div>
+
+        <p
+          class="success-message"
+          *ngIf="securityMessage &&
+          securityMessage.toLowerCase().includes('successfully')">
+          {{ securityMessage }}
+        </p>
+
+        <p
+          class="error-message"
+          *ngIf="securityMessage &&
+          !securityMessage.toLowerCase().includes('successfully')">
+          {{ securityMessage }}
+        </p>
+
+        <div class="security-actions">
+          <button
+            class="change-password-btn"
+            type="submit"
+            [disabled]="changingPassword">
+            {{ changingPassword ? 'Updating...' : 'Change Password' }}
+          </button>
+        </div>
+
+      </form>
+
+    </section>
+
+    <!-- ================= ACTIVE SESSIONS CARD ================= -->
+    <section class="security-card sessions-card">
+
+      <h2>Sessions ({{ totalSessions }})</h2>
+
+      <!-- LOADING -->
+      <p
+        *ngIf="loadingSessions"
+        class="loading-message">
+        Loading active sessions...
+      </p>
+
+      <!-- ERROR -->
+      <p
+        class="error-message"
+        *ngIf="sessionMessage">
+        {{ sessionMessage }}
+      </p>
+
+      <!-- SESSION LIST -->
+      <div
+        class="session-info"
+        *ngFor="let session of sessions">
+
+        <div class="session-details">
+
+          <h3>
+            {{ session.browser }} · {{ session.operating_system }}
+          </h3>
+
+          <p>
+            Device: {{ session.device_type }} |
+            IP: {{ session.ip_address }}
+          </p>
+
+          <p>
+            Last active:
+            {{ session.last_activity | date:'medium' }}
+          </p>
+
+          <p>
+            Created:
+            {{ session.created_at | date:'medium' }}
+          </p>
+
+        </div>
+
+        <span class="session-badge">
+          {{ session.id === currentSessionId ? 'Current Session' : 'Active' }}
+        </span>
+
+        <!-- INDIVIDUAL REVOKE -->
+        <button
+          *ngIf="session.id !== currentSessionId"
+          type="button"
+          class="revoke-btn"
+          (click)="revokeSession(session)">
+          Revoke
+        </button>
+
+      </div>
+
+      <!-- NO SESSIONS -->
+      <p
+        *ngIf="!loadingSessions &&
+        sessions.length === 0 &&
+        !sessionMessage">
+        No active sessions found.
+      </p>
+
+      <!-- REVOKE ALL SESSIONS -->
+      <div class="revoke-all-container">
+
+        <button
+          type="button"
+          class="revoke-btn revoke-all-btn"
+          (click)="revokeAllSessions()">
+          Revoke All Sessions
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- ================= NOTIFICATIONS TAB ================= -->
+  <div
+    *ngIf="activeTab === 'notifications'"
+    class="notification-settings">
+
+    <h2 class="notification-title">
+      Notification Preferences
+    </h2>
+
+    <!-- IN-APP NOTIFICATIONS -->
+    <div class="notification-group">
+
+      <h3>♧ &nbsp; In-App Notifications</h3>
+
+      <label class="notification-row">
+        <span>Ticket assigned to me</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.ticketAssigned">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>Ticket status changes</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.ticketStatusChanges">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>New comments on my tickets</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.newComments">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>SLA breach warnings</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.slaWarnings">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>AI suggestions available</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.aiSuggestions">
+        <span class="toggle-switch"></span>
+      </label>
+
+    </div>
+
+    <!-- EMAIL NOTIFICATIONS -->
+    <div class="notification-group">
+
+      <h3>✉ &nbsp; Email Notifications</h3>
+
+      <label class="notification-row">
+        <span>Ticket updates</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.emailTicketUpdates">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>Weekly digest</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.weeklyDigest">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>Mentions</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.emailMentions">
+        <span class="toggle-switch"></span>
+      </label>
+
+    </div>
+
+    <!-- SLACK NOTIFICATIONS -->
+    <div class="notification-group">
+
+      <h3>▢ &nbsp; Slack Notifications</h3>
+
+      <label class="notification-row">
+        <span>Urgent ticket alerts</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.slackUrgentAlerts">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>SLA breach alerts</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.slackSlaAlerts">
+        <span class="toggle-switch"></span>
+      </label>
+
+      <label class="notification-row">
+        <span>Team mentions</span>
+        <input
+          type="checkbox"
+          [(ngModel)]="notificationPreferences.slackTeamMentions">
+        <span class="toggle-switch"></span>
+      </label>
+
+    </div>
+
+    <!-- SAVE NOTIFICATIONS -->
+    <div class="notification-footer">
+
+      <button
+        type="button"
+        class="save-preferences"
+        (click)="saveNotifications()"
+        [disabled]="savingNotifications">
+        {{ savingNotifications ? 'Saving...' : 'Save Preferences' }}
+      </button>
+
+    </div>
+
+    <!-- NOTIFICATION MESSAGE -->
+    <p
+      class="notification-success"
+      *ngIf="notificationMessage">
+      {{ notificationMessage }}
+    </p>
+
+  </div>
+
+</div>

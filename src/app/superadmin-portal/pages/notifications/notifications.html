@@ -1,0 +1,117 @@
+<div class="notifications-page">
+  <header class="page-header">
+    <div class="header-title">
+      <h1>Notifications</h1>
+
+      <span *ngIf="unreadCount > 0" class="unread-badge">
+        {{ unreadCount }} unread
+      </span>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="mark-all-button"
+        (click)="markAllRead()"
+        [disabled]="loading || markingRead || unreadCount === 0">
+        ✓✓ Mark All Read
+      </button>
+
+  <button
+  type="button"
+  class="refresh-button"
+  (click)="loadNotifications()"
+  [disabled]="loading || markingRead">
+  {{ loading ? 'Loading…' : '↻ Refresh' }}
+</button>
+    </div>
+  </header>
+
+ <section class="filters">
+  <select [(ngModel)]="channelFilter" aria-label="Filter by channel">
+    <option value="">All Channels</option>
+    <option *ngFor="let channel of channels" [value]="channel">
+      {{ channel }}
+    </option>
+  </select>
+
+  <select [(ngModel)]="readFilter" aria-label="Filter by read status">
+    <option value="all">All</option>
+    <option value="unread">Unread</option>
+    <option value="read">Read</option>
+  </select>
+</section>
+
+  <div *ngIf="loading" class="info-message" role="status">
+    Loading notifications…
+  </div>
+
+  <div *ngIf="error" class="error-message" role="alert">
+    {{ error }}
+
+    <button
+      type="button"
+      (click)="loadNotifications()"
+      [disabled]="loading || markingRead">
+      Try again
+    </button>
+  </div>
+
+  <div
+    *ngIf="!loading && !error && filteredNotifications.length === 0"
+    class="info-message">
+    {{ notifications.length ? 'No notifications match this filter.' : 'No notifications yet.' }}
+  </div>
+
+  <section *ngIf="!loading" class="notification-list">
+    <article
+      *ngFor="let item of filteredNotifications"
+      class="notification-card"
+      [class.unread]="!item.is_read">
+
+      <div class="notification-icon" aria-hidden="true">🔔</div>
+
+      <div class="notification-body">
+        <h3>{{ item.title || 'Notification' }}</h3>
+
+        <p *ngIf="item.message && item.message !== item.title">
+          {{ item.message }}
+        </p>
+
+        <div class="metadata">
+          <span *ngIf="item.ticket" class="ticket-id">
+            {{ item.ticket }}
+          </span>
+
+          <time
+            *ngIf="item.created_at"
+            class="timestamp"
+            [attr.datetime]="item.created_at">
+            {{ item.created_at | date:'MMM d, yyyy, h:mm a' }}
+          </time>
+
+          <span *ngIf="item.channel" class="channel-badge">
+            {{ item.channel }}
+          </span>
+        </div>
+      </div>
+
+      <button
+        *ngIf="!item.is_read"
+        type="button"
+        class="read-button"
+        (click)="markAsRead(item)"
+        [disabled]="markingRead"
+        title="Mark as read"
+        [attr.aria-label]="'Mark as read: ' + (item.title || 'Notification')">
+        ✓
+      </button>
+    </article>
+  </section>
+
+  <footer
+    *ngIf="!loading && notifications.length > 0"
+    class="results-footer">
+    Showing {{ filteredNotifications.length }} of {{ notifications.length }} notifications
+  </footer>
+</div>

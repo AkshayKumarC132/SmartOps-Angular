@@ -1,0 +1,54 @@
+<div class="requester-page">
+  <header class="page-head">
+    <div>
+      <h1>{{ isCreatePage ? 'Create Ticket' : 'My Tickets' }}</h1>
+      <p>{{ isCreatePage ? 'Submit a support request to your organization.' : 'View and follow the progress of your support requests.' }}</p>
+    </div>
+    <button *ngIf="!isCreatePage" class="primary" type="button" (click)="goToCreateTicket()">＋ New Ticket</button>
+    <button *ngIf="isCreatePage" class="secondary" type="button" (click)="backToTickets()">← My Tickets</button>
+  </header>
+
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+
+  <form class="create-form" *ngIf="isCreatePage" (ngSubmit)="create()">
+    <h2>Raise a Support Request</h2>
+    <label>Ticket name<input name="ticketName" [(ngModel)]="ticketName" required maxlength="100"></label>
+    <label>Summary<textarea name="summary" [(ngModel)]="summary" rows="2" maxlength="200" placeholder="Briefly summarize the issue" required></textarea></label>
+    <label>Description<textarea name="description" [(ngModel)]="description" rows="5" maxlength="200" required></textarea></label>
+    <div class="form-row">
+      <label>Category
+        <select name="category" [(ngModel)]="category" required>
+          <option value="" disabled>Select category</option>
+          <option value="Bug">Bug</option><option value="Feature">Feature</option>
+          <option value="Infrastructure">Infrastructure</option><option value="Documentation">Documentation</option><option value="Other">Other</option>
+        </select>
+      </label>
+      <label>Priority
+        <select name="priority" [(ngModel)]="priority">
+          <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
+        </select>
+      </label>
+    </div>
+    <label>Tags (comma-separated, optional)<input name="tags" [(ngModel)]="tags" placeholder="login, access"></label>
+    <label>Attachments (optional)<input type="file" multiple (change)="selectFiles($event)"></label>
+    <p class="muted" *ngIf="selectedFiles.length">{{ selectedFiles.length }} file(s) selected</p>
+    <button class="primary" type="submit" [disabled]="saving">{{ saving ? 'Submitting...' : 'Submit Ticket' }}</button>
+  </form>
+
+  <ng-container *ngIf="!isCreatePage">
+    <div class="list-tools"><input [(ngModel)]="search" placeholder="Search your tickets..." aria-label="Search your tickets"></div>
+    <div *ngIf="loading" class="state">Loading your tickets…</div>
+    <div *ngIf="!loading && filtered.length === 0" class="state">No tickets found. Use “New Ticket” to raise a request.</div>
+    <div class="ticket-list" *ngIf="!loading && filtered.length">
+      <button type="button" class="ticket-row" *ngFor="let t of filtered" (click)="open(t)">
+        <div class="ticket-meta">
+          <span class="ticket-id">{{ t.ticket_id || ('Ticket #' + t.id) }}</span>
+          <span class="status" [ngClass]="(t.status || '').toLowerCase()">{{ status(t.status) }}</span>
+          <span class="priority" [ngClass]="(t.priority || '').toLowerCase()">{{ t.priority }}</span>
+        </div>
+        <h3>{{ t.ticket_name || 'Support request' }}</h3>
+        <p>{{ t.category || 'General' }} <span *ngIf="t.created_at"> · {{ t.created_at | date:'dd MMM yyyy' }}</span></p>
+      </button>
+    </div>
+  </ng-container>
+</div>

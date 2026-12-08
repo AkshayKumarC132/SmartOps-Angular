@@ -1,0 +1,344 @@
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { TicketService } from '../../services/ticket.service';
+import { environment } from '../../../../environments/environment';
+
+@Component({
+  selector: 'app-requester-ticket-detail',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './requester-ticket-detail.html',
+  styleUrl: './requester-ticket-detail.css'
+})
+export class RequesterTicketDetail implements OnInit {
+  id = 0;
+  ticket: any = null;
+  activities: any[] = [];
+  availableTags: any[] = [];
+
+  loading = true;
+  tagsLoading = false;
+  error = '';
+  comment = '';
+  sending = false;
+  updating = false;
+  uploading = false;
+  editing = false;
+
+  editName = '';
+  editDescription = '';
+  editCategory = '';
+  editPriority = 'Medium';
+  selectedTags: string[] = [];
+
+  readonly categories = ['Bug', 'Feature', 'Infrastructure', 'Documentation', 'Other'];
+  readonly priorities = ['Low', 'Medium', 'High', 'Critical'];
+  readonly maxFilesPerUpload = 3;
+  readonly maxFileSize = 10 * 1024 * 1024;
+  readonly maxAttachmentsPerTicket = 5;
+
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private api: TicketService,
+    private cdr: ChangeDetectorRef
+  ) {}
+
+  ngOnInit(): void {
+    this.id = Number(this.route.snapshot.paramMap.get('id'));
+
+    if (!Number.isInteger(this.id) || this.id <= 0) {
+      this.error = 'Ticket ID is invalid.';
+      this.loading = false;
+      return;
+    }
+
+    this.load();
+    this.loadTags();
+  }
+
+  load(): void {
+    this.loading = true;
+    this.error = '';
+
+    this.api.getTicket(this.id).subscribe({
+      next: ticket => {
+        this.ticket = ticket;
+        this.loading = false;
+        this.loadActivities();
+        this.cdr.detectChanges();
+      },
+      error: error => {
+        this.loading = false;
+        this.error = error?.status === 403 || error?.status === 404
+          ? 'This ticket is not available in your requester account.'
+          : this.apiError(error, 'Unable to load ticket details.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadTags(): void {
+    this.tagsLoading = true;
+
+    this.api.getTags().subscribe({
+      
+        next: response => {
+  const payload = response as any;
+
+  const list = Array.isArray(payload)
+    ? payload
+    : payload?.results || payload?.data || payload?.tags || [];
+
+        this.availableTags = (Array.isArray(list) ? list : [])
+          .map((tag: any) => typeof tag === 'string' ? { tag_name: tag } : tag)
+          .filter((tag: any) => this.tagName(tag).length > 0);
+
+        this.tagsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.availableTags = [];
+        this.tagsLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadActivities(): void {
+    this.api.getTicketComments(this.id).subscribe({
+      next: (response: any) => {
+        const list = Array.isArray(response)
+          ? response
+          : response?.results || response?.activities || response?.data || [];
+        this.activities = Array.isArray(list) ? list : [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.activities = [];
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  addComment(): void {
+    const text = this.comment.trim();
+    if (!text || this.sending) return;
+
+    this.sending = true;
+    this.error = '';
+
+    this.api.addTicketComment(this.id, text).subscribe({
+      next: () => {
+        this.comment = '';
+        this.sending = false;
+        this.loadActivities();
+      },
+      error: error => {
+        this.sending = false;
+        this.error = this.apiError(error, 'Could not add comment.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  upload(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+
+    if (!this.canUploadAttachments) {
+      this.error = 'Attachments can only be added while the ticket is Open, Assigned or ReOpened.';
+      input.value = '';
+      return;
+    }
+
+    const currentCount = Array.isArray(this.ticket?.attachments)
+      ? this.ticket.attachments.length
+      : 0;
+
+    if (
+      files.length > this.maxFilesPerUpload ||
+      files.some(file => file.size > this.maxFileSize) ||
+      currentCount + files.length > this.maxAttachmentsPerTicket
+    ) {
+      this.error = 'Upload up to 3 files per request, each 10 MB or less, and no more than 5 attachments per ticket.';
+      input.value = '';
+      return;
+    }
+
+    this.uploading = true;
+    this.error = '';
+
+    this.api.uploadTicketAttachments(this.id, files).subscribe({
+      next: () => {
+        this.uploading = false;
+        input.value = '';
+        this.load();
+      },
+      error: error => {
+        this.uploading = false;
+        this.error = this.apiError(error, 'Unable to upload attachment.');
+        input.value = '';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  get canUploadAttachments(): boolean {
+    return ['open', 'assigned', 'reopened'].includes(this.normalizedStatus);
+  }
+
+  // Requester edit policy: editing is disabled while the ticket is In Progress.
+  get canEdit(): boolean {
+    return this.normalizedStatus !== 'inprogress';
+  }
+
+  get canClose(): boolean {
+    return this.normalizedStatus === 'resolved';
+  }
+
+  get canReopen(): boolean {
+    return ['resolved', 'closed'].includes(this.normalizedStatus);
+  }
+
+  private get normalizedStatus(): string {
+    return String(this.ticket?.status || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z]/g, '');
+  }
+
+  startEdit(): void {
+    if (!this.canEdit) return;
+
+    this.editName = this.ticket?.ticket_name || '';
+    this.editDescription = this.ticket?.description || '';
+    this.editCategory = this.ticket?.category || '';
+    this.editPriority = this.ticket?.priority || 'Medium';
+
+    const currentTags = Array.isArray(this.ticket?.tags) ? this.ticket.tags : [];
+    this.selectedTags = currentTags
+      .map((tag: any) => this.tagName(tag))
+      .filter((name: string) => name.length > 0);
+
+    this.editing = true;
+    this.error = '';
+  }
+
+  saveEdit(): void {
+    const name = this.editName.trim();
+    const description = this.editDescription.trim();
+    const category = this.editCategory.trim();
+
+    if (!name || !description || !category) {
+      this.error = 'Ticket name, description and category are required.';
+      return;
+    }
+
+    if (name.length > 100) {
+      this.error = 'Ticket name must be 100 characters or fewer.';
+      return;
+    }
+
+    if (!this.priorities.includes(this.editPriority)) {
+      this.error = 'Please select a valid priority.';
+      return;
+    }
+
+    if (this.tagsLoading) {
+      this.error = 'Please wait while the organization tags are loading.';
+      return;
+    }
+
+    if (this.selectedTags.some(tag => !this.availableTags.some(option => this.tagName(option) === tag))) {
+      this.error = 'One or more selected tags are not available for your organization. Reload the tags and try again.';
+      return;
+    }
+
+    this.updating = true;
+    this.error = '';
+
+    this.api.updateTicket(this.id, {
+      ticket_name: name,
+      description,
+      category,
+      priority: this.editPriority,
+      tags: [...new Set(this.selectedTags)]
+    }).subscribe({
+      next: () => {
+        this.updating = false;
+        this.editing = false;
+        this.load();
+      },
+      error: error => {
+        this.updating = false;
+        this.error = this.apiError(error, 'Ticket could not be updated.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  changeStatus(status: 'Closed' | 'ReOpened'): void {
+    if (this.updating || !this.ticket) return;
+
+    this.updating = true;
+    this.error = '';
+
+    this.api.updateTicket(this.id, { status }).subscribe({
+      next: () => {
+        this.updating = false;
+        this.load();
+      },
+      error: error => {
+        this.updating = false;
+        this.error = this.apiError(error, 'Status could not be changed. The backend may not allow this transition.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  back(): void {
+    void this.router.navigate(['/requester/tickets']);
+  }
+
+  fmt(value: any): string {
+    return String(value || 'Not set').replace(/_/g, ' ');
+  }
+
+  tagName(tag: any): string {
+    if (typeof tag === 'string') return tag.trim();
+    return String(tag?.tag_name || tag?.name || tag?.slug || '').trim();
+  }
+
+  attachmentUrl(attachment: any): string {
+    const value = String(attachment?.file || attachment?.file_url || attachment?.url || '').trim();
+    if (!value) return '';
+    if (/^https?:\/\//i.test(value)) return value;
+
+    try {
+      const base = environment.apiUrl;
+      return new URL(value, base).toString();
+    } catch {
+      return value;
+    }
+  }
+
+  private apiError(error: any, fallback: string): string {
+    const payload = error?.error;
+    if (typeof payload === 'string' && payload.trim()) return payload;
+
+    const detail = payload?.detail || payload?.Error || payload?.message;
+    if (typeof detail === 'string' && detail.trim()) return detail;
+
+    if (payload && typeof payload === 'object') {
+      const first = Object.values(payload).find(value => value !== null && value !== undefined);
+      if (Array.isArray(first) && first.length) return String(first[0]);
+      if (typeof first === 'string' && first.trim()) return first;
+    }
+
+    return fallback;
+  }
+}

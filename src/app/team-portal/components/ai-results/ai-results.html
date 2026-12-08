@@ -1,0 +1,321 @@
+
+<div class="ai-results-page">
+
+  <header class="page-header">
+    <div>
+      <h1>AI Results</h1>
+      <p class="page-subtitle">
+        Review AI-generated analysis and recommendations from SmartOps.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading"
+        (click)="loadResults()">
+        {{ loading ? 'Loading...' : '↻ Refresh' }}
+      </button>
+    </div>
+  </header>
+
+  <div
+    *ngIf="errorMessage"
+    class="message error-message"
+    role="alert">
+    <span>{{ errorMessage }}</span>
+    <button type="button" (click)="loadResults()">Retry</button>
+  </div>
+
+  <div
+    *ngIf="successMessage"
+    class="message success-message"
+    role="status">
+    {{ successMessage }}
+  </div>
+
+  <!-- Dashboard metrics -->
+  <section class="summary-grid">
+
+    <article class="summary-card">
+      <span class="summary-label">Total Results</span>
+      <strong>{{ totalResults }}</strong>
+      <small>AI result records returned by the API</small>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-label">Evaluated</span>
+      <strong>{{ evaluatedResults }}</strong>
+      <small>AI results successfully evaluated</small>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-label">Evidence Analyzed</span>
+      <strong>{{ evidenceAnalyzedResults }}</strong>
+      <small>{{ awaitingAnalysis }} completed results awaiting evaluation or evidence analysis</small>
+    </article>
+
+    <article class="summary-card">
+      <span class="summary-label">Completed Rate</span>
+
+      <strong>
+        {{ totalResults
+          ? Math.round(completedResults / totalResults * 100) + '%'
+          : '—' }}
+      </strong>
+
+      <div
+        class="metric-bar"
+        *ngIf="totalResults > 0">
+        <span
+          [style.width.%]="completedResults / totalResults * 100">
+        </span>
+      </div>
+
+      <small>
+        {{ completedResults }} of {{ totalResults }} analyses completed
+      </small>
+    </article>
+
+  </section>
+
+  <!-- Initial loading -->
+  <section
+    *ngIf="loading && results.length === 0"
+    class="state-card">
+    <div class="loader"></div>
+    <h2>Loading AI results</h2>
+    <p>Retrieving AI result records from SmartOps...</p>
+  </section>
+
+  <!-- Empty state -->
+  <section
+    *ngIf="!loading && !errorMessage && results.length === 0"
+    class="state-card">
+    <div class="empty-icon">✦</div>
+    <h2>No AI results found</h2>
+    <p>
+      Results will appear here when the API returns AI analyses
+      for your organization.
+    </p>
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="loadResults()">
+      Refresh
+    </button>
+  </section>
+
+  <!-- AI result cards -->
+  <section class="results-list">
+
+    <article
+      class="result-card"
+      *ngFor="let item of results; trackBy: trackByResultId">
+
+      <header class="result-header">
+
+        <div class="result-info">
+          <span class="ai-icon" aria-hidden="true">✥</span>
+
+          <div class="result-title">
+            <span class="for-label">for</span>
+
+            <a
+              class="ticket-link"
+              [routerLink]="['/ticket', getTicketRouteId(item)]">
+              <span aria-hidden="true">↗</span>
+              {{ getTicketLabel(item) }}
+            </a>
+          </div>
+        </div>
+
+        <div class="result-meta">
+          <span class="model-badge">
+            {{ formatProvider(item.provider) }}
+            <ng-container *ngIf="item.model_name">
+              · {{ item.model_name }}
+            </ng-container>
+          </span>
+
+
+        </div>
+
+      </header>
+
+      <div class="result-body">
+
+        <section class="ai-summary-section">
+          <span class="detail-label ai-summary-heading">AI Summary</span>
+          <p class="result-content">
+            {{ getResultSummary(item) }}
+          </p>
+        </section>
+
+        <section
+          class="result-details"
+          *ngIf="getStructuredResult(item).suggested_team">
+          <span class="detail-label">Suggested Team</span>
+          <span class="team-chip">
+            {{ getStructuredResult(item).suggested_team }}
+          </span>
+        </section>
+
+        <section
+          class="result-details"
+          *ngIf="getStructuredResult(item).suggested_tags.length">
+          <span class="detail-label">Suggested Tags</span>
+
+          <div class="tag-list">
+            <span
+              class="tag-chip"
+              *ngFor="let tag of getStructuredResult(item).suggested_tags">
+              {{ tag }}
+            </span>
+          </div>
+        </section>
+
+        <section
+          class="result-details"
+          *ngIf="getStructuredResult(item).knowledge_base_suggestions.length">
+          <span class="detail-label">Knowledge Base Suggestions</span>
+
+          <ul class="suggestion-list">
+            <li
+              *ngFor="let suggestion of getStructuredResult(item).knowledge_base_suggestions">
+              {{ suggestion }}
+            </li>
+          </ul>
+        </section>
+
+        <div
+          *ngIf="item.error_message"
+          class="processing-error">
+          {{ item.error_message }}
+        </div>
+
+      </div>
+
+
+      <!-- Backend-powered evidence analysis and AI evaluation -->
+      <section class="analysis-actions" aria-label="AI analysis actions">
+        <div class="analysis-actions-copy">
+          <strong>Quality analysis</strong>
+          <span>Run evidence analysis or evaluate this AI result using SmartOps backend.</span>
+        </div>
+        <div class="analysis-action-buttons">
+          <button
+            type="button"
+            class="analysis-button evidence-action"
+            [disabled]="evidenceLoading[item.id]"
+            (click)="analyzeEvidence(item)">
+            {{ evidenceLoading[item.id] ? 'Analyzing evidence…' : 'Analyze Evidence' }}
+          </button>
+          <button
+            type="button"
+            class="analysis-button evaluation-action"
+            [disabled]="evaluationLoading[item.id] || normalizeStatus(item.processing_status) !== 'COMPLETED'"
+            (click)="evaluateAIResult(item)">
+            {{ evaluationLoading[item.id] ? 'Evaluating…' : 'Evaluate AI Result' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="analysis-result-panel" *ngIf="evidenceVisible[item.id]">
+        <header class="analysis-panel-header">
+          <div>
+            <strong>Evidence Analysis</strong>
+            <span>Fresh evidence assessment from the backend</span>
+          </div>
+          <button type="button" class="panel-close" (click)="toggleEvidence(item)" aria-label="Hide evidence analysis">Hide</button>
+        </header>
+        <p class="analysis-error" *ngIf="evidenceError[item.id]">{{ evidenceError[item.id] }}</p>
+        <div class="analysis-loading" *ngIf="evidenceLoading[item.id]">Analyzing recommendation evidence…</div>
+        <pre class="analysis-json" *ngIf="evidenceByResult[item.id]">{{ evidenceByResult[item.id] | json }}</pre>
+      </section>
+
+      <section class="analysis-result-panel evaluation-panel" *ngIf="evaluationVisible[item.id]">
+        <header class="analysis-panel-header">
+          <div>
+            <strong>AI Evaluation</strong>
+            <span>Backend evaluation of the generated response</span>
+          </div>
+          <button type="button" class="panel-close" (click)="toggleEvaluation(item)" aria-label="Hide AI evaluation">Hide</button>
+        </header>
+        <p class="analysis-error" *ngIf="evaluationError[item.id]">{{ evaluationError[item.id] }}</p>
+        <div class="analysis-loading" *ngIf="evaluationLoading[item.id]">Evaluating AI result…</div>
+        <pre class="analysis-json" *ngIf="evaluationByResult[item.id]">{{ evaluationByResult[item.id] | json }}</pre>
+      </section>
+
+      <!-- AI feedback -->
+      <section class="ai-feedback" *ngIf="normalizeStatus(item.processing_status) === 'COMPLETED'">
+        <div class="feedback-content" *ngIf="!feedbackSubmitted[item.id]">
+          <div class="feedback-heading">
+            <span class="feedback-title">AI Feedback</span>
+            <span class="feedback-question">Was this AI result helpful?</span>
+          </div>
+          <div class="feedback-actions">
+            <button type="button" class="feedback-button helpful"
+              [disabled]="feedbackSubmitting[item.id]"
+              (click)="submitFeedback(item, true)">
+              <span aria-hidden="true">👍</span> Helpful
+            </button>
+            <button type="button" class="feedback-button not-helpful"
+              [disabled]="feedbackSubmitting[item.id]"
+              (click)="submitFeedback(item, false)">
+              <span aria-hidden="true">👎</span> Not Helpful
+            </button>
+          </div>
+          <span class="feedback-loading" *ngIf="feedbackSubmitting[item.id]">Submitting feedback...</span>
+        </div>
+        <div class="feedback-thanks" *ngIf="feedbackSubmitted[item.id]">
+          <span class="feedback-thanks-icon">✓</span>
+          <span>Thank you! Your feedback has been submitted.</span>
+          <span class="feedback-recorded-choice" *ngIf="feedbackChoice[item.id] !== undefined">
+            {{ feedbackChoice[item.id] ? 'Helpful' : 'Not Helpful' }}
+          </span>
+        </div>
+      </section>
+
+      <footer class="result-footer">
+
+        <div class="result-statuses">
+          <span
+            class="status-badge"
+            [ngClass]="getStatusClass(item.processing_status)">
+            {{ formatStatus(item.processing_status) }}
+          </span>
+
+          <span
+            class="review-badge"
+            [ngClass]="getStatusClass(item.review_status)">
+            {{ formatStatus(item.review_status) }}
+          </span>
+        </div>
+
+        <span class="created-date">
+          {{ item.created_at | date:'M/d/yyyy, h:mm a' }}
+        </span>
+
+        <button
+          type="button"
+          class="retest-button"
+          *ngIf="
+            !item.is_retested &&
+            item.original_ai_result_id == null &&
+            (
+              item.processing_status === 'COMPLETED' ||
+              item.processing_status === 'FAILED'
+            )
+          "
+          (click)="retestResult(item)">
+          Request Retest
+        </button>
+
+      </footer>
+
+    </article>
+
+  </section>
+</div>

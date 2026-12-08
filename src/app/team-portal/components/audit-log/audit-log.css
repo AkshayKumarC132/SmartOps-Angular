@@ -1,0 +1,823 @@
+.audit-page {
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  font-family: Arial, sans-serif;
+  color: #101828;
+}
+
+
+/* =========================
+   HEADER
+   ========================= */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 24px 30px 20px;
+
+  background: #ffffff;
+
+  border-bottom: 1px solid #eaecf0;
+}
+
+.page-header h1 {
+  margin: 0;
+
+  font-size: 24px;
+  line-height: 32px;
+
+  font-weight: 700;
+
+  color: #101828;
+}
+
+.page-header p {
+  margin: 4px 0 0;
+
+  color: #667085;
+
+  font-size: 13px;
+}
+
+
+/* =========================
+   REFRESH
+   ========================= */
+
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  height: 36px;
+
+  padding: 0 13px;
+
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+
+  background: #ffffff;
+
+  color: #344054;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.refresh-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+
+/* =========================
+   TABLE CARD
+   ========================= */
+
+.audit-table-card {
+  margin: 0 24px 30px;
+
+  background: #ffffff;
+
+  border: 1px solid #d9dee7;
+
+  border-radius: 7px;
+
+  overflow: hidden;
+}
+
+
+/* =========================
+   TABLE
+   ========================= */
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+
+  border-collapse: collapse;
+
+  table-layout: fixed;
+}
+
+thead {
+  background: #fafbfc;
+}
+
+th {
+  height: 44px;
+
+  padding: 0 13px;
+
+  border-bottom: 1px solid #d9dee7;
+
+  color: #475467;
+
+  font-size: 13px;
+  font-weight: 500;
+
+  text-align: left;
+
+  white-space: nowrap;
+}
+
+td {
+  height: 51px;
+
+  padding: 0 13px;
+
+  border-bottom: 1px solid #e4e7ec;
+
+  color: #344054;
+
+  font-size: 13px;
+
+  vertical-align: middle;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody tr:hover {
+  background: #fcfcfd;
+}
+
+
+/* =========================
+   COLUMN WIDTHS
+   ========================= */
+
+th:nth-child(1),
+td:nth-child(1) {
+  width: 16%;
+}
+
+th:nth-child(2),
+td:nth-child(2) {
+  width: 10%;
+}
+
+th:nth-child(3),
+td:nth-child(3) {
+  width: 14%;
+}
+
+th:nth-child(4),
+td:nth-child(4) {
+  width: 14%;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+  width: 36%;
+}
+
+th:nth-child(6),
+td:nth-child(6) {
+  width: 10%;
+}
+
+
+/* =========================
+   TIMESTAMP
+   ========================= */
+
+.timestamp-cell {
+  color: #475467;
+
+  white-space: nowrap;
+
+  font-size: 12px;
+}
+
+
+/* =========================
+   TICKET
+   ========================= */
+
+.ticket-link {
+  color: #009ca6;
+
+  text-decoration: none;
+
+  font-size: 12px;
+
+  font-weight: 600;
+}
+
+.ticket-link:hover {
+  text-decoration: underline;
+}
+
+.ticket-text {
+  color: #667085;
+
+  font-size: 12px;
+}
+
+
+/* =========================
+   ACTOR
+   ========================= */
+
+.actor-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.actor-avatar {
+  width: 24px;
+  height: 24px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: #e7f6f5;
+
+  color: #129b94;
+
+  font-size: 11px;
+
+  font-weight: 600;
+}
+
+.actor-name {
+  color: #101828;
+
+  font-size: 13px;
+
+  font-weight: 500;
+}
+
+
+/* =========================
+   EVENT BADGES
+   ========================= */
+
+.event-badge {
+  display: inline-flex;
+  align-items: center;
+
+  min-height: 27px;
+
+  padding: 0 11px;
+
+  border-radius: 999px;
+
+  border: 1px solid transparent;
+
+  font-size: 11px;
+
+  font-weight: 500;
+
+  white-space: nowrap;
+}
+
+
+/* STATUS CHANGE */
+
+.event-status {
+  background: #e5f1ff;
+
+  border-color: #80bcff;
+
+  color: #1671d9;
+}
+
+
+/* ATTACHMENT */
+
+.event-attachment {
+  background: #f0f1f3;
+
+  border-color: #d6d9de;
+
+  color: #667085;
+}
+
+
+/* ASSIGNMENT */
+
+.event-assignment {
+  background: #fff3dd;
+
+  border-color: #ffca6b;
+
+  color: #d88900;
+}
+
+
+/* CREATED */
+
+.event-created {
+  background: #dff6f3;
+
+  border-color: #8ddbd3;
+
+  color: #159b91;
+}
+
+
+/* KNOWLEDGE BASE */
+
+.event-kb {
+  background: #e1f7f5;
+
+  border-color: #9cddd8;
+
+  color: #159a91;
+}
+
+
+/* COMMENT */
+
+.event-comment {
+  background: #e1f7eb;
+
+  border-color: #94dfb5;
+
+  color: #16965a;
+}
+
+
+/* DELETED */
+
+.event-deleted {
+  background: #fff0f0;
+
+  border-color: #f3aaaa;
+
+  color: #c92a2a;
+}
+
+
+/* ACCESS DENIED */
+
+.event-denied {
+  background: #fff0f0;
+
+  border-color: #f3aaaa;
+
+  color: #c92a2a;
+}
+
+
+/* DEFAULT */
+
+.event-default {
+  background: #f2f4f7;
+
+  border-color: #d0d5dd;
+
+  color: #475467;
+}
+
+
+/* =========================
+   DETAILS
+   ========================= */
+
+.details-cell {
+  color: #667085;
+
+  font-size: 12px;
+
+  white-space: nowrap;
+
+  overflow: hidden;
+
+  text-overflow: ellipsis;
+}
+
+
+/* =========================
+   LOADING
+   ========================= */
+
+.loading-state {
+  min-height: 250px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  color: #667085;
+
+  font-size: 14px;
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+
+  border: 2px solid #e4e7ec;
+
+  border-top-color: #159a91;
+
+  border-radius: 50%;
+
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+
+}
+
+
+/* =========================
+   EMPTY
+   ========================= */
+
+.empty-state {
+  margin: 0 24px;
+
+  padding: 60px 20px;
+
+  text-align: center;
+
+  color: #667085;
+}
+
+.empty-state h3 {
+  margin: 0 0 6px;
+
+  color: #344054;
+
+  font-size: 16px;
+}
+
+.empty-state p {
+  margin: 0;
+
+  font-size: 13px;
+}
+
+
+/* =========================
+   ERROR
+   ========================= */
+
+.error-card {
+  margin: 20px 24px;
+
+  padding: 14px 16px;
+
+  display: flex;
+  align-items: center;
+
+  background: #fffbfa;
+
+  border: 1px solid #fecdca;
+
+  border-radius: 7px;
+}
+
+.error-card strong {
+  color: #b42318;
+
+  font-size: 13px;
+}
+
+.error-card p {
+  margin: 4px 0 0;
+
+  color: #b42318;
+
+  font-size: 12px;
+}
+
+.error-card button {
+  margin-left: auto;
+
+  padding: 7px 12px;
+
+  border: 1px solid #fda29b;
+
+  border-radius: 5px;
+
+  background: #ffffff;
+
+  color: #b42318;
+
+  cursor: pointer;
+
+  font-weight: 600;
+}
+
+
+/* =========================
+   RESPONSIVE
+   ========================= */
+
+@media (max-width: 900px) {
+
+  .page-header {
+    padding: 20px;
+  }
+
+  .audit-table-card {
+    margin: 0 15px 25px;
+  }
+
+  table {
+    min-width: 950px;
+  }
+
+}
+
+/* =========================================================
+   ACCESSIBILITY AND INTERACTION ENHANCEMENTS
+   ========================================================= */
+
+.refresh-btn {
+  justify-content: center;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.refresh-btn:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: #98a2b3;
+}
+
+.refresh-btn:focus-visible,
+.error-card button:focus-visible,
+.ticket-link:focus-visible,
+.empty-refresh-btn:focus-visible {
+  outline: 2px solid #159a91;
+  outline-offset: 3px;
+}
+
+/* Use a button styled like the existing ticket link. */
+.ticket-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.ticket-link:hover {
+  color: #007f87;
+  text-decoration: underline;
+}
+
+.ticket-link:active {
+  opacity: 0.8;
+}
+
+/* Prevent long actor names from breaking the table. */
+.actor-cell {
+  min-width: 0;
+}
+
+.actor-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Improve details-cell tooltip fallback and truncation. */
+.details-cell {
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Empty state enhancements. */
+.empty-icon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  color: #159a91;
+  background: #e7f6f5;
+  border-radius: 50%;
+}
+
+.empty-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+.empty-refresh-btn {
+  margin-top: 18px;
+  padding: 9px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.empty-refresh-btn:hover {
+  background: #f9fafb;
+}
+
+/* Table hover and focus states. */
+tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+tbody tr:hover {
+  background: #fcfcfd;
+}
+
+/* Responsive page layout. */
+@media (max-width: 600px) {
+  .page-header {
+    gap: 14px;
+    align-items: flex-start;
+    padding: 18px 15px;
+  }
+
+  .page-header h1 {
+    font-size: 21px;
+    line-height: 28px;
+  }
+
+  .page-header p {
+    max-width: 240px;
+    line-height: 1.5;
+  }
+
+  .refresh-btn {
+    flex-shrink: 0;
+    padding: 0 10px;
+  }
+
+  .audit-table-card {
+    margin: 0 10px 20px;
+  }
+
+  .error-card {
+    margin: 16px 10px;
+    gap: 12px;
+  }
+
+  .empty-state {
+    margin: 0 10px;
+    padding: 42px 16px;
+  }
+
+  table {
+    min-width: 950px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.8s;
+  }
+
+  .refresh-btn,
+  tbody tr {
+    transition: none;
+  }
+}
+
+
+/* =========================================================
+   DETAILED AUDIT INFORMATION AND RESULT BADGES
+   ========================================================= */
+
+/* Six columns need a little more room; the wrapper provides horizontal scrolling. */
+.table-wrapper table {
+  min-width: 1120px;
+}
+
+.details-cell {
+  max-width: none;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  vertical-align: middle;
+}
+
+.details-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.details-field {
+  color: #344054;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.details-change {
+  color: #475467;
+  font-size: 12px;
+}
+
+.details-description {
+  color: #667085;
+  font-size: 11px;
+  white-space: normal;
+}
+
+.details-empty {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.result-cell {
+  white-space: nowrap;
+}
+
+.result-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.result-success {
+  color: #067647;
+  background: #ecfdf3;
+  border-color: #abefc6;
+}
+
+.result-denied {
+  color: #b42318;
+  background: #fef3f2;
+  border-color: #fecdca;
+}
+
+.result-failed {
+  color: #b42318;
+  background: #fef3f2;
+  border-color: #fecdca;
+}
+
+.result-default {
+  color: #475467;
+  background: #f2f4f7;
+  border-color: #d0d5dd;
+}
+
+@media (max-width: 900px) {
+  .table-wrapper table {
+    min-width: 1120px;
+  }
+}
+
+@media (max-width: 600px) {
+  .table-wrapper table {
+    min-width: 1120px;
+  }
+}

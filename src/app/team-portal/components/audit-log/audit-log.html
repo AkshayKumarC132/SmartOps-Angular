@@ -1,0 +1,222 @@
+<div class="audit-page">
+  <header class="page-header">
+    <div>
+      <h1>My Ticket Audit Log</h1>
+      <p>Activity for tickets assigned to you or your teams.</p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-btn"
+      (click)="refresh()"
+      [disabled]="loading || refreshing"
+      aria-label="Refresh audit log"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M20 11a8 8 0 0 0-15-3"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <path
+          d="M5 4v4h4"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M4 13a8 8 0 0 0 15 3"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+        />
+        <path
+          d="M19 20v-4h-4"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span>{{ loading ? 'Loading...' : refreshing ? 'Refreshing...' : 'Refresh' }}</span>
+    </button>
+  </header>
+
+  <!-- ERROR -->
+  <div
+    class="error-card"
+    *ngIf="!loading && errorMessage"
+    role="alert"
+  >
+    <div>
+      <strong>Unable to load audit log</strong>
+      <p>{{ errorMessage }}</p>
+    </div>
+    <button
+      type="button"
+      (click)="refresh()"
+      [disabled]="loading || refreshing"
+    >
+      Retry
+    </button>
+  </div>
+
+  <!-- INITIAL LOADING -->
+  <div
+    class="loading-state"
+    *ngIf="loading"
+    role="status"
+    aria-live="polite"
+  >
+    <div class="spinner"></div>
+    <span>Loading audit logs...</span>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div
+    class="empty-state"
+    *ngIf="!loading && !errorMessage && activities.length === 0"
+  >
+    <div class="empty-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle
+          cx="12"
+          cy="12"
+          r="9"
+          stroke="currentColor"
+          stroke-width="1.7"
+        />
+        <path
+          d="M12 7v5l3 2"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+    <h3>No audit activities found</h3>
+    <p>Ticket activities will appear here.</p>
+    <button
+      type="button"
+      class="empty-refresh-btn"
+      (click)="refresh()"
+      [disabled]="loading || refreshing"
+    >
+      Refresh audit log
+    </button>
+  </div>
+
+  <!-- AUDIT TABLE: keep previously loaded rows visible during refresh errors. -->
+  <div
+    class="audit-table-card"
+    *ngIf="!loading && activities.length > 0"
+  >
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Timestamp</th>
+            <th scope="col">Ticket</th>
+            <th scope="col">Actor</th>
+            <th scope="col">Event</th>
+            <th scope="col">Details</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let activity of activities">
+            <!-- TIMESTAMP -->
+            <td class="timestamp-cell">
+              {{ formatDate(activity.created_at) }}
+            </td>
+
+            <!-- TICKET -->
+            <td>
+              <button
+                *ngIf="getTicketId(activity) !== null"
+                type="button"
+                class="ticket-link"
+                (click)="openTicket(activity)"
+                [attr.aria-label]="'Open ticket ' + getTicket(activity)"
+              >
+                {{ getTicket(activity) }}
+              </button>
+              <span
+                class="ticket-text"
+                *ngIf="getTicketId(activity) === null"
+              >
+                {{ getTicket(activity) }}
+              </span>
+            </td>
+
+            <!-- ACTOR -->
+            <td>
+              <div class="actor-cell">
+                <div class="actor-avatar" aria-hidden="true">
+                  {{ getActorInitial(activity) }}
+                </div>
+                <span
+                  class="actor-name"
+                  [title]="getActor(activity)"
+                >
+                  {{ getActor(activity) }}
+                </span>
+              </div>
+            </td>
+
+            <!-- EVENT -->
+            <td>
+              <span
+                class="event-badge"
+                [ngClass]="getEventClass(activity.action)"
+              >
+                {{ formatEvent(activity.action) }}
+              </span>
+            </td>
+
+            <!-- DETAILS -->
+            <td class="details-cell" [title]="getDetails(activity)">
+              <div class="details-content">
+                <span class="details-field" *ngIf="activity.field">
+                  {{ activity.field }}
+                </span>
+                <span
+                  class="details-change"
+                  *ngIf="activity.old_value || activity.new_value"
+                >
+                  {{ activity.old_value || '—' }} → {{ activity.new_value || '—' }}
+                </span>
+                <span
+                  class="details-description"
+                  *ngIf="activity.description"
+                >
+                  {{ activity.description }}
+                </span>
+                <span
+                  class="details-empty"
+                  *ngIf="!activity.field && !activity.old_value && !activity.new_value && !activity.description"
+                >
+                  —
+                </span>
+              </div>
+            </td>
+
+            <!-- RESULT -->
+            <td class="result-cell">
+              <span
+                class="result-badge"
+                [ngClass]="getResultClass(activity.result)"
+              >
+                {{ formatResult(activity.result) }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
