@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { Subject, interval } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
+import Swal from 'sweetalert2';
 
 import { AuthService } from '../../services/auth.service';
 import { ApiErrorService } from '../../services/api-error.service';
@@ -48,6 +49,7 @@ interface DashboardOverviewResponse {
 })
 export class Dashboard implements OnInit, OnDestroy {
   user: any = null;
+  switchingToSuperadmin = false;
 
   tickets: Ticket[] = [];
   teams: any[] = [];
@@ -490,6 +492,80 @@ this.errorMessage = '';
       message !== 'An unexpected error occurred. Please try again.'
       ? message
       : fallback;
+  }
+
+  /**
+   * Only an Admin whose superuser flag is explicitly true can switch portals.
+   */
+  get canSwitchToSuperadmin(): boolean {
+    const currentUser = this.authService.getUser() || this.user;
+    const role = String(currentUser?.Role ?? currentUser?.role ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/[ _-]+/g, '');
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is SuperUser'] === true ||
+      currentUser?.['Is Superuser'] === true;
+
+    return role === 'admin' && isSuperuser;
+  }
+
+  async switchToSuperadmin(): Promise<void> {
+    if (!this.canSwitchToSuperadmin || this.switchingToSuperadmin) {
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      title: 'Switch to SuperAdmin?',
+      text: 'You will leave the Admin Dashboard and open the SuperAdmin Portal.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, switch',
+      cancelButtonText: 'Stay in Admin',
+      reverseButtons: true,
+      focusCancel: true,
+      buttonsStyling: true,
+      confirmButtonColor: '#7c3aed',
+      cancelButtonColor: '#64748b',
+      allowOutsideClick: false,
+      allowEscapeKey: true
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
+    this.switchingToSuperadmin = true;
+    this.errorMessage = '';
+    this.cdr.detectChanges();
+
+    this.authService.switchSessionContext('SUPERUSER').subscribe({
+      next: () => {
+        this.switchingToSuperadmin = false;
+        this.cdr.detectChanges();
+
+        this.router.navigateByUrl('/super-admin').then((navigated) => {
+          if (!navigated) {
+            this.errorMessage = 'Your session switched, but the SuperAdmin Portal could not be opened. Refresh the page or sign in again.';
+          }
+          this.cdr.detectChanges();
+        }).catch((error: unknown) => {
+          console.error('Superadmin portal navigation failed:', error);
+          this.errorMessage = 'Your session switched, but the SuperAdmin Portal could not be opened. Refresh the page or sign in again.';
+          this.cdr.detectChanges();
+        });
+      },
+      error: (error: any) => {
+        this.switchingToSuperadmin = false;
+        this.errorMessage =
+          error?.error?.Error ||
+          error?.error?.detail ||
+          'Unable to switch to SuperAdmin. Your current Admin session is unchanged.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   openTicket(id: number): void {

@@ -1788,3 +1788,250 @@
   .comment-submit-button { padding: 9px 14px; }
   .comment-meta { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+
+/* =========================================================
+   TEAM MEMBER TICKET DETAIL - READ-ONLY TWO-COLUMN LAYOUT
+   ========================================================= */
+.ticket-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.ticket-main > .ticket-header-card,
+.ticket-main > .ticket-details-readonly {
+  grid-column: 1 / -1;
+}
+
+.ticket-main > .ticket-card {
+  min-width: 0;
+  width: 100%;
+}
+
+.ticket-details-readonly .ticket-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  border-top: 1px solid #eaecf0;
+}
+
+.ticket-details-readonly .ticket-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px 0;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.ticket-details-readonly .ticket-field-label {
+  color: #667085;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ticket-details-readonly .ticket-field-value {
+  color: #344054;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .ticket-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-main > .ticket-header-card,
+  .ticket-main > .ticket-details-readonly {
+    grid-column: 1;
+  }
+
+  .ticket-details-readonly .ticket-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* Balanced two-column read-only metadata */
+.ticket-details-readonly,
+.ticket-details-readonly .ticket-fields-grid,
+.ticket-details-readonly .ticket-field {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ticket-details-readonly .ticket-fields-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+  row-gap: 0;
+}
+
+.ticket-details-readonly .ticket-field-value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 760px) {
+  .ticket-details-readonly .ticket-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+}
+
+
+/* Team member ticket page: consistent two-column card sizing */
+.ticket-layout {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ticket-main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  grid-auto-flow: row;
+  gap: 18px;
+}
+
+.ticket-main > .ticket-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+  align-self: stretch;
+  overflow-wrap: anywhere;
+}
+
+.ticket-main > .ticket-header-card,
+.ticket-main > .ticket-details-readonly {
+  grid-column: 1 / -1;
+  height: auto;
+}
+
+.ticket-main > .content-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 150px;
+}
+
+.ticket-main > .content-card .description-content,
+.ticket-main > .content-card .summary-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ticket-main > .content-card .section-heading {
+  flex: 0 0 auto;
+}
+
+/* Keep paired content cards equal-height and aligned in each grid row */
+.ticket-main > .ticket-description-card,
+.ticket-main > .ticket-summary-card {
+  min-height: 170px;
+}
+
+.ticket-main > .ticket-tags-card,
+.ticket-main > .ticket-attachments-card {
+  min-height: 140px;
+}
+
+.ticket-main > .ticket-details-readonly {
+  height: auto;
+}
+
+@media (max-width: 760px) {
+  .ticket-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .ticket-main > .ticket-header-card,
+  .ticket-main > .ticket-details-readonly {
+    grid-column: 1;
+  }
+
+  .ticket-main > .ticket-card {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+
+/* Read-only comments section */
+.ticket-comments-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ticket-comments-card .comments-state {
+  color: #667085;
+  font-size: 14px;
+  padding: 8px 0 2px;
+}
+
+.ticket-comments-card .comments-state-error {
+  color: #b42318;
+}
+
+.ticket-comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ticket-comment {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #eaecf0;
+  border-radius: 8px;
+  background: #fcfcfd;
+}
+
+.ticket-comment-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.ticket-comment-header strong {
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ticket-comment-header time {
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.ticket-comment-text {
+  margin: 0;
+  color: #475467;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .ticket-comment {
+    padding: 12px;
+  }
+}

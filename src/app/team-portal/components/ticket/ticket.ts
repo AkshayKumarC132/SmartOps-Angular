@@ -193,21 +193,40 @@ export class Tickets implements OnInit {
   // CHECK WHETHER SLA IS OVERDUE
   // ============================================
 
+  isTicketInProgress(ticket: Ticket): boolean {
+    // Backend Ticket.STATUS_CHOICES stores this as "In_Progress".
+    return String(ticket.status || '').trim().toLowerCase() === 'in_progress';
+  }
+
   isSlaOverdue(ticket: Ticket): boolean {
     const dueDate = this.getSlaDueDate(ticket);
-
     if (!dueDate) {
       return false;
     }
 
-    const status = ticket.status?.toLowerCase();
-
-    // Resolved and closed tickets are not marked overdue.
-    if (status === 'resolved' || status === 'closed') {
+    const status = String(ticket.status || '').trim();
+    if (status === 'Invalid') {
+      // Backend excludes Invalid tickets from SLA breach monitoring.
       return false;
     }
 
-    return new Date(dueDate).getTime() < Date.now();
+    const deadline = new Date(dueDate).getTime();
+    if (Number.isNaN(deadline)) {
+      return false;
+    }
+
+    if (status === 'Resolved' || status === 'Closed') {
+      // Backend compares the actual resolved_at timestamp for completed tickets.
+      const resolvedAt = (ticket as Ticket & { resolved_at?: string | null }).resolved_at;
+      if (!resolvedAt) {
+        return false;
+      }
+      const resolvedTime = new Date(resolvedAt).getTime();
+      return !Number.isNaN(resolvedTime) && resolvedTime > deadline;
+    }
+
+    // Open, Assigned, In_Progress and ReOpened are unresolved in the backend.
+    return Date.now() > deadline;
   }
 
   // ============================================
@@ -222,7 +241,7 @@ export class Tickets implements OnInit {
     }
 
     return this.isSlaOverdue(ticket)
-      ? 'Overdue'
+      ? 'SLA Breached'
       : 'Within SLA';
   }
 
@@ -327,8 +346,10 @@ export class Tickets implements OnInit {
   // ============================================
 
   openTicket(id: number): void {
+    // Open the team-member ticket detail page (not the admin ticket page).
     this.router.navigate([
-      '/ticket',
+      '/team-member',
+      'ticket',
       id
     ]);
   }

@@ -556,3 +556,10 @@ td:nth-child(8) .delete-button {
     width: 100%;
   }
 }
+
+
+.sla-progress {
+  background: #eaf2ff;
+  border: 1px solid #b2ccff;
+  color: #175cd3;
+}

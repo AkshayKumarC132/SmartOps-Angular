@@ -110,7 +110,7 @@
             <th>Category</th>
             <th>Team</th>
             <!-- <th>Assigned To</th> -->
-            <th>SLA Resolution Due Date</th>
+            <th>SLA Deadline</th>
             <th>Action</th>
           </tr>
         </thead>
@@ -191,23 +191,45 @@
 
             <!-- SLA DUE -->
             <td>
+              <ng-container *ngIf="ticket.status === 'Invalid'; else slaForValidTicket">
+                <span class="sla-not-set">Not applicable</span>
+              </ng-container>
+
+              <ng-template #slaForValidTicket>
               <ng-container
                 *ngIf="getSlaDueDate(ticket) as dueDate; else noSla"
               >
-                <div class="sla-date">
-                  {{ dueDate | date:'medium' }}
-                </div>
+                <ng-container *ngIf="isSlaOverdue(ticket); else slaNotBreached">
+                  <span class="sla-badge sla-overdue">
+                    SLA Breached
+                  </span>
+                </ng-container>
 
-                <span
-                  class="sla-badge"
-                  [ngClass]="{
-                    'sla-overdue': isSlaOverdue(ticket),
-                    'sla-within': !isSlaOverdue(ticket)
-                  }"
-                >
-                  {{ getSlaLabel(ticket) }}
-                </span>
+                <ng-template #slaNotBreached>
+                  <ng-container *ngIf="isTicketInProgress(ticket); else slaWithinTime">
+                    <span class="sla-badge sla-progress">
+                      In Progress
+                    </span>
+                  </ng-container>
+
+                  <ng-template #slaWithinTime>
+                    <ng-container *ngIf="ticket.status === 'Resolved' || ticket.status === 'Closed'; else activeWithinSla">
+                      <span class="sla-badge sla-within">
+                        SLA Met
+                      </span>
+                    </ng-container>
+                    <ng-template #activeWithinSla>
+                      <div class="sla-date">
+                        {{ dueDate | date:'medium' }}
+                      </div>
+                      <span class="sla-badge sla-within">
+                        Within SLA
+                      </span>
+                    </ng-template>
+                  </ng-template>
+                </ng-template>
               </ng-container>
+              </ng-template>
 
               <ng-template #noSla>
                 <span class="sla-not-set">

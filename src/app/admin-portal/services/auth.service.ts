@@ -359,6 +359,67 @@ export class AuthService {
     );
   }
 
+  /**
+   * Switch the authenticated session context. The backend validates access
+   * and returns replacement access/refresh credentials for the new context.
+   */
+  switchSessionContext(
+    sessionContext: 'ADMIN' | 'SUPERUSER'
+  ): Observable<{
+    Message?: string;
+    Access?: string;
+    Refresh?: string;
+    'Session Information'?: { 'Session Context'?: string };
+  }> {
+    return this.http.post<{
+      Message?: string;
+      Access?: string;
+      Refresh?: string;
+      'Session Information'?: { 'Session Context'?: string };
+    }>(
+      `${this.apiUrl}/auth/session/switch-context/`,
+      { session_context: sessionContext }
+    ).pipe(
+      tap((response) => {
+        const accessToken = response?.Access;
+        const refreshToken = response?.Refresh;
+
+        if (
+          typeof accessToken !== 'string' ||
+          !accessToken.trim() ||
+          typeof refreshToken !== 'string' ||
+          !refreshToken.trim()
+        ) {
+          throw new Error('Session context switch did not return valid credentials.');
+        }
+
+        const expiresAt = this.getJwtExpiration(accessToken);
+        if (!expiresAt || expiresAt <= Date.now()) {
+          throw new Error('Session context switch returned an expired access token.');
+        }
+
+        localStorage.setItem('access_token', accessToken);
+        localStorage.setItem('refresh_token', refreshToken);
+        localStorage.setItem(this.sessionExpiryKey, String(expiresAt));
+
+        const storedUser = localStorage.getItem('user');
+        if (storedUser) {
+          try {
+            const user = JSON.parse(storedUser);
+            if (user && typeof user === 'object') {
+              user.session_context = sessionContext;
+              localStorage.setItem('user', JSON.stringify(user));
+            }
+          } catch {
+            // Keep the switch successful if cached profile JSON is invalid.
+          }
+        }
+
+        this.scheduleSessionExpiry(expiresAt);
+      })
+    );
+  }
+
   // ==========================================================
   // CONFIRM LOGIN SESSION
   // ==========================================================

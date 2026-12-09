@@ -119,7 +119,7 @@
 
           <div class="header-action">
             <button
-              *ngIf="!isEditing"
+              *ngIf="false && !isEditing"
               type="button"
               class="edit-button"
               (click)="startEditing()"
@@ -131,9 +131,55 @@
         </div>
       </section>
 
+      <!-- READ-ONLY TICKET DETAILS: TEAM MEMBER VIEW -->
+      <section class="ticket-card content-card ticket-details-readonly">
+        <div class="section-heading">
+          <div class="section-icon">▦</div>
+          <div>
+            <h2>Ticket Details</h2>
+            <p>Ticket information · Read only</p>
+          </div>
+        </div>
+
+        <div class="ticket-fields-grid">
+          <div class="ticket-field">
+            <span class="ticket-field-label">Priority</span>
+            <span class="ticket-field-value">{{ ticket.priority || '—' }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Category</span>
+            <span class="ticket-field-value">{{ ticket.category || '—' }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Team</span>
+            <span class="ticket-field-value">{{ getTeamDisplayName(ticket.team) }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Assigned To</span>
+            <span class="ticket-field-value">{{ getAssignedUserName() }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Created By</span>
+            <span class="ticket-field-value">{{ getCreatedByName() }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Resolved At</span>
+            <span class="ticket-field-value">{{ ticket.resolved_at ? (ticket.resolved_at | date:'medium') : '—' }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Response Deadline</span>
+            <span class="ticket-field-value">{{ ticket.sla_response_due_date ? (ticket.sla_response_due_date | date:'medium') : '—' }}</span>
+          </div>
+          <div class="ticket-field">
+            <span class="ticket-field-label">Resolution Deadline</span>
+            <span class="ticket-field-value">{{ ticket.sla_resolution_due_date ? (ticket.sla_resolution_due_date | date:'medium') : '—' }}</span>
+          </div>
+        </div>
+      </section>
+
       <!-- ADMIN EDIT PANEL -->
       <section
-        *ngIf="isEditing"
+        *ngIf="false && isEditing"
         class="ticket-card edit-panel"
       >
 
@@ -315,7 +361,7 @@
       </section>
 
       <!-- DESCRIPTION -->
-      <section class="ticket-card content-card">
+      <section class="ticket-card content-card" ticket-description-card>
 
         <div class="section-heading">
           <div class="section-icon">≡</div>
@@ -344,7 +390,7 @@
       </section>
 
       <!-- SUMMARY -->
-      <section class="ticket-card content-card">
+      <section class="ticket-card content-card" ticket-summary-card>
 
         <div class="section-heading">
           <div class="section-icon">▤</div>
@@ -373,7 +419,7 @@
       </section>
 
       <!-- TAGS -->
-      <section class="ticket-card content-card">
+      <section class="ticket-card content-card" ticket-tags-card>
 
         <div class="section-heading">
           <div class="section-icon">#</div>
@@ -491,7 +537,7 @@
       </section>
      
       <!-- ATTACHMENTS -->
-      <section class="ticket-card content-card">
+      <section class="ticket-card content-card" ticket-attachments-card>
 
         <div class="section-heading">
           <div class="section-icon">📎</div>
@@ -750,69 +796,52 @@
 
       </section>
 
-      <!-- COMMENTS SECTION -->
-      <section class="ticket-card content-card comments-section">
+      <!-- READ-ONLY COMMENTS -->
+      <section class="ticket-card content-card ticket-comments-card">
         <div class="section-heading">
-          <div class="section-icon">💬</div>
+          <div class="section-icon">☷</div>
           <div>
             <h2>Comments</h2>
-            <p>Discussion about this ticket</p>
+            <p>Discussion on this ticket · Read only</p>
           </div>
         </div>
 
-        <div class="comment-input-container">
-          <textarea
-            class="comment-input"
-            [(ngModel)]="newComment"
-            rows="3"
-            maxlength="5000"
-            placeholder="Write a comment..."
-            [disabled]="commentSubmitting"
-            aria-label="Write a ticket comment"
-          ></textarea>
-          <div class="comment-input-footer">
-            <small>{{ newComment.length }}/5000</small>
-            <button
-              type="button"
-              class="comment-submit-button"
-              [disabled]="commentSubmitting || !newComment.trim()"
-              (click)="addComment()"
-            >
-              {{ commentSubmitting ? 'Posting...' : 'Post Comment' }}
-            </button>
-          </div>
-        </div>
-
-        <p *ngIf="commentsError" class="comment-error" role="alert">
-          {{ commentsError }}
-        </p>
-
-        <div *ngIf="commentsLoading" class="comments-loading">Loading comments...</div>
-
-        <div *ngIf="!commentsLoading && comments.length" class="comments-list">
-          <div *ngFor="let comment of comments" class="comment-item">
-            <div class="comment-avatar">
-              {{ (comment.performed_by || 'U').charAt(0).toUpperCase() }}
-            </div>
-            <div class="comment-content">
-              <div class="comment-meta">
-                <strong>{{ comment.performed_by || 'User' }}</strong>
-                <span>{{ comment.created_at | date:'medium' }}</span>
-              </div>
-              <div class="comment-text">{{ comment.description }}</div>
-            </div>
-          </div>
+        <div *ngIf="commentsLoading" class="comments-state">
+          Loading comments...
         </div>
 
         <div
-          *ngIf="!commentsLoading && !comments.length && !commentsError"
-          class="comments-empty"
+          *ngIf="!commentsLoading && commentsError"
+          class="comments-state comments-state-error"
+          role="status"
         >
-          No comments yet. Start the discussion.
+          {{ commentsError }}
+        </div>
+
+        <div
+          *ngIf="!commentsLoading && !commentsError && comments.length === 0"
+          class="comments-state"
+        >
+          No comments yet.
+        </div>
+
+        <div
+          *ngIf="!commentsLoading && !commentsError && comments.length > 0"
+          class="ticket-comments-list"
+        >
+          <article class="ticket-comment" *ngFor="let comment of comments">
+            <div class="ticket-comment-header">
+              <strong>{{ comment.performed_by || '—' }}</strong>
+              <time *ngIf="comment.created_at" [attr.datetime]="comment.created_at">
+                {{ comment.created_at | date:'medium' }}
+              </time>
+            </div>
+            <p class="ticket-comment-text">{{ comment.description || '—' }}</p>
+          </article>
         </div>
       </section>
 
- <!-- BOTTOM SAVE ACTIONS -->
+      <!-- BOTTOM SAVE ACTIONS -->
 <div
   *ngIf="isEditing"
   class="ticket-footer-actions"

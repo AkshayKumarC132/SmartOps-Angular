@@ -11,7 +11,19 @@
       </p>
     </div>
 
-    <button
+    <div class="dashboard-heading-actions">
+      <button
+        *ngIf="canSwitchToSuperadmin"
+        type="button"
+        class="dashboard-switch-superadmin"
+        (click)="switchToSuperadmin()"
+        [disabled]="switchingToSuperadmin"
+        aria-label="Switch from Admin to SuperAdmin portal"
+      >
+        {{ switchingToSuperadmin ? 'Switching...' : 'Switch to SuperAdmin' }}
+      </button>
+
+      <button
       type="button"
       class="dashboard-refresh"
       (click)="refreshDashboard()"
@@ -24,7 +36,8 @@
           ? 'Refreshing...'
           : 'Refresh Dashboard'
       }}
-    </button>
+      </button>
+    </div>
   </div>
 
   <div *ngIf="errorMessage" class="error-message" role="alert">

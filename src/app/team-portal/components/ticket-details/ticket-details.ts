@@ -45,6 +45,7 @@ export class TicketDetails implements OnInit, OnDestroy {
   commentSubmitting = false;
   newComment = '';
   commentsError = '';
+  private commentsEndpointUnavailable = false;
 
   users: User[] = [];
   teams: any[] = [];
@@ -99,6 +100,8 @@ export class TicketDetails implements OnInit, OnDestroy {
 
   selectedAssigneeId: number | null = null;
   selectedTeamId: number | null = null;
+  assignedUserDisplayName = '';
+  createdByDisplayName = '';
 
   assigning = false;
   assignmentMessage = '';
@@ -170,14 +173,24 @@ export class TicketDetails implements OnInit, OnDestroy {
       next: (response: any) => {
         let userList: User[] = [];
 
-        if (Array.isArray(response)) {
-          userList = response;
-        } else if (Array.isArray(response?.results)) {
-          userList = response.results;
-        } else if (Array.isArray(response?.users)) {
-          userList = response.users;
-        } else if (Array.isArray(response?.data)) {
-          userList = response.data;
+        const payload =
+          response?.Data ??
+          response?.data ??
+          response?.results ??
+          response?.users ??
+          response?.Results ??
+          response;
+
+        if (Array.isArray(payload)) {
+          userList = payload;
+        } else if (Array.isArray(payload?.results)) {
+          userList = payload.results;
+        } else if (Array.isArray(payload?.users)) {
+          userList = payload.users;
+        } else if (Array.isArray(payload?.Data)) {
+          userList = payload.Data;
+        } else if (Array.isArray(payload?.data)) {
+          userList = payload.data;
         }
 
         const activeUsers = userList.filter(
@@ -187,12 +200,10 @@ export class TicketDetails implements OnInit, OnDestroy {
         const organizationUsers =
           this.organizationContext.filterRecords(activeUsers);
 
-        this.users = organizationUsers.filter(
-          (user: User) =>
-            String(user.role || '')
-              .trim()
-              .toLowerCase() === 'team member'
-        );
+        // Keep all same-organization users available for name resolution.
+        // The ticket API returns assigned_to as a numeric user ID, and the
+        // assignee may not have the exact role casing/label used by the list.
+        this.users = organizationUsers;
 
         // console.log(
         //   'Assignable Team Members:',
@@ -201,6 +212,8 @@ export class TicketDetails implements OnInit, OnDestroy {
 
         if (this.ticket) {
           this.setCurrentAssignee();
+          this.resolveAssignedUserName();
+          this.resolveCreatedByName();
         }
 
         this.cdr.detectChanges();
@@ -890,26 +903,38 @@ onEscapeKey(event: Event): void {
   // ============================================
 
   loadComments(): void {
-    if (!this.ticketId) return;
+    if (!this.ticketId || this.commentsEndpointUnavailable) return;
 
     this.commentsLoading = true;
     this.commentsError = '';
 
     this.ticketService.getTicketComments(this.ticketId).subscribe({
       next: (response: any) => {
-        const activities = Array.isArray(response?.Data) ? response.Data : [];
+        const activities =
+          Array.isArray(response?.Data) ? response.Data :
+          Array.isArray(response?.data) ? response.data :
+          Array.isArray(response?.results) ? response.results :
+          Array.isArray(response) ? response : [];
+
         this.comments = activities
           .filter((activity: any) => activity?.action === 'COMMENT_ADDED')
           .sort((a: any, b: any) =>
-            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+            new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
           );
         this.commentsLoading = false;
         this.cdr.detectChanges();
       },
       error: (error: any) => {
-        console.error('Failed to load ticket comments:', error);
+        // This backend activity endpoint currently raises a 500 for team members.
+        // Keep ticket details, SLA and attachments independent from that failure.
         this.commentsLoading = false;
-        this.commentsError = this.readApiError(error, 'Unable to load comments.');
+        this.comments = [];
+        if (error?.status === 500) {
+          this.commentsEndpointUnavailable = true;
+          this.commentsError = '';
+        } else {
+          this.commentsError = this.readApiError(error, 'Unable to load comments.');
+        }
         this.cdr.detectChanges();
       }
     });
@@ -1071,6 +1096,52 @@ onEscapeKey(event: Event): void {
     return team?.team_name || team?.name || 'Unnamed team';
   }
 
+  // Display the ticket's team safely in the read-only ticket details view.
+  // Handles a team object, a team name, or an ID resolved from loaded teams.
+  getTeamDisplayName(team: any): string {
+    if (team === null || team === undefined || team === '') {
+      return '—';
+    }
+
+    if (typeof team === 'object') {
+      const name =
+        team.team_name ||
+        team.name ||
+        team.display_name ||
+        '';
+
+      if (String(name).trim()) {
+        return String(name).trim();
+      }
+
+      const id = team.id ?? team.pk ?? team.team_id;
+      if (id !== null && id !== undefined && id !== '') {
+        const match = this.teams.find(
+          item => Number(item.id ?? item.pk) === Number(id)
+        );
+        const resolvedName = match?.team_name || match?.name;
+        return resolvedName ? String(resolvedName).trim() : '—';
+      }
+
+      return '—';
+    }
+
+    const value = String(team).trim();
+    if (!value || ['none', 'null', 'unassigned', '—', '-'].includes(value.toLowerCase())) {
+      return '—';
+    }
+
+    if (/^\d+$/.test(value)) {
+      const match = this.teams.find(
+        item => Number(item.id ?? item.pk) === Number(value)
+      );
+      const resolvedName = match?.team_name || match?.name;
+      return resolvedName ? String(resolvedName).trim() : '—';
+    }
+
+    return value;
+  }
+
   // ============================================
   // AUTOMATIC LOCK STATUS
   // ============================================
@@ -1150,7 +1221,129 @@ onEscapeKey(event: Event): void {
   // GET ASSIGNED USER NAME
   // ============================================
 
+  private resolveAssignedUserName(): void {
+    const assignedId = this.getAssignedUserId();
+
+    if (assignedId === null) {
+      this.assignedUserDisplayName = 'Unassigned';
+      return;
+    }
+
+    const cachedName = this.getUserNameById(assignedId);
+    if (cachedName) {
+      this.assignedUserDisplayName = cachedName;
+      return;
+    }
+
+    // The users list may be paginated or omit a user. Fetch the assigned
+    // user's detail endpoint directly instead of showing the numeric ID.
+    this.userService.getUser(assignedId).subscribe({
+      next: (response: any) => {
+        const user =
+          response?.user ?? response?.User ??
+          response?.data?.user ?? response?.data?.User ??
+          response?.Data?.user ?? response?.Data?.User ??
+          response?.data ?? response?.Data ?? response;
+        const name = this.getUserDisplayName(user);
+        if (name && name !== 'Unknown User') {
+          this.assignedUserDisplayName = name;
+          this.cdr.detectChanges();
+        }
+      },
+      error: (error: any) => {
+        console.warn('Could not resolve ticket assignee name:', error);
+      }
+    });
+  }
+
+  private getCreatedByRaw(): any {
+    return this.ticket?.created_by ??
+      this.ticket?.created_by_id ??
+      this.ticket?.requester ??
+      this.ticket?.requester_id ??
+      null;
+  }
+
+  getCreatedByName(): string {
+    if (this.createdByDisplayName) {
+      return this.createdByDisplayName;
+    }
+
+    const createdBy = this.getCreatedByRaw();
+    if (createdBy === null || createdBy === undefined || createdBy === '') {
+      return '—';
+    }
+
+    if (typeof createdBy === 'object') {
+      const fullName = [
+        createdBy.first_name ?? createdBy['firstName'] ?? createdBy['FirstName'],
+        createdBy.last_name ?? createdBy['lastName'] ?? createdBy['LastName']
+      ].filter(Boolean).join(' ').trim();
+
+      return fullName ||
+        createdBy.username ||
+        createdBy['Username'] ||
+        createdBy.name ||
+        createdBy['Name'] ||
+        createdBy.email ||
+        createdBy['Email'] ||
+        this.getUserNameById(createdBy.id ?? createdBy.pk) ||
+        '—';
+    }
+
+    if (typeof createdBy === 'string' && !/^\d+$/.test(createdBy)) {
+      return createdBy;
+    }
+
+    return this.getUserNameById(createdBy) || '—';
+  }
+
+  private resolveCreatedByName(): void {
+    this.createdByDisplayName = '';
+    const createdBy = this.getCreatedByRaw();
+
+    if (createdBy === null || createdBy === undefined || createdBy === '') {
+      return;
+    }
+
+    const id = typeof createdBy === 'object'
+      ? (createdBy.id ?? createdBy.pk ?? createdBy['user_id'])
+      : createdBy;
+
+    if (id === null || id === undefined || id === '' || !/^\d+$/.test(String(id))) {
+      this.createdByDisplayName = this.getCreatedByName();
+      return;
+    }
+
+    const cachedName = this.getUserNameById(id);
+    if (cachedName) {
+      this.createdByDisplayName = cachedName;
+      return;
+    }
+
+    this.userService.getUser(Number(id)).subscribe({
+      next: (response: any) => {
+        const user = response?.user ?? response?.User ??
+          response?.data?.user ?? response?.data?.User ??
+          response?.Data?.user ?? response?.Data?.User ??
+          response?.data ?? response?.Data ?? response;
+        const name = this.getUserDisplayName(user);
+        if (name && name !== '—') {
+          this.createdByDisplayName = name;
+          this.cdr.detectChanges();
+        }
+      },
+      error: (error: any) => {
+        console.warn('Could not resolve ticket creator name:', error);
+      }
+    });
+  }
+
   getAssignedUserName(): string {
+    if (this.assignedUserDisplayName) {
+      return this.assignedUserDisplayName;
+    }
+
     const assigned =
       this.ticket?.assigned_to ??
       this.ticket?.assigned_to_id ??
@@ -1181,12 +1374,13 @@ onEscapeKey(event: Event): void {
         assigned.name ||
         assigned.email ||
         this.getUserNameById(assigned.id ?? assigned.pk) ||
-        'Unknown User'
+        '—'
       );
     }
 
     const user = this.users.find(
-      item => String(item.id) === String(assigned)
+      item =>
+        String(item.id ?? item['user_id'] ?? item['pk']) === String(assigned)
     );
 
     if (user) {
@@ -1200,7 +1394,7 @@ onEscapeKey(event: Event): void {
       return assigned;
     }
 
-    return this.getUserNameById(assigned) || 'Unknown User';
+    return this.getUserNameById(assigned) || '—';
   }
 
   private getUserNameById(id: any): string {
@@ -1213,7 +1407,7 @@ onEscapeKey(event: Event): void {
     }
 
     const user = this.users.find(
-      item => Number(item.id) === Number(id)
+      item => Number(item.id ?? item['user_id'] ?? item['pk']) === Number(id)
     );
 
     return user
@@ -1223,8 +1417,8 @@ onEscapeKey(event: Event): void {
 
   private getUserDisplayName(user: User): string {
     const fullName = [
-      user.first_name,
-      user.last_name
+      user.first_name ?? user['firstName'] ?? user['FirstName'],
+      user.last_name ?? user['lastName'] ?? user['LastName']
     ]
       .filter(Boolean)
       .join(' ')
@@ -1233,8 +1427,12 @@ onEscapeKey(event: Event): void {
     return (
       fullName ||
       user.username ||
+      user.Username ||
+      user['name'] ||
+      user['Name'] ||
       user.email ||
-      'Unknown User'
+      user['Email'] ||
+      '—'
     );
   }
 
@@ -1256,10 +1454,13 @@ onEscapeKey(event: Event): void {
 
         this.ticket = response;
         this.loadComments();
+        this.assignedUserDisplayName = '';
 
         this.setEditValuesFromTicket();
         this.setCurrentAssignee();
         this.setCurrentTeam();
+        this.resolveAssignedUserName();
+        this.resolveCreatedByName();
 
         this.loading = false;
         this.cdr.detectChanges();
@@ -1417,17 +1618,8 @@ onEscapeKey(event: Event): void {
   // ============================================
 
   startEditing(): void {
-    if (!this.ticket) {
-      return;
-    }
-
-    this.setEditValuesFromTicket();
-
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.isEditing = true;
-
-    this.cdr.detectChanges();
+    // Team Member ticket details are intentionally read-only.
+    this.isEditing = false;
   }
 
   // ============================================
@@ -1616,6 +1808,6 @@ onEscapeKey(event: Event): void {
   // ============================================
 
   goBack(): void {
-    this.router.navigate(['/tickets']);
+    this.router.navigate(['/team-member', 'tickets']);
   }
 }

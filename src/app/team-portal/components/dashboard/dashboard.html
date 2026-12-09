@@ -15,12 +15,12 @@
       type="button"
       class="dashboard-refresh"
       (click)="refreshDashboard()"
-      [disabled]="ticketsLoading || teamsLoading || kbArticlesLoading || usersLoading || activitiesLoading"
+      [disabled]="ticketsLoading || teamsLoading || kbArticlesLoading || usersLoading"
       aria-label="Refresh dashboard data"
     >
       {{
         ticketsLoading || teamsLoading || kbArticlesLoading ||
-        usersLoading || activitiesLoading
+        usersLoading
           ? 'Refreshing...'
           : 'Refresh Dashboard'
       }}
@@ -179,7 +179,7 @@
       </div>
     </div>
 
-    <!-- Recent Tickets and Recent Activity -->
+    <!-- Recent Tickets -->
     <div class="dashboard-bottom">
       <section class="recent-tickets">
         <div class="section-header">
@@ -256,73 +256,7 @@
         </ng-container>
       </section>
 
-      <section class="recent-activity">
-        <div class="activity-title">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 12h4l2-7 4 14 2-7h6"></path>
-          </svg>
-          <h2>Recent Activity</h2>
-        </div>
 
-        <div
-          *ngIf="activitiesLoading"
-          class="activity-placeholder"
-          role="status"
-        >
-          <p>Loading recent activity...</p>
-        </div>
-
-        <div
-          *ngIf="!activitiesLoading && activitiesError"
-          class="activity-placeholder"
-          role="alert"
-        >
-          <div>
-            <p>{{ activitiesError }}</p>
-            <button type="button" (click)="loadAuditActivities()">
-              Retry
-            </button>
-          </div>
-        </div>
-
-        <div
-          class="activity-list"
-          *ngIf="!activitiesLoading && !activitiesError && auditActivities.length > 0"
-        >
-          <div
-            class="activity-item"
-            *ngFor="let activity of auditActivities"
-          >
-            <div class="activity-dot"></div>
-
-            <div class="activity-content">
-              <div class="activity-description">
-                {{ activity.description }}
-              </div>
-
-              <div class="activity-meta">
-                <span>
-                  By {{ activity.performed_by || 'System' }}
-                </span>
-                <span *ngIf="activity.ticket">
-                  • {{ activity.ticket }}
-                </span>
-              </div>
-
-              <div class="activity-time">
-                {{ activity.created_at | date:'dd MMM yyyy, hh:mm a' }}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div
-          class="activity-placeholder"
-          *ngIf="!activitiesLoading && !activitiesError && auditActivities.length === 0"
-        >
-          <p>No recent activity found.</p>
-        </div>
-      </section>
     </div>
   </ng-container>
 </div>

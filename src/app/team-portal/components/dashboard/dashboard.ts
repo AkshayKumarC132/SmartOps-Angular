@@ -430,10 +430,10 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   openTicket(id: number): void {
-    this.router.navigate(['/ticket', id]);
+    this.router.navigate(['/team-member/ticket', id]);
   }
 
   goToTickets(): void {
-    this.router.navigate(['/tickets']);
+    this.router.navigate(['/team-member/tickets']);
   }
 }
