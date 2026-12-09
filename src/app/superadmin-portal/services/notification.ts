@@ -43,7 +43,7 @@ interface MarkAllReadResponse {
 export interface DeliveryRecord {
   id: number;
   event_type: string;
-  status: 'PENDING' | 'SUCCESS' | 'FAILED';
+  status: 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED';
   attempt_count: number;
   created_at: string;
   delivered_at?: string | null;
@@ -60,7 +60,7 @@ export interface NotificationItem {
   title: string;
   message: string;
   eventType: string;
-  status: 'PENDING' | 'SUCCESS' | 'FAILED';
+  status: 'PENDING' | 'PROCESSING' | 'SUCCESS' | 'FAILED';
   timestamp: string;
   ticketId: string;
 }

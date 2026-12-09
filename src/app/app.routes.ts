@@ -26,8 +26,10 @@ export const routes: Routes = [
       { path: 'organizations', loadComponent: () => import('./superadmin-portal/pages/all-organizations/all-organizations').then(m => m.AllOrganizations) },
       { path: 'organizations/:id', loadComponent: () => import('./superadmin-portal/pages/organization-details/organization-details').then(m => m.OrganizationDetails) },
       { path: 'tickets', loadComponent: () => import('./superadmin-portal/tickets/tickets').then(m => m.Tickets) },
+      { path: 'tickets/:id', loadComponent: () => import('./superadmin-portal/tickets/ticket-detail').then(m => m.TicketDetail) },
       { path: 'notifications', loadComponent: () => import('./superadmin-portal/pages/notifications/notifications').then(m => m.Notifications) },
-      { path: 'settings', loadComponent: () => import('./superadmin-portal/pages/settings/settings').then(m => m.Settings) }
+      { path: 'settings', loadComponent: () => import('./superadmin-portal/pages/settings/settings').then(m => m.Settings) },
+      { path: 'system-settings', loadComponent: () => import('./superadmin-portal/pages/system settings/system settings').then(m => m.SystemSettings) }
     ]
   },
   {
