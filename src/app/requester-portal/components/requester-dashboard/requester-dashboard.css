@@ -1049,3 +1049,81 @@
     padding: 16px;
   }
 }
+
+
+/* Requester Recent Activity: compact Team Member dashboard activity-row style */
+.requester-dashboard .dashboard-bottom {
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.requester-dashboard .recent-activity {
+  padding: 24px;
+  align-self: start;
+}
+.requester-dashboard .activity-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.requester-dashboard .activity-title svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+.requester-dashboard .activity-list {
+  display: flex;
+  flex-direction: column;
+}
+.requester-dashboard .activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf0f3;
+}
+.requester-dashboard .activity-item:last-child { border-bottom: 0; }
+.requester-dashboard .activity-dot {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #20a99a;
+}
+.requester-dashboard .activity-content {
+  flex: 1;
+  min-width: 0;
+}
+.requester-dashboard .activity-description {
+  color: #101828;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.requester-dashboard .activity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.requester-dashboard .activity-time {
+  display: block;
+  margin-top: 4px;
+  color: #98a2b3;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.requester-dashboard .activity-placeholder { min-height: 110px; }
+
+@media (max-width: 1100px) {
+  .requester-dashboard .dashboard-bottom { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .requester-dashboard .recent-activity { padding: 16px; }
+}
