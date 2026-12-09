@@ -504,7 +504,7 @@
           <option value="EMAIL">Email</option>
           <option value="WEBHOOK">Webhook</option>
           <option value="SUCCESS">Success</option>
-          <option value="PENDING">Pending</option>
+          <option value="PENDING">Pending</option>\n          <option value="PROCESSING">Processing</option>
           <option value="FAILED">Failed</option>
         </select>
       </div>
@@ -596,7 +596,7 @@
 
       <div class="delivery-pagination" *ngIf="totalDeliveries > 0">
         <span>
-          Email page {{ emailDeliveryPage }} · Webhook page {{ webhookDeliveryPage }} · {{ totalDeliveries }} total records
+          Page {{ deliveryPage }} · {{ totalDeliveries }} total records
           ({{ emailDeliveryCount }} email, {{ webhookDeliveryCount }} webhook)
         </span>
         <div class="delivery-pagination-actions">
@@ -663,6 +663,25 @@
         *ngIf="createFormType === 'email'"
         (ngSubmit)="saveEndpoint()"
       >
+
+        <ng-container *ngIf="isSuperuser">
+          <label for="endpoint-organization">Organization</label>
+          <select
+            id="endpoint-organization"
+            name="endpointOrganization"
+            class="filter-select organization-select"
+            [(ngModel)]="selectedOrganizationId"
+            required
+          >
+            <option [ngValue]="null">Select organization</option>
+            <option *ngFor="let organization of organizations" [ngValue]="organization.id">
+              {{ organization.name }}
+            </option>
+          </select>
+          <p class="organization-help" *ngIf="organizations.length === 0">
+            No organizations were returned. Refresh or check Super Admin organization access.
+          </p>
+        </ng-container>
 
         <label for="email-name">Endpoint Name</label>
 
@@ -734,6 +753,25 @@
         *ngIf="createFormType === 'webhook'"
         (ngSubmit)="saveEndpoint()"
       >
+
+        <ng-container *ngIf="isSuperuser">
+          <label for="endpoint-organization">Organization</label>
+          <select
+            id="endpoint-organization"
+            name="endpointOrganization"
+            class="filter-select organization-select"
+            [(ngModel)]="selectedOrganizationId"
+            required
+          >
+            <option [ngValue]="null">Select organization</option>
+            <option *ngFor="let organization of organizations" [ngValue]="organization.id">
+              {{ organization.name }}
+            </option>
+          </select>
+          <p class="organization-help" *ngIf="organizations.length === 0">
+            No organizations were returned. Refresh or check Super Admin organization access.
+          </p>
+        </ng-container>
 
         <label for="webhook-name">Endpoint Name</label>
 

@@ -14,6 +14,7 @@ import {
 } from 'rxjs';
 
 import { IntegrationService } from '../../services/integration.service';
+import { AuthService } from '../../services/auth.service';
 
 type IntegrationTab =
   | 'overview'
@@ -100,9 +101,13 @@ export class Integrations implements OnInit {
 
   emailDeliveries: any[] = [];
   webhookDeliveries: any[] = [];
-  emailDeliveryPage = 1;
-  webhookDeliveryPage = 1;
+  deliveryPage = 1;
   readonly deliveryPageSize = 50;
+  historyFailedCount = 0;
+  historyCount = 0;
+  organizations: any[] = [];
+  selectedOrganizationId: number | string | null = null;
+  isSuperuser = false;
   emailDeliveryCount = 0;
   webhookDeliveryCount = 0;
   deliveryHasNext = false;
@@ -149,10 +154,23 @@ export class Integrations implements OnInit {
 
   constructor(
     private integrationService: IntegrationService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    const currentUser: any = this.authService.getUser();
+    this.isSuperuser = currentUser?.is_superuser === true;
+    if (this.isSuperuser) {
+      this.integrationService.getOrganizations().pipe(
+        catchError(() => of([]))
+      ).subscribe((response: any) => {
+        this.organizations = this.normalizeList(response);
+        const activeOrg = currentUser?.organization_id ?? currentUser?.organization?.id;
+        this.selectedOrganizationId = activeOrg ?? this.organizations[0]?.id ?? null;
+        this.cdr.detectChanges();
+      });
+    }
     this.loadData();
   }
 
@@ -204,23 +222,21 @@ export class Integrations implements OnInit {
         })
       ),
 
-    emailDeliveries:
-      this.integrationService.getEmailDeliveries(this.emailDeliveryPage, this.deliveryPageSize).pipe(
+    deliveryHistory:
+      this.integrationService.getDeliveryHistory(
+        this.deliveryPage,
+        this.deliveryPageSize,
+        this.deliveryFilter,
+        this.isSuperuser ? this.selectedOrganizationId : null
+      ).pipe(
         catchError(error => {
-          console.error('Email deliveries error:', error);
-          this.emailDeliveryError =
-            this.getErrorMessage(error);
-          return of([]);
-        })
-      ),
-
-    webhookDeliveries:
-      this.integrationService.getWebhookDeliveries(this.webhookDeliveryPage, this.deliveryPageSize).pipe(
-        catchError(error => {
-          console.error('Webhook deliveries error:', error);
-          this.webhookDeliveryError =
-            this.getErrorMessage(error);
-          return of([]);
+          console.error('Delivery history error:', error);
+          this.emailDeliveryError = this.getErrorMessage(error);
+          this.webhookDeliveryError = this.getErrorMessage(error);
+          return of({
+            results: [], count: 0, next: null, previous: null,
+            email_count: 0, webhook_count: 0, failed_count: 0
+          });
         })
       )
 
@@ -245,29 +261,20 @@ export class Integrations implements OnInit {
       this.webhookEndpoints =
         this.normalizeList(response.webhookEndpoints);
 
-      this.emailDeliveries =
-        this.normalizeList(response.emailDeliveries);
-
-      this.webhookDeliveries =
-        this.normalizeList(response.webhookDeliveries);
-
-      if (typeof response.emailDeliveries?.count === 'number') {
-        this.emailDeliveryCount = response.emailDeliveries.count;
-      } else if (Array.isArray(response.emailDeliveries)) {
-        this.emailDeliveryCount = response.emailDeliveries.length;
-      }
-      if (typeof response.webhookDeliveries?.count === 'number') {
-        this.webhookDeliveryCount = response.webhookDeliveries.count;
-      } else if (Array.isArray(response.webhookDeliveries)) {
-        this.webhookDeliveryCount = response.webhookDeliveries.length;
-      }
-      this.emailDeliveriesNext = !!response.emailDeliveries?.next;
-      this.webhookDeliveriesNext = !!response.webhookDeliveries?.next;
-      this.deliveryHasNext = this.emailDeliveriesNext || this.webhookDeliveriesNext;
-      this.deliveryHasPrevious = !!(
-        response.emailDeliveries?.previous ||
-        response.webhookDeliveries?.previous
+      const history = response.deliveryHistory ?? {};
+      const historyRows = this.normalizeList(history);
+      this.emailDeliveries = historyRows.filter(
+        (row: any) => String(row.channel).toUpperCase() === 'EMAIL'
       );
+      this.webhookDeliveries = historyRows.filter(
+        (row: any) => String(row.channel).toUpperCase() === 'WEBHOOK'
+      );
+      this.emailDeliveryCount = Number(history.email_count ?? 0);
+      this.webhookDeliveryCount = Number(history.webhook_count ?? 0);
+      this.historyFailedCount = Number(history.failed_count ?? 0);
+      this.historyCount = Number(history.count ?? 0);
+      this.deliveryHasNext = !!history.next;
+      this.deliveryHasPrevious = !!history.previous;
 
       console.log('[Integrations] Data loaded:', {
         emailEndpoints: this.emailEndpoints.length,
@@ -293,25 +300,20 @@ export class Integrations implements OnInit {
 }
 
 previousDeliveryPage(): void {
-  if (!this.deliveryHasPrevious) return;
-  if (this.emailDeliveryPage > 1) this.emailDeliveryPage -= 1;
-  if (this.webhookDeliveryPage > 1) this.webhookDeliveryPage -= 1;
+  if (!this.deliveryHasPrevious || this.deliveryPage <= 1) return;
+  this.deliveryPage -= 1;
   this.loadData();
 }
 
 nextDeliveryPage(): void {
   if (!this.deliveryHasNext) return;
-  if (this.emailDeliveriesNext) this.emailDeliveryPage += 1;
-  if (this.webhookDeliveriesNext) this.webhookDeliveryPage += 1;
+  this.deliveryPage += 1;
   this.loadData();
 }
 
 onDeliveryFilterChange(): void {
-  if (this.emailDeliveryPage !== 1 || this.webhookDeliveryPage !== 1) {
-    this.emailDeliveryPage = 1;
-    this.webhookDeliveryPage = 1;
-    this.loadData();
-  }
+  this.deliveryPage = 1;
+  this.loadData();
 }
 
 // ================================
@@ -376,13 +378,7 @@ private normalizeList(response: any): any[] {
   }
 
   get failedDeliveries(): number {
-    return [
-      ...this.emailDeliveries,
-      ...this.webhookDeliveries
-    ].filter(
-      delivery =>
-        String(delivery.status).toUpperCase() === 'FAILED'
-    ).length;
+    return this.historyFailedCount;
   }
 
   // ================================
@@ -451,6 +447,15 @@ private normalizeList(response: any): any[] {
 
     const events = [...this.selectedEvents];
 
+    if (this.isSuperuser && !this.selectedOrganizationId) {
+      this.errorMessage = 'Select an organization for this endpoint.';
+      return;
+    }
+
+    const organizationPayload = this.isSuperuser
+      ? { organization_id: Number(this.selectedOrganizationId) }
+      : {};
+
     if (this.createFormType === 'email') {
       if (
         !this.emailForm.name.trim() ||
@@ -479,13 +484,15 @@ private normalizeList(response: any): any[] {
             name: this.emailForm.name.trim(),
             email: this.emailForm.email.trim(),
             events,
-            is_active: true
+            is_active: true,
+            ...organizationPayload
           })
         : this.integrationService.createWebhookEndpoint({
             name: this.webhookForm.name.trim(),
             url: this.webhookForm.url.trim(),
             events,
-            is_active: true
+            is_active: true,
+            ...organizationPayload
           });
 
     this.saving = true;
@@ -646,6 +653,9 @@ private normalizeList(response: any): any[] {
 
       case 'PENDING':
         return 'status-pending';
+
+      case 'PROCESSING':
+        return 'status-processing';
 
       default:
         return 'status-default';

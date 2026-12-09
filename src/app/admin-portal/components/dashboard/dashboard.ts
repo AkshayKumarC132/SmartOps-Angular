@@ -8,8 +8,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Subject, interval, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Subject, interval } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 
@@ -39,6 +38,7 @@ interface DashboardOverviewResponse {
   users?: any[] | { results?: any[] };
   activities?: TicketActivity[] | { results?: TicketActivity[] };
   api_monitoring?: any;
+  kpis?: any;
   tickets_pagination?: any;
   users_pagination?: any;
 }
@@ -90,8 +90,6 @@ export class Dashboard implements OnInit, OnDestroy {
 
   private readonly overviewUrl =
     `${environment.apiUrl}/dashboard/overview/`;
-  private readonly kpiUrl = `${environment.apiUrl}/kpis/`;
-  private readonly apiMonitoringUrl = `${environment.apiUrl}/api-monitoring/`;
 
   constructor(
     private authService: AuthService,
@@ -158,15 +156,12 @@ export class Dashboard implements OnInit, OnDestroy {
     this.activitiesError = '';
     this.apiMonitoringError = '';
 
-    forkJoin({
-      overview: this.http.get<DashboardOverviewResponse>(this.overviewUrl),
-      kpis: this.http.get<any>(this.kpiUrl).pipe(catchError(() => of(null))),
-      apiMonitoring: this.http.get<any>(this.apiMonitoringUrl).pipe(catchError(() => of(null)))
-    })
+    this.http.get<DashboardOverviewResponse>(this.overviewUrl)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response: { overview: DashboardOverviewResponse; kpis: any; apiMonitoring: any }) => {
-          const overview = response.overview;
+        next: (overview: DashboardOverviewResponse) => {
+          const kpis = overview?.kpis ?? null;
+          const apiMonitoring = overview?.api_monitoring ?? null;
           const tickets = this.toArray<Ticket>(overview?.tickets);
           const teams = this.toArray<any>(overview?.teams);
           const articles = this.toArray<any>(overview?.kb_articles);
@@ -179,17 +174,17 @@ export class Dashboard implements OnInit, OnDestroy {
           this.teams = teams;
           this.kbArticles = articles;
 
-          this.kpis = response.kpis ?? null;
+          this.kpis = kpis;
           this.ticketsPagination = overview?.tickets_pagination ?? null;
           this.usersPagination = overview?.users_pagination ?? null;
           this.totalUsers = Number(
-            response.kpis?.users?.active ??
+            kpis?.users?.active ??
             this.filterDashboardUsers(users).length
           );
 
           this.auditActivities = this.getRecentActivities(activities);
 
-          this.apiMonitoring = response.apiMonitoring ?? null;
+          this.apiMonitoring = apiMonitoring;
 
           this.ticketsLoading = false;
           this.teamsLoading = false;

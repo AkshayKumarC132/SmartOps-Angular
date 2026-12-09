@@ -13,6 +13,39 @@ export class IntegrationService {
 
   constructor(private http: HttpClient) {}
 
+  getDeliveryHistory(
+    page = 1,
+    pageSize = 50,
+    filter = 'ALL',
+    organizationId?: number | string | null
+  ): Observable<any> {
+    const params = new URLSearchParams({
+      page: String(page),
+      page_size: String(pageSize)
+    });
+
+    if (filter === 'EMAIL' || filter === 'WEBHOOK') {
+      params.set('channel', filter);
+    } else if (['SUCCESS', 'PENDING', 'PROCESSING', 'FAILED'].includes(filter)) {
+      params.set('status', filter);
+    }
+
+    if (organizationId !== null && organizationId !== undefined && organizationId !== '') {
+      params.set('organization_id', String(organizationId));
+    }
+
+    return this.http.get<any>(
+      `${this.apiUrl}/delivery-history/?${params.toString()}`
+    );
+  }
+
+
+  getOrganizations(): Observable<any> {
+    return this.http.get<any>(
+      `${this.apiUrl}/super_admin_dashboard/organizations/summary/`
+    );
+  }
+
   // ================================
   // EMAIL ENDPOINTS
   // ================================

@@ -1024,3 +1024,22 @@ tbody tr:hover {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+.organization-select {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.status-processing {
+  color: #175cd3;
+  background: #eff8ff;
+  border-color: #b2ddff;
+}
+
+
+.organization-help {
+  margin: 4px 0 12px;
+  color: #b54708;
+  font-size: 12px;
+}
