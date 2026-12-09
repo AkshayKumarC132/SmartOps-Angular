@@ -256,7 +256,49 @@
         </ng-container>
       </section>
 
+      <!-- Ticket Activity -->
+      <section class="recent-activity">
+        <div class="section-header activity-section-header">
+          <div class="activity-title">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12h4l3-8 4 16 3-8h4"></path>
+            </svg>
+            <h2>Ticket Activity</h2>
+          </div>
+          <button type="button" (click)="goToAuditLog()">View All</button>
+        </div>
 
+        <div *ngIf="activitiesLoading" class="empty-message" role="status">
+          Loading ticket activity...
+        </div>
+
+        <div *ngIf="!activitiesLoading && activitiesError" class="empty-message activity-error" role="alert">
+          <p>{{ activitiesError }}</p>
+          <button type="button" (click)="refreshDashboard()">Retry</button>
+        </div>
+
+        <div *ngIf="!activitiesLoading && !activitiesError && auditActivities.length === 0" class="activity-placeholder">
+          <p>No recent ticket activity yet. Updates to tickets will appear here.</p>
+        </div>
+
+        <div *ngIf="!activitiesLoading && !activitiesError && auditActivities.length > 0" class="activity-list">
+          <div class="activity-item" *ngFor="let activity of auditActivities">
+            <span class="activity-dot" aria-hidden="true"></span>
+            <div class="activity-content">
+              <div class="activity-description">{{ activity.description || activity.action || 'Ticket updated' }}</div>
+              <div class="activity-meta">
+                <span *ngIf="activity.ticket">Ticket {{ activity.ticket }}</span>
+                <span *ngIf="activity.performed_by">by {{ activity.performed_by }}</span>
+                <span *ngIf="activity.field">{{ activity.field }}</span>
+                <span *ngIf="activity.new_value">{{ activity.new_value }}</span>
+              </div>
+              <div class="activity-time" *ngIf="activity.created_at">
+                {{ activity.created_at | date:'dd MMM, hh:mm a' }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </ng-container>
 </div>

@@ -433,6 +433,10 @@ export class Dashboard implements OnInit, OnDestroy {
     this.router.navigate(['/team-member/ticket', id]);
   }
 
+  goToAuditLog(): void {
+    this.router.navigate(['/team-member/audit-log']);
+  }
+
   goToTickets(): void {
     this.router.navigate(['/team-member/tickets']);
   }
