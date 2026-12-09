@@ -1,5 +1,8 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://127.0.0.1:8000/api/v1',
-  apiUrl1: 'http://127.0.1:8000/api/v1/auth/',
+  // Same-origin reverse proxy should route /api/v1 to the SmartOps backend.
+  // Override this value for deployments where the API is hosted separately.
+  apiUrl: '/api/v1',
+  // Empty means derive ws:// or wss:// from the current page origin.
+  wsUrl: ''
 };

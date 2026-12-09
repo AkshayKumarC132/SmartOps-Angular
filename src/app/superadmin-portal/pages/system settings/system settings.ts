@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -51,7 +52,7 @@ export class SystemSettings implements OnInit {
   message = '';
 
   private readonly systemSettingsUrl =
-    'http://127.0.0.1:8000/api/v1/super_admin_dashboard/system-settings/';
+    environment.apiUrl + '/super_admin_dashboard/system-settings/';
 
   loadingSettings = false;
   savingSettings = false;

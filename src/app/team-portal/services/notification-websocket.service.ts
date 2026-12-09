@@ -1,61 +1,103 @@
 import { Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
+import { environment } from '../../../environments/environment';
 
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class NotificationWebSocketService {
   private socket: WebSocket | null = null;
-  private notificationSubject = new Subject<any>();
+  private readonly notificationSubject = new Subject<any>();
+  readonly notifications$ = this.notificationSubject.asObservable();
 
-  notifications$ = this.notificationSubject.asObservable();
+  private token = '';
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private reconnectAttempts = 0;
+  private shouldReconnect = false;
+  private readonly maxReconnectAttempts = 6;
 
   connect(token: string): void {
     if (!token) return;
 
-    if (
-      this.socket &&
-      (
-        this.socket.readyState === WebSocket.OPEN ||
-        this.socket.readyState === WebSocket.CONNECTING
-      )
-    ) {
+    if (this.token && this.token !== token) {
+      this.disconnect();
+    }
+    this.token = token;
+    this.shouldReconnect = true;
+
+    if (this.socket &&
+      (this.socket.readyState === WebSocket.OPEN ||
+       this.socket.readyState === WebSocket.CONNECTING)) {
       return;
     }
 
-    const wsUrl =
-      `ws://127.0.0.1:8000/ws/notifications/?token=${encodeURIComponent(token)}`;
+    this.openSocket();
+  }
 
-    this.socket = new WebSocket(wsUrl);
+  private openSocket(): void {
+    if (!this.shouldReconnect || !this.token) return;
 
-    this.socket.onopen = () => {
-    //   console.log('[SmartOps WebSocket] Connected.');
-    };
+    const configuredBase = String(environment.wsUrl ?? '').trim().replace(/\/+$/, '');
+    const wsBase = configuredBase ||
+      `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
+    const wsUrl = `${wsBase}/ws/notifications/?token=${encodeURIComponent(this.token)}`;
 
-    this.socket.onmessage = (event: MessageEvent) => {
-      try {
-        const notification = JSON.parse(event.data);
-        this.notificationSubject.next(notification);
-      } catch (error) {
-        console.error('[SmartOps WebSocket] Failed to parse message:', error);
-      }
-    };
+    try {
+      const socket = new WebSocket(wsUrl);
+      this.socket = socket;
 
-    this.socket.onerror = (error) => {
-      console.error('[SmartOps WebSocket] Connection error:', error);
-    };
+      socket.onopen = () => {
+        this.reconnectAttempts = 0;
+      };
 
-    this.socket.onclose = (event) => {
-    //   console.log('[SmartOps WebSocket] Disconnected.', event.code);
-      this.socket = null;
-    };
+      socket.onmessage = (event: MessageEvent) => {
+        try {
+          this.notificationSubject.next(JSON.parse(event.data));
+        } catch (error) {
+          console.error('[SmartOps WebSocket] Invalid notification payload:', error);
+        }
+      };
+
+      socket.onerror = () => {
+        // onclose handles reconnect; avoid logging tokens or full URLs.
+      };
+
+      socket.onclose = () => {
+        if (this.socket === socket) this.socket = null;
+        this.scheduleReconnect();
+      };
+    } catch {
+      this.scheduleReconnect();
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (!this.shouldReconnect || this.reconnectTimer ||
+        this.reconnectAttempts >= this.maxReconnectAttempts) {
+      return;
+    }
+
+    const delayMs = Math.min(1000 * (2 ** this.reconnectAttempts), 30000);
+    this.reconnectAttempts += 1;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.openSocket();
+    }, delayMs);
   }
 
   disconnect(): void {
+    this.shouldReconnect = false;
+    this.token = '';
+    this.reconnectAttempts = 0;
+
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+
     if (this.socket) {
-      this.socket.onclose = null;
-      this.socket.close();
+      const socket = this.socket;
       this.socket = null;
+      socket.onclose = null;
+      socket.close();
     }
   }
 

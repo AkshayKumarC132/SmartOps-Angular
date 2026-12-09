@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import {
   ChangeDetectorRef,
   Component,
@@ -628,7 +629,10 @@ export class TicketDetails implements OnInit, OnDestroy {
   }
 
   // Relative media URL - point to Django backend
-  return `http://127.0.0.1:8000${url.startsWith('/') ? url : '/' + url}`;
+    const apiOrigin = /^https?:\/\//i.test(environment.apiUrl)
+      ? new URL(environment.apiUrl).origin
+      : '';
+    return `${apiOrigin}${url.startsWith('/') ? url : '/' + url}`;
 }
 
   // ============================================

@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {HttpClient,HttpErrorResponse,HttpHeaders} from '@angular/common/http';
@@ -55,13 +56,13 @@ export class Dashboard implements OnInit {
   pendingRequestsError = '';
 
   private readonly statsApiUrl =
-    'http://127.0.0.1:8000/api/v1/super_admin_dashboard/stats/';
+    environment.apiUrl + '/super_admin_dashboard/stats/';
 
   private readonly organizationsApiUrl =
-    'http://127.0.0.1:8000/api/v1/organizations/';
+    environment.apiUrl + '/organizations/';
 
   private readonly recentTicketsApiUrl =
-    'http://127.0.0.1:8000/api/v1/super_admin_dashboard/recent-tickets/';
+    environment.apiUrl + '/super_admin_dashboard/recent-tickets/';
 
   constructor(
     private readonly http: HttpClient,

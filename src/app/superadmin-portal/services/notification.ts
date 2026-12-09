@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, forkJoin, map, Observable, tap } from 'rxjs';
@@ -68,7 +69,7 @@ export interface NotificationItem {
   providedIn: 'root',
 })
 export class NotificationService {
-  private readonly apiUrl = 'http://127.0.0.1:8000/api/v1';
+  private readonly apiUrl = environment.apiUrl;
 
   private readonly unreadCountSubject = new BehaviorSubject<number>(0);
   readonly unreadCount$ = this.unreadCountSubject.asObservable();

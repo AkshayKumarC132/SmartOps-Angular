@@ -50,9 +50,9 @@ export class IntegrationService {
   // EMAIL DELIVERIES
   // ================================
 
-  getEmailDeliveries(): Observable<any> {
+  getEmailDeliveries(page = 1, pageSize = 50): Observable<any> {
     return this.http.get<any>(
-      `${this.apiUrl}/email-deliveries/`
+      `${this.apiUrl}/email-deliveries/?page=${page}&page_size=${pageSize}`
     );
   }
 
@@ -100,9 +100,9 @@ export class IntegrationService {
   // WEBHOOK DELIVERIES
   // ================================
 
-  getWebhookDeliveries(): Observable<any> {
+  getWebhookDeliveries(page = 1, pageSize = 50): Observable<any> {
     return this.http.get<any>(
-      `${this.apiUrl}/webhook-deliveries/`
+      `${this.apiUrl}/webhook-deliveries/?page=${page}&page_size=${pageSize}`
     );
   }
 

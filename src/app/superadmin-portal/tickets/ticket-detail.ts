@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
@@ -1054,7 +1055,7 @@ export class TicketDetail implements OnInit {
         });
 
         return this.http.get<TicketDetails>(
-          `http://127.0.0.1:8000/api/v1/super_admin_dashboard/tickets/${id}/`,
+          `${environment.apiUrl}/super_admin_dashboard/tickets/${id}/`,
           { headers }
         ).pipe(
           catchError((error: HttpErrorResponse) => {
@@ -1112,7 +1113,7 @@ export class TicketDetail implements OnInit {
     this.activityPolling = interval(10000).pipe(
       exhaustMap(() =>
         this.http.get<TicketDetails>(
-          `http://127.0.0.1:8000/api/v1/super_admin_dashboard/tickets/${id}/`,
+          `${environment.apiUrl}/super_admin_dashboard/tickets/${id}/`,
           { headers }
         ).pipe(
           catchError(error => {
@@ -1164,7 +1165,7 @@ this.cdr.markForCheck();
       Authorization: `Bearer ${token}`
     });
 
-    const apiUrl = 'http://127.0.0.1:8000/api/v1';
+    const apiUrl = environment.apiUrl;
 
     this.commentError = '';
     this.postingComment = true;
@@ -1294,7 +1295,7 @@ this.cdr.markForCheck();
       Authorization: `Bearer ${token}`
     });
 
-    const apiUrl = 'http://127.0.0.1:8000/api/v1';
+    const apiUrl = environment.apiUrl;
 
     this.uploadingFiles = true;
     this.fileError = '';

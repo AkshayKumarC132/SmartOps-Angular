@@ -17,8 +17,11 @@ import { AuthService } from '../services/auth.service';
 import { environment } from '../../../environments/environment';
 
 // ============================================================
-// AUTH INTERCEPTOR
+// SHARED PORTAL AUTH INTERCEPTOR
 // ============================================================
+// This interceptor is intentionally registered once in app.config.ts.
+// Admin, Team Member, Requester and SuperAdmin sessions share the same
+// access_token / refresh_token keys and backend auth endpoints.
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
@@ -117,16 +120,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
             // Refresh failed: clear session, stop polling and redirect to the
             // login page for the role that was using this shared application.
-            const roleBeforeClear = authService.getUserRole()?.trim().toLowerCase();
-            const loginPath = roleBeforeClear === 'requester'
-              ? '/login'
-              : (roleBeforeClear === 'team member' || roleBeforeClear === 'teammember' || roleBeforeClear === 'team_member')
-                ? '/login'
-                : router.url.startsWith('/requester/')
-                  ? '/login'
-                  : router.url.startsWith('/team-member/')
-                    ? '/login'
-                    : '/login';
+            const loginPath = '/login';
 
             authService.clearSession();
 

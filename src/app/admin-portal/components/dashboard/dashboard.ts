@@ -8,7 +8,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Subject, interval } from 'rxjs';
+import { Subject, interval, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { takeUntil } from 'rxjs/operators';
 import Swal from 'sweetalert2';
 
@@ -38,6 +39,8 @@ interface DashboardOverviewResponse {
   users?: any[] | { results?: any[] };
   activities?: TicketActivity[] | { results?: TicketActivity[] };
   api_monitoring?: any;
+  tickets_pagination?: any;
+  users_pagination?: any;
 }
 
 @Component({
@@ -55,6 +58,9 @@ export class Dashboard implements OnInit, OnDestroy {
   teams: any[] = [];
   kbArticles: any[] = [];
   totalUsers = 0;
+  kpis: any = null;
+  ticketsPagination: any = null;
+  usersPagination: any = null;
   auditActivities: TicketActivity[] = [];
 
   loading = true;
@@ -84,6 +90,8 @@ export class Dashboard implements OnInit, OnDestroy {
 
   private readonly overviewUrl =
     `${environment.apiUrl}/dashboard/overview/`;
+  private readonly kpiUrl = `${environment.apiUrl}/kpis/`;
+  private readonly apiMonitoringUrl = `${environment.apiUrl}/api-monitoring/`;
 
   constructor(
     private authService: AuthService,
@@ -128,33 +136,21 @@ export class Dashboard implements OnInit, OnDestroy {
       return;
     }
     const isInitialLoad = this.dashboardLastUpdated === null;
-
-this.requestInProgress = true;
-
-// Show the full-page loader only during the initial load.
-if (isInitialLoad) {
-  this.loading = true;
-
-  this.ticketsLoading = true;
-  this.teamsLoading = true;
-  this.kbArticlesLoading = true;
-  this.usersLoading = true;
-  this.activitiesLoading = true;
-  this.apiMonitoringLoading = true;
-}
-
-this.errorMessage = '';
     this.requestInProgress = true;
-    this.loading = true;
+
+    // Use the full-page loader only for the first load. Background refreshes
+    // keep the existing dashboard visible and update it when requests finish.
+    if (isInitialLoad) {
+      this.loading = true;
+      this.ticketsLoading = true;
+      this.teamsLoading = true;
+      this.kbArticlesLoading = true;
+      this.usersLoading = true;
+      this.activitiesLoading = true;
+      this.apiMonitoringLoading = true;
+    }
+
     this.errorMessage = '';
-
-    this.ticketsLoading = true;
-    this.teamsLoading = true;
-    this.kbArticlesLoading = true;
-    this.usersLoading = true;
-    this.activitiesLoading = true;
-    this.apiMonitoringLoading = true;
-
     this.ticketsError = '';
     this.teamsError = '';
     this.kbArticlesError = '';
@@ -162,29 +158,38 @@ this.errorMessage = '';
     this.activitiesError = '';
     this.apiMonitoringError = '';
 
-    this.http
-      .get<DashboardOverviewResponse>(this.overviewUrl)
+    forkJoin({
+      overview: this.http.get<DashboardOverviewResponse>(this.overviewUrl),
+      kpis: this.http.get<any>(this.kpiUrl).pipe(catchError(() => of(null))),
+      apiMonitoring: this.http.get<any>(this.apiMonitoringUrl).pipe(catchError(() => of(null)))
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response: DashboardOverviewResponse) => {
-          const tickets = this.toArray<Ticket>(response?.tickets);
-          const teams = this.toArray<any>(response?.teams);
-          const articles = this.toArray<any>(response?.kb_articles);
-          const users = this.toArray<any>(response?.users);
+        next: (response: { overview: DashboardOverviewResponse; kpis: any; apiMonitoring: any }) => {
+          const overview = response.overview;
+          const tickets = this.toArray<Ticket>(overview?.tickets);
+          const teams = this.toArray<any>(overview?.teams);
+          const articles = this.toArray<any>(overview?.kb_articles);
+          const users = this.toArray<any>(overview?.users);
           const activities = this.toArray<TicketActivity>(
-            response?.activities
+            overview?.activities
           );
 
           this.tickets = tickets;
           this.teams = teams;
           this.kbArticles = articles;
 
-          this.totalUsers =
-            this.filterDashboardUsers(users).length;
+          this.kpis = response.kpis ?? null;
+          this.ticketsPagination = overview?.tickets_pagination ?? null;
+          this.usersPagination = overview?.users_pagination ?? null;
+          this.totalUsers = Number(
+            response.kpis?.users?.active ??
+            this.filterDashboardUsers(users).length
+          );
 
           this.auditActivities = this.getRecentActivities(activities);
 
-          this.apiMonitoring = response?.api_monitoring ?? null;
+          this.apiMonitoring = response.apiMonitoring ?? null;
 
           this.ticketsLoading = false;
           this.teamsLoading = false;
@@ -296,46 +301,44 @@ this.errorMessage = '';
   }
 
   get openTickets(): number {
-    return this.tickets.filter(
+    return Number(this.kpis?.tickets?.open ?? this.tickets.filter(
       ticket => this.normalizeStatus(ticket.status) === 'open'
-    ).length;
+    ).length);
   }
 
   get inProgressTickets(): number {
-    return this.tickets.filter(
-      ticket =>
-        this.normalizeStatus(ticket.status) === 'in_progress'
-    ).length;
+    return Number(this.kpis?.tickets?.in_progress ?? this.tickets.filter(
+      ticket => this.normalizeStatus(ticket.status) === 'in_progress'
+    ).length);
   }
 
   get resolvedTickets(): number {
-    return this.tickets.filter(
-      ticket =>
-        this.normalizeStatus(ticket.status) === 'resolved'
-    ).length;
+    return Number(this.kpis?.tickets?.resolved ?? this.tickets.filter(
+      ticket => this.normalizeStatus(ticket.status) === 'resolved'
+    ).length);
   }
 
   get CriticalTickets(): number {
-    return this.tickets.filter(
+    return Number(this.kpis?.tickets?.critical ?? this.tickets.filter(
       ticket =>
         String(ticket.priority ?? '').trim().toLowerCase() === 'critical'
-    ).length;
+    ).length);
   }
 
   get totalTickets(): number {
-    return this.tickets.length;
+    return Number(this.kpis?.tickets?.total ?? this.tickets.length);
   }
 
   get totalTeams(): number {
-    return this.teams.length;
+    return Number(this.kpis?.teams?.total ?? this.teams.length);
   }
 
   get totalKbArticles(): number {
-  return this.kbArticles.filter(
-    article =>
-      String(article.status || '').toLowerCase().trim() === 'published'
-  ).length;
-}
+    return Number(this.kpis?.knowledge_base?.published ?? this.kbArticles.filter(
+      article =>
+        String(article.status || '').toLowerCase().trim() === 'published'
+    ).length);
+  }
 
   get recentTickets(): Ticket[] {
     const getTimestamp = (ticket: Ticket): number => {

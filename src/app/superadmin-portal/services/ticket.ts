@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
@@ -15,7 +16,7 @@ export interface Ticket {
 
 @Injectable({ providedIn: 'root' })
 export class TicketService {
-  private readonly apiBaseUrl = 'http://127.0.0.1:8000/api/v1';
+  private readonly apiBaseUrl = environment.apiUrl;
 
   constructor(private readonly http: HttpClient) {}
 

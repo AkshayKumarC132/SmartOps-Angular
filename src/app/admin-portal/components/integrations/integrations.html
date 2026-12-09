@@ -497,6 +497,7 @@
         <select
           class="filter-select"
           [(ngModel)]="deliveryFilter"
+          (ngModelChange)="onDeliveryFilterChange()"
           aria-label="Filter delivery logs"
         >
           <option value="ALL">All channels and statuses</option>
@@ -591,6 +592,21 @@
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="delivery-pagination" *ngIf="totalDeliveries > 0">
+        <span>
+          Email page {{ emailDeliveryPage }} · Webhook page {{ webhookDeliveryPage }} · {{ totalDeliveries }} total records
+          ({{ emailDeliveryCount }} email, {{ webhookDeliveryCount }} webhook)
+        </span>
+        <div class="delivery-pagination-actions">
+          <button type="button" class="secondary-button"
+            [disabled]="!deliveryHasPrevious"
+            (click)="previousDeliveryPage()">Previous</button>
+          <button type="button" class="secondary-button"
+            [disabled]="!deliveryHasNext"
+            (click)="nextDeliveryPage()">Next</button>
+        </div>
       </div>
 
       <div

@@ -100,6 +100,15 @@ export class Integrations implements OnInit {
 
   emailDeliveries: any[] = [];
   webhookDeliveries: any[] = [];
+  emailDeliveryPage = 1;
+  webhookDeliveryPage = 1;
+  readonly deliveryPageSize = 50;
+  emailDeliveryCount = 0;
+  webhookDeliveryCount = 0;
+  deliveryHasNext = false;
+  deliveryHasPrevious = false;
+  emailDeliveriesNext = false;
+  webhookDeliveriesNext = false;
 
   emailDeliveryError = '';
   webhookDeliveryError = '';
@@ -196,7 +205,7 @@ export class Integrations implements OnInit {
       ),
 
     emailDeliveries:
-      this.integrationService.getEmailDeliveries().pipe(
+      this.integrationService.getEmailDeliveries(this.emailDeliveryPage, this.deliveryPageSize).pipe(
         catchError(error => {
           console.error('Email deliveries error:', error);
           this.emailDeliveryError =
@@ -206,7 +215,7 @@ export class Integrations implements OnInit {
       ),
 
     webhookDeliveries:
-      this.integrationService.getWebhookDeliveries().pipe(
+      this.integrationService.getWebhookDeliveries(this.webhookDeliveryPage, this.deliveryPageSize).pipe(
         catchError(error => {
           console.error('Webhook deliveries error:', error);
           this.webhookDeliveryError =
@@ -242,6 +251,24 @@ export class Integrations implements OnInit {
       this.webhookDeliveries =
         this.normalizeList(response.webhookDeliveries);
 
+      if (typeof response.emailDeliveries?.count === 'number') {
+        this.emailDeliveryCount = response.emailDeliveries.count;
+      } else if (Array.isArray(response.emailDeliveries)) {
+        this.emailDeliveryCount = response.emailDeliveries.length;
+      }
+      if (typeof response.webhookDeliveries?.count === 'number') {
+        this.webhookDeliveryCount = response.webhookDeliveries.count;
+      } else if (Array.isArray(response.webhookDeliveries)) {
+        this.webhookDeliveryCount = response.webhookDeliveries.length;
+      }
+      this.emailDeliveriesNext = !!response.emailDeliveries?.next;
+      this.webhookDeliveriesNext = !!response.webhookDeliveries?.next;
+      this.deliveryHasNext = this.emailDeliveriesNext || this.webhookDeliveriesNext;
+      this.deliveryHasPrevious = !!(
+        response.emailDeliveries?.previous ||
+        response.webhookDeliveries?.previous
+      );
+
       console.log('[Integrations] Data loaded:', {
         emailEndpoints: this.emailEndpoints.length,
         webhookEndpoints: this.webhookEndpoints.length,
@@ -264,6 +291,29 @@ export class Integrations implements OnInit {
 
   });
 }
+
+previousDeliveryPage(): void {
+  if (!this.deliveryHasPrevious) return;
+  if (this.emailDeliveryPage > 1) this.emailDeliveryPage -= 1;
+  if (this.webhookDeliveryPage > 1) this.webhookDeliveryPage -= 1;
+  this.loadData();
+}
+
+nextDeliveryPage(): void {
+  if (!this.deliveryHasNext) return;
+  if (this.emailDeliveriesNext) this.emailDeliveryPage += 1;
+  if (this.webhookDeliveriesNext) this.webhookDeliveryPage += 1;
+  this.loadData();
+}
+
+onDeliveryFilterChange(): void {
+  if (this.emailDeliveryPage !== 1 || this.webhookDeliveryPage !== 1) {
+    this.emailDeliveryPage = 1;
+    this.webhookDeliveryPage = 1;
+    this.loadData();
+  }
+}
+
 // ================================
 // REFRESH INTEGRATION DATA
 // ================================
@@ -322,10 +372,7 @@ private normalizeList(response: any): any[] {
   }
 
   get totalDeliveries(): number {
-    return (
-      this.emailDeliveries.length +
-      this.webhookDeliveries.length
-    );
+    return this.emailDeliveryCount + this.webhookDeliveryCount;
   }
 
   get failedDeliveries(): number {

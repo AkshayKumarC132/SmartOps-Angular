@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
@@ -9,7 +10,7 @@ import { AuthService } from './auth';
 })
 export class SettingsService {
 
-  private readonly apiUrl = 'http://127.0.0.1:8000/api/v1/auth';
+  private readonly apiUrl = environment.apiUrl + '/auth';
 
   constructor(
     private http: HttpClient,

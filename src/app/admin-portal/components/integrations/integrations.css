@@ -1005,3 +1005,22 @@ tbody tr:hover {
   background: #f9fafb;
   font-size: 13px;
 }
+
+.delivery-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 0 0.25rem;
+  color: var(--text-secondary, #64748b);
+  font-size: 0.875rem;
+}
+.delivery-pagination-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.delivery-pagination-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -1,3 +1,4 @@
+import { environment } from '../../../environments/environment';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
@@ -35,7 +36,7 @@ interface DecisionResponse {
 @Injectable({ providedIn: 'root' })
 export class OrganizationRequestService {
   private readonly apiUrl =
-    'http://127.0.0.1:8000/api/v1/superuser/organization-requests/';
+    environment.apiUrl + '/superuser/organization-requests/';
 
   constructor(private readonly http: HttpClient) {}
 
