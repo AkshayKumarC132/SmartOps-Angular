@@ -49,6 +49,7 @@ export class TicketDetails implements OnInit, OnDestroy {
 
   users: User[] = [];
   teams: any[] = [];
+  private teamMemberNames: Record<string, string> = {};
   teamsLoading = false;
   teamsLoadError = '';
 
@@ -169,62 +170,42 @@ export class TicketDetails implements OnInit, OnDestroy {
   // ============================================
 
   loadUsers(): void {
-    this.userService.getUsers().subscribe({
-      next: (response: any) => {
-        let userList: User[] = [];
+    this.users = [];
 
-        const payload =
-          response?.Data ??
-          response?.data ??
-          response?.results ??
-          response?.users ??
-          response?.Results ??
-          response;
+    // Use only the signed-in user's cached profile. Do not request the
+    // Admin-restricted users list or user-detail endpoints from this portal.
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw =
+          localStorage.getItem('user') ||
+          localStorage.getItem('currentUser') ||
+          localStorage.getItem('profile');
 
-        if (Array.isArray(payload)) {
-          userList = payload;
-        } else if (Array.isArray(payload?.results)) {
-          userList = payload.results;
-        } else if (Array.isArray(payload?.users)) {
-          userList = payload.users;
-        } else if (Array.isArray(payload?.Data)) {
-          userList = payload.Data;
-        } else if (Array.isArray(payload?.data)) {
-          userList = payload.data;
+        if (raw) {
+          const profile = JSON.parse(raw);
+          const user =
+            profile?.user ??
+            profile?.User ??
+            profile?.data?.user ??
+            profile?.data ??
+            profile;
+
+          if (user && typeof user === 'object') {
+            this.users = [user as User];
+          }
         }
-
-        const activeUsers = userList.filter(
-          (user: User) => user.is_active !== false
-        );
-
-        const organizationUsers =
-          this.organizationContext.filterRecords(activeUsers);
-
-        // Keep all same-organization users available for name resolution.
-        // The ticket API returns assigned_to as a numeric user ID, and the
-        // assignee may not have the exact role casing/label used by the list.
-        this.users = organizationUsers;
-
-        // console.log(
-        //   'Assignable Team Members:',
-        //   this.users
-        // );
-
-        if (this.ticket) {
-          this.setCurrentAssignee();
-          this.resolveAssignedUserName();
-          this.resolveCreatedByName();
-        }
-
-        this.cdr.detectChanges();
-      },
-
-      error: (error: any) => {
-        console.error('Failed to load users:', error);
-        this.users = [];
-        this.cdr.detectChanges();
       }
-    });
+    } catch {
+      this.users = [];
+    }
+
+    if (this.ticket) {
+      this.setCurrentAssignee();
+      this.resolveAssignedUserName();
+      this.resolveCreatedByName();
+    }
+
+    this.cdr.detectChanges();
   }
 
   // ============================================
@@ -237,87 +218,124 @@ export class TicketDetails implements OnInit, OnDestroy {
 
     this.ticketService.getTeams().subscribe({
       next: (response: any) => {
-        let teamList: any[] = [];
+        const data = response?.Data ?? response?.data ?? response;
+        const rawTeams = Array.isArray(data)
+          ? data
+          : data?.results ?? data?.teams ?? data?.team_list ?? data?.teamList ?? [];
+        const teamList = Array.isArray(rawTeams)
+          ? rawTeams
+          : Array.isArray(rawTeams?.results)
+            ? rawTeams.results
+            : [];
 
-        if (Array.isArray(response)) {
-          teamList = response;
-        } else if (Array.isArray(response?.results)) {
-          teamList = response.results;
-        } else if (Array.isArray(response?.teams)) {
-          teamList = response.teams;
-        } else if (Array.isArray(response?.data)) {
-          teamList = response.data;
-        }
+        // Build a direct ID -> display-name map from the exact /teams/ response.
+        // Keep this separate from filtered team/user caches so the lookup works
+        // even if organization filtering changes the displayed team list.
+        this.teamMemberNames = {};
+        teamList.forEach((team: any) => {
+          const members = Array.isArray(team?.team_member_details)
+            ? team.team_member_details
+            : [];
+          members.forEach((member: any) => {
+            const memberId = member?.id ?? member?.user_id;
+            if (memberId === null || memberId === undefined || memberId === '') {
+              return;
+            }
+            const fullName = [member?.first_name, member?.last_name]
+              .filter((part: any) => !!part && String(part).trim())
+              .join(' ')
+              .trim();
+            const displayName = fullName || member?.username || member?.name || member?.email || '';
+            if (displayName) {
+              this.teamMemberNames[String(memberId)] = String(displayName);
+            }
+          });
+        });
 
         const activeTeams = teamList.filter(
-          team => team?.is_active !== false
+          (team: any) => team?.is_active !== false
         );
+        this.teams = this.organizationContext.filterRecords(activeTeams);
 
-        this.teams =
-          this.organizationContext.filterRecords(activeTeams);
+        const teamUsers: User[] = [];
+        this.teams.forEach((team: any) => {
+          const details = Array.isArray(team?.team_member_details)
+            ? team.team_member_details
+            : [];
+          const rawMembers = details.length
+            ? details
+            : Array.isArray(team?.team_members)
+              ? team.team_members
+              : Array.isArray(team?.members)
+                ? team.members
+                : Array.isArray(team?.member_list)
+                  ? team.member_list
+                  : Array.isArray(team?.users)
+                    ? team.users
+                    : [];
 
+          rawMembers.forEach((member: any) => {
+            const user = member?.user ?? member?.member ?? member;
+            const userId = user?.user_id ?? user?.id ?? member?.user_id ?? member?.id;
+            if (userId === null || userId === undefined || userId === '') {
+              return;
+            }
+
+            const mappedUser: any = {
+              ...user,
+              id: userId,
+              user_id: userId,
+              first_name: user?.first_name ?? member?.first_name ?? '',
+              last_name: user?.last_name ?? member?.last_name ?? '',
+              username: user?.username ?? member?.username ?? '',
+              email: user?.email ?? member?.email ?? '',
+              name: user?.name ?? member?.name ?? ''
+            };
+
+            if (!teamUsers.some(
+              existing => Number(existing.id ?? existing['user_id']) === Number(userId)
+            )) {
+              teamUsers.push(mappedUser as User);
+            }
+          });
+        });
+
+        this.users = teamUsers;
         this.teamsLoading = false;
 
         if (this.ticket) {
           this.setCurrentTeam();
+          this.resolveAssignedUserName();
+          this.resolveCreatedByName();
         }
-
         this.cdr.detectChanges();
       },
-
       error: (error: any) => {
         console.error('Failed to load teams:', error);
-
         this.teams = [];
+        this.users = [];
         this.teamsLoading = false;
-
         this.teamsLoadError =
           error?.status === 403
             ? 'You do not have permission to view teams.'
             : 'Unable to load teams. Please refresh and try again.';
-
+        if (this.ticket) {
+          this.resolveAssignedUserName();
+          this.resolveCreatedByName();
+        }
         this.cdr.detectChanges();
       }
     });
   }
 
-  // ============================================
-  // LOAD ORGANIZATION TAG DEFINITIONS
-  // ============================================
-
   loadTags(): void {
-    this.tagsLoading = true;
+    // GET /tags/ is Admin-only. Existing ticket.tags are supplied by the
+    // ticket detail response and are still displayed; no catalogue call is
+    // needed for the Team Member ticket details view.
+    this.availableTags = [];
+    this.tagsLoading = false;
     this.tagsLoadError = '';
-
-    this.ticketService.getTags().subscribe({
-      next: (response: any) => {
-        if (Array.isArray(response)) {
-          this.availableTags = response;
-        } else if (Array.isArray(response?.results)) {
-          this.availableTags = response.results;
-        } else if (Array.isArray(response?.data)) {
-          this.availableTags = response.data;
-        } else {
-          this.availableTags = [];
-        }
-
-        this.tagsLoading = false;
-        this.cdr.detectChanges();
-      },
-
-      error: (error: any) => {
-        console.error('Failed to load tag definitions:', error);
-
-        this.availableTags = [];
-        this.tagsLoading = false;
-
-        this.tagsLoadError = error?.status === 403
-          ? 'Only organization Admins can load tag definitions.'
-          : 'Unable to load available tags.';
-
-        this.cdr.detectChanges();
-      }
-    });
+    this.cdr.detectChanges();
   }
 
   getTagName(tag: any): string {
@@ -903,41 +921,14 @@ onEscapeKey(event: Event): void {
   // ============================================
 
   loadComments(): void {
-    if (!this.ticketId || this.commentsEndpointUnavailable) return;
-
-    this.commentsLoading = true;
+    // The ticket-activity endpoint currently returns HTTP 500 for team members
+    // due to a backend user.team attribute error. Avoid repeated failing
+    // requests in this read-only Team Member view.
+    this.commentsEndpointUnavailable = true;
+    this.commentsLoading = false;
     this.commentsError = '';
-
-    this.ticketService.getTicketComments(this.ticketId).subscribe({
-      next: (response: any) => {
-        const activities =
-          Array.isArray(response?.Data) ? response.Data :
-          Array.isArray(response?.data) ? response.data :
-          Array.isArray(response?.results) ? response.results :
-          Array.isArray(response) ? response : [];
-
-        this.comments = activities
-          .filter((activity: any) => activity?.action === 'COMMENT_ADDED')
-          .sort((a: any, b: any) =>
-            new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
-          );
-        this.commentsLoading = false;
-        this.cdr.detectChanges();
-      },
-      error: (error: any) => {
-        // This backend activity endpoint currently raises a 500 for team members.
-        // Keep ticket details, SLA and attachments independent from that failure.
-        this.commentsLoading = false;
-        this.comments = [];
-        if (error?.status === 500) {
-          this.commentsEndpointUnavailable = true;
-          this.commentsError = '';
-        } else {
-          this.commentsError = this.readApiError(error, 'Unable to load comments.');
-        }
-        this.cdr.detectChanges();
-      }
-    });
+    this.comments = [];
+    this.cdr.detectChanges();
   }
 
   addComment(): void {
@@ -1014,7 +1005,7 @@ onEscapeKey(event: Event): void {
     }
 
     if (typeof assigned === 'object') {
-      const id = assigned.id ?? assigned.pk;
+      const id = assigned.user_id ?? assigned.id ?? assigned.pk;
 
       return id !== null && id !== undefined
         ? Number(id)
@@ -1103,24 +1094,25 @@ onEscapeKey(event: Event): void {
       return '—';
     }
 
+    // Prefer a team name already included in the ticket response.
     if (typeof team === 'object') {
-      const name =
+      const directName =
         team.team_name ||
         team.name ||
         team.display_name ||
         '';
 
-      if (String(name).trim()) {
-        return String(name).trim();
+      if (String(directName).trim()) {
+        return String(directName).trim();
       }
 
       const id = team.id ?? team.pk ?? team.team_id;
       if (id !== null && id !== undefined && id !== '') {
         const match = this.teams.find(
-          item => Number(item.id ?? item.pk) === Number(id)
+          item => Number(item.id ?? item.pk ?? item.team_id) === Number(id)
         );
-        const resolvedName = match?.team_name || match?.name;
-        return resolvedName ? String(resolvedName).trim() : '—';
+        const name = match?.team_name || match?.name || match?.display_name;
+        return name ? String(name).trim() : String(id);
       }
 
       return '—';
@@ -1131,20 +1123,19 @@ onEscapeKey(event: Event): void {
       return '—';
     }
 
+    // If the ticket contains a team ID, resolve it from the permitted teams
+    // endpoint already loaded by the Team Member Portal.
     if (/^\d+$/.test(value)) {
       const match = this.teams.find(
-        item => Number(item.id ?? item.pk) === Number(value)
+        item => Number(item.id ?? item.pk ?? item.team_id) === Number(value)
       );
-      const resolvedName = match?.team_name || match?.name;
-      return resolvedName ? String(resolvedName).trim() : '—';
+      const name = match?.team_name || match?.name || match?.display_name;
+      return name ? String(name).trim() : value;
     }
 
+    // If the API already supplied a team name, display it as-is.
     return value;
   }
-
-  // ============================================
-  // AUTOMATIC LOCK STATUS
-  // ============================================
 
   get isTicketLocked(): boolean {
     const assignedUser = this.isEditing
@@ -1222,6 +1213,7 @@ onEscapeKey(event: Event): void {
   // ============================================
 
   private resolveAssignedUserName(): void {
+    const assigned = this.ticket?.assigned_to;
     const assignedId = this.getAssignedUserId();
 
     if (assignedId === null) {
@@ -1229,31 +1221,24 @@ onEscapeKey(event: Event): void {
       return;
     }
 
-    const cachedName = this.getUserNameById(assignedId);
-    if (cachedName) {
-      this.assignedUserDisplayName = cachedName;
-      return;
-    }
+    const embeddedName =
+      this.ticket?.assigned_to_name ||
+      this.ticket?.assigned_to_display_name ||
+      this.ticket?.assigned_to_username ||
+      (assigned && typeof assigned === 'object'
+        ? this.getUserDisplayName(assigned as User)
+        : typeof assigned === 'string' && !/^\\d+$/.test(assigned)
+          ? assigned
+          : '');
 
-    // The users list may be paginated or omit a user. Fetch the assigned
-    // user's detail endpoint directly instead of showing the numeric ID.
-    this.userService.getUser(assignedId).subscribe({
-      next: (response: any) => {
-        const user =
-          response?.user ?? response?.User ??
-          response?.data?.user ?? response?.data?.User ??
-          response?.Data?.user ?? response?.Data?.User ??
-          response?.data ?? response?.Data ?? response;
-        const name = this.getUserDisplayName(user);
-        if (name && name !== 'Unknown User') {
-          this.assignedUserDisplayName = name;
-          this.cdr.detectChanges();
-        }
-      },
-      error: (error: any) => {
-        console.warn('Could not resolve ticket assignee name:', error);
-      }
-    });
+    // Do not cache the numeric ID as the display value; that would mask the
+    // name lookup in the template getter before /teams/ finishes loading.
+    this.assignedUserDisplayName =
+      (embeddedName && String(embeddedName).trim() && String(embeddedName) !== '—'
+        ? String(embeddedName).trim()
+        : '') ||
+      this.getUserNameById(assignedId) ||
+      '';
   }
 
   private getCreatedByRaw(): any {
@@ -1265,7 +1250,11 @@ onEscapeKey(event: Event): void {
   }
 
   getCreatedByName(): string {
-    if (this.createdByDisplayName) {
+    if (
+      this.createdByDisplayName &&
+      !/^\\d+$/.test(String(this.createdByDisplayName).trim()) &&
+      this.createdByDisplayName !== '—'
+    ) {
       return this.createdByDisplayName;
     }
 
@@ -1275,144 +1264,96 @@ onEscapeKey(event: Event): void {
     }
 
     if (typeof createdBy === 'object') {
-      const fullName = [
-        createdBy.first_name ?? createdBy['firstName'] ?? createdBy['FirstName'],
-        createdBy.last_name ?? createdBy['lastName'] ?? createdBy['LastName']
-      ].filter(Boolean).join(' ').trim();
-
-      return fullName ||
-        createdBy.username ||
-        createdBy['Username'] ||
-        createdBy.name ||
-        createdBy['Name'] ||
-        createdBy.email ||
-        createdBy['Email'] ||
-        this.getUserNameById(createdBy.id ?? createdBy.pk) ||
-        '—';
+      const directName = this.getUserDisplayName(createdBy as User);
+      if (directName && directName !== '—') {
+        return directName;
+      }
+      const id = createdBy.user_id ?? createdBy.id ?? createdBy.pk;
+      return this.getUserNameById(id) || (id !== null && id !== undefined ? String(id) : '—');
     }
 
-    if (typeof createdBy === 'string' && !/^\d+$/.test(createdBy)) {
+    if (typeof createdBy === 'string' && !/^\\d+$/.test(createdBy)) {
       return createdBy;
     }
 
-    return this.getUserNameById(createdBy) || '—';
+    return this.getUserNameById(createdBy) || String(createdBy);
   }
 
   private resolveCreatedByName(): void {
-    this.createdByDisplayName = '';
     const createdBy = this.getCreatedByRaw();
-
     if (createdBy === null || createdBy === undefined || createdBy === '') {
+      this.createdByDisplayName = '—';
+      return;
+    }
+
+    if (typeof createdBy === 'object') {
+      const directName = this.getUserDisplayName(createdBy as User);
+      if (directName && directName !== '—') {
+        this.createdByDisplayName = directName;
+        return;
+      }
+    }
+
+    if (typeof createdBy === 'string' && !/^\\d+$/.test(createdBy)) {
+      this.createdByDisplayName = createdBy;
       return;
     }
 
     const id = typeof createdBy === 'object'
-      ? (createdBy.id ?? createdBy.pk ?? createdBy['user_id'])
+      ? (createdBy['user_id'] ?? createdBy.id ?? createdBy.pk)
       : createdBy;
-
-    if (id === null || id === undefined || id === '' || !/^\d+$/.test(String(id))) {
-      this.createdByDisplayName = this.getCreatedByName();
-      return;
-    }
-
-    const cachedName = this.getUserNameById(id);
-    if (cachedName) {
-      this.createdByDisplayName = cachedName;
-      return;
-    }
-
-    this.userService.getUser(Number(id)).subscribe({
-      next: (response: any) => {
-        const user = response?.user ?? response?.User ??
-          response?.data?.user ?? response?.data?.User ??
-          response?.Data?.user ?? response?.Data?.User ??
-          response?.data ?? response?.Data ?? response;
-        const name = this.getUserDisplayName(user);
-        if (name && name !== '—') {
-          this.createdByDisplayName = name;
-          this.cdr.detectChanges();
-        }
-      },
-      error: (error: any) => {
-        console.warn('Could not resolve ticket creator name:', error);
-      }
-    });
+    this.createdByDisplayName = this.getUserNameById(id) || '';
   }
 
   getAssignedUserName(): string {
-    if (this.assignedUserDisplayName) {
+    if (
+      this.assignedUserDisplayName &&
+      !/^\\d+$/.test(String(this.assignedUserDisplayName).trim())
+    ) {
       return this.assignedUserDisplayName;
     }
 
-    const assigned =
-      this.ticket?.assigned_to ??
+    const assigned = this.ticket?.assigned_to ??
       this.ticket?.assigned_to_id ??
       this.ticket?.assigned_to_username ??
       this.ticket?.assigned_to_name ??
       null;
 
-    if (
-      assigned === null ||
-      assigned === undefined ||
-      assigned === ''
-    ) {
+    if (assigned === null || assigned === undefined || assigned === '') {
       return 'Unassigned';
     }
 
     if (typeof assigned === 'object') {
-      const fullName = [
-        assigned.first_name,
-        assigned.last_name
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .trim();
-
-      return (
-        fullName ||
-        assigned.username ||
-        assigned.name ||
-        assigned.email ||
-        this.getUserNameById(assigned.id ?? assigned.pk) ||
-        '—'
-      );
+      const directName = this.getUserDisplayName(assigned as User);
+      if (directName && directName !== '—') {
+        return directName;
+      }
+      const id = assigned.id ?? assigned.pk ?? assigned.user_id;
+      return this.getUserNameById(id) || (id !== null && id !== undefined ? String(id) : '—');
     }
 
-    const user = this.users.find(
-      item =>
-        String(item.id ?? item['user_id'] ?? item['pk']) === String(assigned)
-    );
-
-    if (user) {
-      return this.getUserDisplayName(user);
-    }
-
-    if (
-      typeof assigned === 'string' &&
-      !/^\d+$/.test(assigned)
-    ) {
+    if (typeof assigned === 'string' && !/^\\d+$/.test(assigned)) {
       return assigned;
     }
 
-    return this.getUserNameById(assigned) || '—';
+    return this.getUserNameById(assigned) || String(assigned);
   }
 
   private getUserNameById(id: any): string {
-    if (
-      id === null ||
-      id === undefined ||
-      id === ''
-    ) {
+    if (id === null || id === undefined || id === '') {
       return '';
     }
 
-    const user = this.users.find(
-      item => Number(item.id ?? item['user_id'] ?? item['pk']) === Number(id)
+    const directName = this.teamMemberNames[String(id)];
+    if (directName) {
+      return directName;
+    }
+
+    const user = (this.users || []).find(
+      item => Number(item['user_id'] ?? item.id ?? item['pk']) === Number(id)
     );
 
-    return user
-      ? this.getUserDisplayName(user)
-      : '';
+    return user ? this.getUserDisplayName(user) : '';
   }
 
   private getUserDisplayName(user: User): string {

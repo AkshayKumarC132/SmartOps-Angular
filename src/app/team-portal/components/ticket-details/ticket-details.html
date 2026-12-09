@@ -152,7 +152,7 @@
           </div>
           <div class="ticket-field">
             <span class="ticket-field-label">Team</span>
-            <span class="ticket-field-value">{{ getTeamDisplayName(ticket.team) }}</span>
+            <span class="ticket-field-value">{{ ticket.team && typeof ticket.team === 'object' ? getTeamName(ticket.team) : (ticket.team || '—') }}</span>
           </div>
           <div class="ticket-field">
             <span class="ticket-field-label">Assigned To</span>
