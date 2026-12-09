@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+import { OrganizationContextService } from '../../services/organization-context.service';
 
 
 /* =========================
@@ -135,7 +137,9 @@ export class KnowledgeBase implements OnInit {
 
     private cdr: ChangeDetectorRef,
 
-    private router: Router
+    private router: Router,
+    private authService: AuthService,
+    private organizationContextService: OrganizationContextService
   ) {}
 
 
@@ -160,7 +164,30 @@ export class KnowledgeBase implements OnInit {
 
     this.errorMessage = '';
 
-    const url = this.apiUrl;
+    const currentUser = this.authService.getUser();
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is Superuser'] === true ||
+      currentUser?.['Is SuperUser'] === true;
+
+    const organizationId =
+      this.organizationContextService.getCurrentOrganizationId();
+
+    // The backend intentionally requires organization_id for superuser
+    // article queries. Without it, its queryset returns [].
+    if (isSuperuser && !organizationId) {
+      this.loading = false;
+      this.articles = [];
+      this.errorMessage =
+        'Select an organization context to view Knowledge Base articles.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const url = isSuperuser
+      ? `${this.apiUrl}?organization_id=${encodeURIComponent(organizationId!)}`
+      : this.apiUrl;
 
 
     this.http.get<any>(url).subscribe({
