@@ -1,1 +1,46 @@
-<div class="requester-article"><button type="button" class="back" (click)="back()">← Knowledge Base</button><div *ngIf="loading" class="state">Loading article…</div><p *ngIf="error" class="error" role="alert">{{ error }}</p><article *ngIf="!loading && article" class="article-card"><span class="category">{{ article.category || 'Knowledge Base' }}</span><h1>{{ article.title }}</h1><p class="summary" *ngIf="article.summary">{{ article.summary }}</p><div class="article-content" *ngIf="article.rendered_content" [innerHTML]="article.rendered_content"></div><div class="article-content" *ngIf="!article.rendered_content">{{ article.content }}</div><div class="meta">Updated {{ article.updated_at | date:'dd MMM yyyy' }}</div><section class="feedback"><h2>Was this article helpful?</h2><p>Your feedback helps improve the Knowledge Base.</p><div class="feedback-actions"><button type="button" (click)="submitFeedback('like')" [disabled]="!!feedback || submitting">👍 Helpful ({{ article.helpful_count || 0 }})</button><button type="button" (click)="submitFeedback('dislike')" [disabled]="!!feedback || submitting">👎 Not helpful ({{ article.not_helpful_count || 0 }})</button></div><p *ngIf="feedback && !submitting" class="thanks">Your feedback: {{ feedback === 'like' ? 'Helpful' : 'Not helpful' }}. Thank you!</p><p *ngIf="submitting">Submitting feedback…</p></section></article></div>
+<div class="requester-article"><button type="button" class="back" (click)="back()">← Knowledge Base</button><div *ngIf="loading" class="state">Loading article…</div><p *ngIf="error" class="error" role="alert">{{ error }}</p><article *ngIf="!loading && article" class="article-card"><span class="category">{{ article.category || 'Knowledge Base' }}</span><h1>{{ article.title }}</h1><p class="summary" *ngIf="article.summary">{{ article.summary }}</p><div class="article-content" *ngIf="article.rendered_content" [innerHTML]="article.rendered_content"></div><div class="article-content" *ngIf="!article.rendered_content">{{ article.content }}</div><div class="meta">Updated {{ article.updated_at | date:'dd MMM yyyy' }}</div><section class="version-history">
+  <div class="version-heading">
+    <h2>Previous Versions</h2>
+    <p>View earlier published versions of this article.</p>
+  </div>
+  <div *ngIf="versionsLoading" class="version-state">Loading previous versions…</div>
+  <p *ngIf="versionsError" class="error" role="alert">{{ versionsError }}</p>
+  <p *ngIf="!versionsLoading && !versionsError && versions.length === 0" class="version-empty">
+    No previous published versions are available.
+  </p>
+  <div class="version-list" *ngIf="versions.length">
+    <div class="version-row" *ngFor="let version of versions">
+      <div class="version-info">
+        <strong>Version {{ version.version_number }}</strong>
+        <span>Updated {{ version.created_at | date:'dd MMM yyyy, hh:mm a' }}</span>
+      </div>
+      <button type="button" class="version-view" (click)="viewVersion(version)">View</button>
+    </div>
+  </div>
+</section>
+
+<div class="version-modal-backdrop" *ngIf="selectedVersion" (click)="closeVersion()" role="presentation">
+  <section class="version-modal" role="dialog" aria-modal="true"
+    [attr.aria-label]="'Previous article version ' + selectedVersion.version_number"
+    (click)="$event.stopPropagation()">
+    <header class="version-modal-header">
+      <div>
+        <span class="category">Previous Version</span>
+        <h2>{{ selectedVersion.title }}</h2>
+        <small>Version {{ selectedVersion.version_number }} · {{ selectedVersion.created_at | date:'dd MMM yyyy, hh:mm a' }}</small>
+      </div>
+      <button type="button" class="version-close" aria-label="Close version preview" (click)="closeVersion()">×</button>
+    </header>
+    <p class="summary" *ngIf="selectedVersion.summary">{{ selectedVersion.summary }}</p>
+    <div class="article-content" *ngIf="selectedVersion.rendered_content"
+      [innerHTML]="selectedVersion.rendered_content"></div>
+    <div class="article-content version-plain-content" *ngIf="!selectedVersion.rendered_content">
+      {{ selectedVersion.content }}
+    </div>
+    <footer class="version-modal-footer">
+      <button type="button" class="version-view" (click)="closeVersion()">Close</button>
+    </footer>
+  </section>
+</div>
+
+<section class="feedback"><h2>Was this article helpful?</h2><p>Your feedback helps improve the Knowledge Base.</p><div class="feedback-actions"><button type="button" (click)="submitFeedback('like')" [disabled]="!!feedback || submitting">👍 Helpful ({{ article.helpful_count || 0 }})</button><button type="button" (click)="submitFeedback('dislike')" [disabled]="!!feedback || submitting">👎 Not helpful ({{ article.not_helpful_count || 0 }})</button></div><p *ngIf="feedback && !submitting" class="thanks">Your feedback: {{ feedback === 'like' ? 'Helpful' : 'Not helpful' }}. Thank you!</p><p *ngIf="submitting">Submitting feedback…</p></section></article></div>

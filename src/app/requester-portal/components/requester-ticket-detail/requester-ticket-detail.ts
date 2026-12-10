@@ -1,10 +1,10 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TicketService } from '../../services/ticket.service';
 import { environment } from '../../../../environments/environment';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -18,6 +18,13 @@ export class RequesterTicketDetail implements OnInit {
   id = 0;
   ticket: any = null;
   activities: any[] = [];
+
+  get previousComments(): any[] {
+    return this.activities.filter((item: any) =>
+      String(item?.action || item?.event_type || '').toUpperCase() === 'COMMENT_ADDED'
+    );
+  }
+  selectedAttachment: any | null = null;
   availableTags: any[] = [];
 
   loading = true;
@@ -36,7 +43,6 @@ export class RequesterTicketDetail implements OnInit {
   selectedTags: string[] = [];
   selectedTagsToAdd: string[] = [];
   managingTags = false;
-  selectedAttachment: any = null;
 
   readonly categories = ['Bug', 'Feature', 'Infrastructure', 'Documentation', 'Other'];
   readonly priorities = ['Low', 'Medium', 'High', 'Critical'];
@@ -118,7 +124,7 @@ export class RequesterTicketDetail implements OnInit {
       next: (response: any) => {
         const list = Array.isArray(response)
           ? response
-          : response?.results || response?.activities || response?.data || [];
+          : response?.Data || response?.results || response?.activities || response?.data || [];
         this.activities = Array.isArray(list) ? list : [];
         this.cdr.detectChanges();
       },
@@ -278,6 +284,7 @@ export class RequesterTicketDetail implements OnInit {
         this.selectedTagsToAdd = this.selectedTagsToAdd.filter(
           selected => selected !== name
         );
+        void Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Tag removed', showConfirmButton: false, timer: 2000, timerProgressBar: true });
         this.load();
       },
       error: error => {
@@ -352,6 +359,7 @@ export class RequesterTicketDetail implements OnInit {
       next: () => {
         this.updating = false;
         this.editing = false;
+        void Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Ticket updated', showConfirmButton: false, timer: 2000, timerProgressBar: true });
         this.load();
       },
       error: error => {
@@ -371,6 +379,7 @@ export class RequesterTicketDetail implements OnInit {
     this.api.updateTicket(this.id, { status }).subscribe({
       next: () => {
         this.updating = false;
+        void Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: `Ticket ${status.toLowerCase()} successfully`, showConfirmButton: false, timer: 2000, timerProgressBar: true });
         this.load();
       },
       error: error => {
@@ -408,16 +417,11 @@ export class RequesterTicketDetail implements OnInit {
   }
 
   openAttachment(attachment: any): void {
-    if (!this.attachmentUrl(attachment)) return;
     this.selectedAttachment = attachment;
   }
 
   closeAttachmentPreview(): void {
     this.selectedAttachment = null;
-  }
-
-  safeAttachmentUrl(attachment: any): SafeResourceUrl {
-    return this.sanitizer.bypassSecurityTrustResourceUrl(this.attachmentUrl(attachment));
   }
 
   isImageAttachment(attachment: any): boolean {
@@ -427,9 +431,13 @@ export class RequesterTicketDetail implements OnInit {
   }
 
   isPdfAttachment(attachment: any): boolean {
-    const type = String(attachment?.content_type || attachment?.mime_type || '').toLowerCase();
+    const type = String(attachment?.content_type || attachment?.mime_type || attachment?.file_type || '').toLowerCase();
     const name = String(attachment?.original_filename || attachment?.file_name || attachment?.name || attachment?.file || '').toLowerCase();
     return type === 'application/pdf' || name.endsWith('.pdf');
+  }
+
+  safeAttachmentUrl(attachment: any): SafeResourceUrl {
+    return this.sanitizer.bypassSecurityTrustResourceUrl(this.attachmentUrl(attachment));
   }
 
   private apiError(error: any, fallback: string): string {

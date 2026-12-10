@@ -149,20 +149,23 @@
         </section>
 
         <section class="panel">
-          <h2>Comments & Activity</h2>
-          <p *ngIf="!activities.length" class="muted">No activity available yet.</p>
-          <div class="activity" *ngFor="let item of activities">
-            <strong>{{ item.performed_by || item.user || item.actor || 'Support' }}</strong>
-            <p>{{ item.comment || item.description || item.action || item.message }}</p>
-            <small>{{ item.created_at | date:'dd MMM yyyy, hh:mm a' }}</small>
-          </div>
-
+          <h2>Comments</h2>
           <form class="comment-form" (ngSubmit)="addComment()">
             <textarea name="comment" [(ngModel)]="comment" rows="3" maxlength="2000" placeholder="Write a comment…" required></textarea>
             <button class="primary" type="submit" [disabled]="sending || !comment.trim()">
               {{ sending ? 'Sending…' : 'Add Comment' }}
             </button>
           </form>
+        </section>
+
+        <section class="panel">
+          <h2>Previous Comments</h2>
+          <p *ngIf="!previousComments.length" class="muted">No previous comments yet.</p>
+          <div class="activity" *ngFor="let item of previousComments">
+            <strong>{{ item.performed_by || item.user || item.actor || 'Support' }}</strong>
+            <p>{{ item.comment || item.description || item.message }}</p>
+            <small>{{ item.created_at | date:'dd MMM yyyy, hh:mm a' }}</small>
+          </div>
         </section>
       </main>
 
