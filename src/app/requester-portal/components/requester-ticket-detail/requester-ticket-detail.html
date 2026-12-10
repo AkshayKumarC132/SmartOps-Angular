@@ -143,7 +143,7 @@
           <p *ngIf="!ticket.attachments?.length" class="muted">No attachments added.</p>
           <div class="attachment" *ngFor="let attachment of ticket.attachments">
             <span>{{ attachment.original_filename || attachment.file_name || attachment.name || 'Attachment' }}</span>
-            <a *ngIf="attachmentUrl(attachment)" [href]="attachmentUrl(attachment)" target="_blank" rel="noopener noreferrer">View</a>
+            <button *ngIf="attachmentUrl(attachment)" class="attachment-view" type="button" (click)="openAttachment(attachment)">View</button>
           </div>
           <p class="field-hint" *ngIf="canUploadAttachments">Up to 3 files per upload, 10 MB each, and 5 attachments per ticket.</p>
         </section>
@@ -188,4 +188,25 @@
       </aside>
     </div>
   </ng-container>
+
+  <div class="attachment-modal-backdrop" *ngIf="selectedAttachment" (click)="closeAttachmentPreview()" role="presentation">
+    <section class="attachment-modal" role="dialog" aria-modal="true" [attr.aria-label]="selectedAttachment.original_filename || selectedAttachment.file_name || 'Attachment preview'" (click)="$event.stopPropagation()">
+      <header class="attachment-modal-header">
+        <strong>{{ selectedAttachment.original_filename || selectedAttachment.file_name || selectedAttachment.name || 'Attachment preview' }}</strong>
+        <button type="button" class="attachment-modal-close" aria-label="Close preview" (click)="closeAttachmentPreview()">×</button>
+      </header>
+      <div class="attachment-modal-body">
+        <img *ngIf="isImageAttachment(selectedAttachment)" [src]="attachmentUrl(selectedAttachment)" [alt]="selectedAttachment.original_filename || 'Ticket attachment'">
+        <iframe *ngIf="isPdfAttachment(selectedAttachment)" [src]="safeAttachmentUrl(selectedAttachment)" title="PDF attachment preview"></iframe>
+        <div class="attachment-other" *ngIf="!isImageAttachment(selectedAttachment) && !isPdfAttachment(selectedAttachment)">
+          <p>Preview is not available for this file type.</p>
+          <a [href]="attachmentUrl(selectedAttachment)" target="_blank" rel="noopener noreferrer" download>Download attachment</a>
+        </div>
+      </div>
+      <footer class="attachment-modal-footer">
+        <a [href]="attachmentUrl(selectedAttachment)" target="_blank" rel="noopener noreferrer" download>Download</a>
+        <button type="button" class="secondary" (click)="closeAttachmentPreview()">Close</button>
+      </footer>
+    </section>
+  </div>
 </div>

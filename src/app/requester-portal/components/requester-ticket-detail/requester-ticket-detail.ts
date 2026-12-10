@@ -1,9 +1,11 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TicketService } from '../../services/ticket.service';
 import { environment } from '../../../../environments/environment';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-requester-ticket-detail',
@@ -34,6 +36,7 @@ export class RequesterTicketDetail implements OnInit {
   selectedTags: string[] = [];
   selectedTagsToAdd: string[] = [];
   managingTags = false;
+  selectedAttachment: any = null;
 
   readonly categories = ['Bug', 'Feature', 'Infrastructure', 'Documentation', 'Other'];
   readonly priorities = ['Low', 'Medium', 'High', 'Critical'];
@@ -45,7 +48,8 @@ export class RequesterTicketDetail implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private api: TicketService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private sanitizer: DomSanitizer
   ) {}
 
   ngOnInit(): void {
@@ -136,6 +140,7 @@ export class RequesterTicketDetail implements OnInit {
       next: () => {
         this.comment = '';
         this.sending = false;
+        void Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Comment added', showConfirmButton: false, timer: 2000, timerProgressBar: true });
         this.loadActivities();
       },
       error: error => {
@@ -178,6 +183,7 @@ export class RequesterTicketDetail implements OnInit {
       next: () => {
         this.uploading = false;
         input.value = '';
+        void Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Attachment added', showConfirmButton: false, timer: 2000, timerProgressBar: true });
         this.load();
       },
       error: error => {
@@ -247,6 +253,7 @@ export class RequesterTicketDetail implements OnInit {
         this.updating = false;
         this.selectedTagsToAdd = [];
         this.managingTags = false;
+        void Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Tag added', showConfirmButton: false, timer: 2000, timerProgressBar: true });
         this.load();
       },
       error: error => {
@@ -398,6 +405,31 @@ export class RequesterTicketDetail implements OnInit {
     } catch {
       return value;
     }
+  }
+
+  openAttachment(attachment: any): void {
+    if (!this.attachmentUrl(attachment)) return;
+    this.selectedAttachment = attachment;
+  }
+
+  closeAttachmentPreview(): void {
+    this.selectedAttachment = null;
+  }
+
+  safeAttachmentUrl(attachment: any): SafeResourceUrl {
+    return this.sanitizer.bypassSecurityTrustResourceUrl(this.attachmentUrl(attachment));
+  }
+
+  isImageAttachment(attachment: any): boolean {
+    const type = String(attachment?.content_type || attachment?.mime_type || attachment?.file_type || '').toLowerCase();
+    const name = String(attachment?.original_filename || attachment?.file_name || attachment?.name || attachment?.file || '').toLowerCase();
+    return type.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name);
+  }
+
+  isPdfAttachment(attachment: any): boolean {
+    const type = String(attachment?.content_type || attachment?.mime_type || '').toLowerCase();
+    const name = String(attachment?.original_filename || attachment?.file_name || attachment?.name || attachment?.file || '').toLowerCase();
+    return type === 'application/pdf' || name.endsWith('.pdf');
   }
 
   private apiError(error: any, fallback: string): string {

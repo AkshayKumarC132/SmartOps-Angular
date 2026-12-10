@@ -46,7 +46,6 @@ export class TicketDetails implements OnInit, OnDestroy {
   commentSubmitting = false;
   newComment = '';
   commentsError = '';
-  private commentsEndpointUnavailable = false;
 
   users: User[] = [];
   teams: any[] = [];
@@ -925,14 +924,53 @@ onEscapeKey(event: Event): void {
   // ============================================
 
   loadComments(): void {
-    // The ticket-activity endpoint currently returns HTTP 500 for team members
-    // due to a backend user.team attribute error. Avoid repeated failing
-    // requests in this read-only Team Member view.
-    this.commentsEndpointUnavailable = true;
-    this.commentsLoading = false;
+    if (!this.ticketId) {
+      this.comments = [];
+      this.commentsLoading = false;
+      return;
+    }
+
+    this.commentsLoading = true;
     this.commentsError = '';
-    this.comments = [];
-    this.cdr.detectChanges();
+
+    this.ticketService.getTicketComments(this.ticketId).subscribe({
+      next: (response: any) => {
+        const activities = Array.isArray(response?.Data)
+          ? response.Data
+          : Array.isArray(response?.data)
+            ? response.data
+            : Array.isArray(response?.results)
+              ? response.results
+              : Array.isArray(response)
+                ? response
+                : [];
+
+        this.comments = activities
+          .filter((activity: any) =>
+            String(activity?.action || activity?.event || '').toUpperCase() === 'COMMENT_ADDED'
+          )
+          .sort((a: any, b: any) =>
+            new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime()
+          )
+          .map((activity: any) => ({
+            ...activity,
+            description: activity.description || activity.comment || activity.message || '',
+            performed_by: activity.performed_by || activity.actor_name || activity.user_name || activity.username || '—'
+          }));
+
+        this.commentsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Failed to load ticket comments:', error);
+        this.commentsLoading = false;
+        this.commentsError = this.readApiError(
+          error,
+          'Unable to load comments. Please try again later.'
+        );
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   addComment(): void {

@@ -2035,3 +2035,26 @@
     padding: 12px;
   }
 }
+
+
+/* Team Member ticket attachment image: fill the preview area edge-to-edge. */
+.attachment-preview-body:has(.attachment-preview-image) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #111827;
+}
+
+.attachment-preview-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+}
+
