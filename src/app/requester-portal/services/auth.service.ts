@@ -420,6 +420,21 @@ export class AuthService {
     return null;
   }
 
+  getSessionContext(): 'SUPERUSER' | 'ADMIN' | 'TEAM_MEMBER' | 'REQUESTER' | null {
+    const user = this.getUser() as any;
+    const value =
+      user?.session_context ??
+      user?.sessionContext ??
+      user?.['Session Context'] ??
+      user?.['Session Information']?.['Session Context'] ??
+      user?.['Session Information']?.session_context ??
+      null;
+    const normalized = typeof value === 'string' ? value.trim().toUpperCase() : '';
+    return ['SUPERUSER', 'ADMIN', 'TEAM_MEMBER', 'REQUESTER'].includes(normalized)
+      ? normalized as 'SUPERUSER' | 'ADMIN' | 'TEAM_MEMBER' | 'REQUESTER'
+      : null;
+  }
+
   getUserRole(): string | null {
     const user = this.getUser();
 

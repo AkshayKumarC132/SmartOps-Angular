@@ -5,6 +5,8 @@ import { Router } from '@angular/router';
 import { Observable, tap, finalize, map, throwError, Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+export type LoginContext = 'SUPERUSER' | 'ADMIN' | 'TEAM_MEMBER' | 'REQUESTER';
+
 
 
 
@@ -351,7 +353,7 @@ export class AuthService {
   // Select a permitted login context before confirming a dual-context login.
   selectLoginContext(
     confirmationToken: string,
-    sessionContext: 'SUPERUSER' | 'ADMIN'
+    sessionContext: LoginContext
   ): Observable<{ Message?: string; 'Session Context'?: string }> {
     return this.http.post<{ Message?: string; 'Session Context'?: string }>(
       `${this.apiUrl}/auth/login/select-context/`,
@@ -364,7 +366,7 @@ export class AuthService {
    * and returns replacement access/refresh credentials for the new context.
    */
   switchSessionContext(
-    sessionContext: 'ADMIN' | 'SUPERUSER'
+    sessionContext: LoginContext
   ): Observable<{
     Message?: string;
     Access?: string;
@@ -430,7 +432,8 @@ export class AuthService {
  
 confirmSession(
   confirmationToken: string,
-  user:any
+  user: any,
+  sessionContext?: LoginContext
 ): Observable<ConfirmSessionResponse> {
 
 
@@ -460,7 +463,7 @@ confirmSession(
 
       // Extract confirmed user information.
       const userInformation =
-        response['User Information'];
+        response['User Information'] ?? user;
 
 
       // Validate access token.
@@ -512,11 +515,13 @@ confirmSession(
       }
 
 
-      // Store confirmed user information.
-      localStorage.setItem(
-        'user',
-        JSON.stringify(userInformation)
-      );
+      // Store confirmed user information together with the selected
+      // application context. The context is session-specific, not a role.
+      const storedUser = {
+        ...userInformation,
+        ...(sessionContext ? { session_context: sessionContext } : {})
+      };
+      localStorage.setItem('user', JSON.stringify(storedUser));
 
 
       // Store session expiry.
@@ -1051,6 +1056,22 @@ confirmSession(
 
 
 
+
+  getSessionContext(): LoginContext | null {
+    const user = this.getUser() as any;
+    const value =
+      user?.session_context ??
+      user?.sessionContext ??
+      user?.['Session Context'] ??
+      user?.['Session Information']?.['Session Context'] ??
+      user?.['Session Information']?.session_context ??
+      null;
+
+    const normalized = typeof value === 'string' ? value.trim().toUpperCase() : '';
+    return ['SUPERUSER', 'ADMIN', 'TEAM_MEMBER', 'REQUESTER'].includes(normalized)
+      ? normalized as LoginContext
+      : null;
+  }
 
   getUserRole(): string | null {
 

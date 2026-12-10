@@ -412,3 +412,137 @@
     align-self: stretch;
   }
 }
+
+
+/* Organization tags multi-select dropdown */
+.tag-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.tag-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.tag-dropdown summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #475467;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  list-style: none;
+}
+
+.tag-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.tag-dropdown[open] summary {
+  border-color: #16877a;
+  border-radius: 9px 9px 0 0;
+}
+
+.tag-options {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid #d0d5dd;
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(16, 24, 40, 0.12);
+}
+
+.tag-option {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 10px !important;
+  padding: 11px 13px;
+  color: #344054;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  cursor: pointer;
+}
+
+.tag-option:hover {
+  background: #f0fdfa;
+}
+
+.tag-option input[type="checkbox"] {
+  flex: 0 0 16px;
+  width: 16px !important;
+  min-height: 16px !important;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: #16877a;
+}
+
+.tag-message {
+  padding: 13px;
+  color: #667085;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tag-message.tag-error {
+  color: #b42318;
+}
+
+.selected-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -8px;
+}
+
+.selected-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: #e6f5f2;
+  color: #147d72;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.selected-tag button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #147d72;
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.selected-tag button:hover {
+  background: rgba(20, 125, 114, 0.12);
+}

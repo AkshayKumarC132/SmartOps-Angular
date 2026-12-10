@@ -12,33 +12,102 @@
 
   <form class="create-form" *ngIf="isCreatePage" (ngSubmit)="create()">
     <h2>Raise a Support Request</h2>
-    <label>Ticket name<input name="ticketName" [(ngModel)]="ticketName" required maxlength="100"></label>
-    <label>Summary<textarea name="summary" [(ngModel)]="summary" rows="2" maxlength="200" placeholder="Briefly summarize the issue" required></textarea></label>
-    <label>Description<textarea name="description" [(ngModel)]="description" rows="5" maxlength="200" required></textarea></label>
+
+    <label>
+      Ticket name
+      <input name="ticketName" [(ngModel)]="ticketName" required maxlength="100">
+    </label>
+
+    <label>
+      Summary
+      <textarea name="summary" [(ngModel)]="summary" rows="2" maxlength="200" placeholder="Briefly summarize the issue" required></textarea>
+    </label>
+
+    <label>
+      Description
+      <textarea name="description" [(ngModel)]="description" rows="5" maxlength="200" required></textarea>
+    </label>
+
     <div class="form-row">
-      <label>Category
+      <label>
+        Category
         <select name="category" [(ngModel)]="category" required>
           <option value="" disabled>Select category</option>
-          <option value="Bug">Bug</option><option value="Feature">Feature</option>
-          <option value="Infrastructure">Infrastructure</option><option value="Documentation">Documentation</option><option value="Other">Other</option>
+          <option value="Bug">Bug</option>
+          <option value="Feature">Feature</option>
+          <option value="Infrastructure">Infrastructure</option>
+          <option value="Documentation">Documentation</option>
+          <option value="Other">Other</option>
         </select>
       </label>
-      <label>Priority
+
+      <label>
+        Priority
         <select name="priority" [(ngModel)]="priority">
           <option *ngFor="let p of priorities" [value]="p">{{ p }}</option>
         </select>
       </label>
     </div>
-    <label>Tags (comma-separated, optional)<input name="tags" [(ngModel)]="tags" placeholder="login, access"></label>
-    <label>Attachments (optional)<input type="file" multiple (change)="selectFiles($event)"></label>
+
+    <div class="tag-field">
+      <span>Organization Tags (optional)</span>
+
+      <details class="tag-dropdown">
+        <summary>
+          <span>{{ selectedTags.length ? selectedTags.length + ' tag(s) selected' : 'Select organization tags' }}</span>
+          <span aria-hidden="true">▾</span>
+        </summary>
+
+        <div class="tag-options">
+          <div *ngIf="tagsLoading" class="tag-message">Loading organization tags...</div>
+
+          <div *ngIf="!tagsLoading && tagsError" class="tag-message tag-error" role="alert">
+            {{ tagsError }}
+          </div>
+
+          <div *ngIf="!tagsLoading && !tagsError && availableTags.length === 0" class="tag-message">
+            No tags available in your organization.
+          </div>
+
+          <label class="tag-option" *ngFor="let tag of availableTags">
+            <input
+              type="checkbox"
+              [checked]="selectedTags.includes(tag.tag_name)"
+              (change)="toggleTag(tag.tag_name, $event)"
+            >
+            <span>{{ tag.tag_name }}</span>
+          </label>
+        </div>
+      </details>
+    </div>
+
+    <div class="selected-tags" *ngIf="selectedTags.length > 0" aria-label="Selected tags">
+      <span class="selected-tag" *ngFor="let tag of selectedTags">
+        {{ tag }}
+        <button type="button" (click)="removeTag(tag)" [attr.aria-label]="'Remove ' + tag">×</button>
+      </span>
+    </div>
+
+    <label>
+      Attachments (optional)
+      <input type="file" multiple (change)="selectFiles($event)">
+    </label>
+
     <p class="muted" *ngIf="selectedFiles.length">{{ selectedFiles.length }} file(s) selected</p>
-    <button class="primary" type="submit" [disabled]="saving">{{ saving ? 'Submitting...' : 'Submit Ticket' }}</button>
+
+    <button class="primary" type="submit" [disabled]="saving || tagsLoading">
+      {{ saving ? 'Submitting...' : 'Submit Ticket' }}
+    </button>
   </form>
 
   <ng-container *ngIf="!isCreatePage">
-    <div class="list-tools"><input [(ngModel)]="search" placeholder="Search your tickets..." aria-label="Search your tickets"></div>
+    <div class="list-tools">
+      <input [(ngModel)]="search" placeholder="Search your tickets..." aria-label="Search your tickets">
+    </div>
+
     <div *ngIf="loading" class="state">Loading your tickets…</div>
     <div *ngIf="!loading && filtered.length === 0" class="state">No tickets found. Use “New Ticket” to raise a request.</div>
+
     <div class="ticket-list" *ngIf="!loading && filtered.length">
       <button type="button" class="ticket-row" *ngFor="let t of filtered" (click)="open(t)">
         <div class="ticket-meta">

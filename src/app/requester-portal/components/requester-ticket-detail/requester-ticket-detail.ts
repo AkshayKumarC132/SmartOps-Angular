@@ -32,6 +32,8 @@ export class RequesterTicketDetail implements OnInit {
   editCategory = '';
   editPriority = 'Medium';
   selectedTags: string[] = [];
+  selectedTagsToAdd: string[] = [];
+  managingTags = false;
 
   readonly categories = ['Bug', 'Feature', 'Infrastructure', 'Documentation', 'Other'];
   readonly priorities = ['Low', 'Medium', 'High', 'Critical'];
@@ -191,6 +193,94 @@ export class RequesterTicketDetail implements OnInit {
     return ['open', 'assigned', 'reopened'].includes(this.normalizedStatus);
   }
 
+  // Backend permits Requesters to add/remove tags only on their own
+  // tickets while the ticket is Open, Assigned or ReOpened.
+  get canManageTags(): boolean {
+    return ['open', 'assigned', 'reopened'].includes(this.normalizedStatus);
+  }
+
+  get tagsAvailableToAdd(): any[] {
+    const current = new Set(
+      (Array.isArray(this.ticket?.tags) ? this.ticket.tags : [])
+        .map((tag: any) => this.tagName(tag).toLowerCase())
+    );
+
+    return this.availableTags.filter(
+      (tag: any) => !current.has(this.tagName(tag).toLowerCase())
+    );
+  }
+
+  toggleTagToAdd(tagName: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+
+    if (checked) {
+      if (!this.selectedTagsToAdd.includes(tagName)) {
+        this.selectedTagsToAdd = [...this.selectedTagsToAdd, tagName];
+      }
+    } else {
+      this.selectedTagsToAdd = this.selectedTagsToAdd.filter(
+        name => name !== tagName
+      );
+    }
+  }
+
+  addSelectedTags(): void {
+    if (!this.canManageTags || this.updating || !this.selectedTagsToAdd.length) {
+      return;
+    }
+
+    const validNames = this.selectedTagsToAdd.filter(name =>
+      this.availableTags.some(tag => this.tagName(tag) === name) &&
+      this.tagsAvailableToAdd.some(tag => this.tagName(tag) === name)
+    );
+
+    if (!validNames.length) {
+      this.error = 'Select available organization tags that are not already attached.';
+      return;
+    }
+
+    this.updating = true;
+    this.error = '';
+
+    this.api.addTicketTags(this.id, validNames).subscribe({
+      next: () => {
+        this.updating = false;
+        this.selectedTagsToAdd = [];
+        this.managingTags = false;
+        this.load();
+      },
+      error: error => {
+        this.updating = false;
+        this.error = this.apiError(error, 'Unable to add tags to this ticket.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  removeTicketTag(tag: any): void {
+    const name = this.tagName(tag);
+
+    if (!name || !this.canManageTags || this.updating) return;
+
+    this.updating = true;
+    this.error = '';
+
+    this.api.removeTicketTag(this.id, name).subscribe({
+      next: () => {
+        this.updating = false;
+        this.selectedTagsToAdd = this.selectedTagsToAdd.filter(
+          selected => selected !== name
+        );
+        this.load();
+      },
+      error: error => {
+        this.updating = false;
+        this.error = this.apiError(error, `Unable to remove the "${name}" tag.`);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   // Requester edit policy: editing is disabled while the ticket is In Progress.
   get canEdit(): boolean {
     return this.normalizedStatus !== 'inprogress';
@@ -219,11 +309,6 @@ export class RequesterTicketDetail implements OnInit {
     this.editCategory = this.ticket?.category || '';
     this.editPriority = this.ticket?.priority || 'Medium';
 
-    const currentTags = Array.isArray(this.ticket?.tags) ? this.ticket.tags : [];
-    this.selectedTags = currentTags
-      .map((tag: any) => this.tagName(tag))
-      .filter((name: string) => name.length > 0);
-
     this.editing = true;
     this.error = '';
   }
@@ -248,16 +333,6 @@ export class RequesterTicketDetail implements OnInit {
       return;
     }
 
-    if (this.tagsLoading) {
-      this.error = 'Please wait while the organization tags are loading.';
-      return;
-    }
-
-    if (this.selectedTags.some(tag => !this.availableTags.some(option => this.tagName(option) === tag))) {
-      this.error = 'One or more selected tags are not available for your organization. Reload the tags and try again.';
-      return;
-    }
-
     this.updating = true;
     this.error = '';
 
@@ -265,8 +340,7 @@ export class RequesterTicketDetail implements OnInit {
       ticket_name: name,
       description,
       category,
-      priority: this.editPriority,
-      tags: [...new Set(this.selectedTags)]
+      priority: this.editPriority
     }).subscribe({
       next: () => {
         this.updating = false;

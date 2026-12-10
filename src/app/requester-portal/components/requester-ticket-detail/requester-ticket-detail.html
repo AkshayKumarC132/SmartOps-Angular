@@ -49,16 +49,6 @@
               </label>
             </div>
 
-            <label>
-              Organization tags
-              <select [(ngModel)]="selectedTags" name="editTags" multiple size="5" [disabled]="tagsLoading">
-                <option *ngFor="let tag of availableTags" [ngValue]="tagName(tag)">{{ tagName(tag) }}</option>
-              </select>
-              <small class="field-hint" *ngIf="tagsLoading">Loading organization tags…</small>
-              <small class="field-hint" *ngIf="!tagsLoading && !availableTags.length">No organization tags available. Ask an Admin to create tags.</small>
-              <small class="field-hint">Use Ctrl (Windows) or Command (Mac) to select multiple tags.</small>
-            </label>
-
             <div class="edit-actions">
               <button class="secondary" type="button" (click)="editing=false" [disabled]="updating">Cancel</button>
               <button class="primary" type="button" (click)="saveEdit()" [disabled]="updating || tagsLoading">
@@ -74,9 +64,72 @@
             <p>{{ ticket.summary }}</p>
           </div>
 
-          <div class="ticket-tags" *ngIf="!editing && ticket.tags?.length">
-            <span class="tag-chip" *ngFor="let tag of ticket.tags">{{ tagName(tag) }}</span>
-          </div>
+          <section class="tag-management" *ngIf="!editing">
+            <div class="tag-management-head">
+              <div>
+                <h3>Ticket Tags</h3>
+                <p class="field-hint">Tags available to this ticket from your organization.</p>
+              </div>
+              <button
+                *ngIf="canManageTags"
+                class="secondary tag-edit-button"
+                type="button"
+                (click)="managingTags = !managingTags; selectedTagsToAdd = []"
+                [disabled]="updating || tagsLoading">
+                {{ managingTags ? 'Done' : 'Edit Tags' }}
+              </button>
+            </div>
+
+            <div class="ticket-tags" *ngIf="ticket.tags?.length; else noTicketTags">
+              <span class="tag-chip" *ngFor="let tag of ticket.tags">
+                {{ tagName(tag) }}
+                <button
+                  *ngIf="canManageTags && managingTags"
+                  type="button"
+                  class="remove-tag"
+                  [disabled]="updating"
+                  (click)="removeTicketTag(tag)"
+                  [attr.aria-label]="'Remove ' + tagName(tag)">
+                  ×
+                </button>
+              </span>
+            </div>
+
+            <ng-template #noTicketTags>
+              <p class="muted">No tags have been added to this ticket.</p>
+            </ng-template>
+
+            <div class="tag-picker" *ngIf="canManageTags && managingTags">
+              <p class="field-hint" *ngIf="tagsLoading">Loading organization tags…</p>
+              <p class="field-hint" *ngIf="!tagsLoading && !availableTags.length">
+                No organization tags available. Ask an Admin to create tags.
+              </p>
+              <p class="field-hint" *ngIf="!tagsLoading && availableTags.length && !tagsAvailableToAdd.length">
+                All available organization tags are already attached.
+              </p>
+
+              <label class="tag-choice" *ngFor="let tag of tagsAvailableToAdd">
+                <input
+                  type="checkbox"
+                  [checked]="selectedTagsToAdd.includes(tagName(tag))"
+                  (change)="toggleTagToAdd(tagName(tag), $event)"
+                  [disabled]="updating || tagsLoading">
+                <span>{{ tagName(tag) }}</span>
+              </label>
+
+              <button
+                class="primary"
+                type="button"
+                (click)="addSelectedTags()"
+                [disabled]="updating || tagsLoading || !selectedTagsToAdd.length">
+                {{ updating ? 'Saving…' : 'Add Selected Tags' }}
+              </button>
+            </div>
+
+            <p class="field-hint" *ngIf="!canManageTags">
+              Tags cannot be changed after this ticket enters its current status.
+            </p>
+          </section>
         </section>
 
         <section class="panel">

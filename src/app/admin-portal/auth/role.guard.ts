@@ -1,109 +1,31 @@
-
-import { inject } from '@angular/core';
-import {
-  CanActivateFn,
-  Router,
-  ActivatedRouteSnapshot
-} from '@angular/router';
-
+import { inject, PLATFORM_ID } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { CanActivateFn, Router, ActivatedRouteSnapshot } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-// ============================================================
-// ROLE GUARD
-// ============================================================
-
-export const roleGuard: CanActivateFn = (
-  route: ActivatedRouteSnapshot
-) => {
-
-  const authService = inject(AuthService);
+export const roleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
+  const auth = inject(AuthService);
   const router = inject(Router);
+  const platformId = inject(PLATFORM_ID);
 
-  // ==========================================================
-  // CHECK AUTHENTICATION
-  // ==========================================================
+  // Browser storage is unavailable during SSR; enforce on the browser.
+  if (!isPlatformBrowser(platformId)) return true;
 
-  if (!authService.isLoggedIn()) {
-    return router.createUrlTree(['/login']);
+  if (!auth.isLoggedIn()) {
+    return router.createUrlTree(['/login'], {
+      queryParams: { returnUrl: router.url }
+    });
   }
 
-  // ==========================================================
-  // GET ALLOWED ROLES AND CURRENT USER ROLE
-  // ==========================================================
-
-  const allowedRoles =
-    route.data['roles'] as string[] | undefined;
-
-  const userRole =
-    authService.getUserRole();
-
-  // ==========================================================
-  // VALIDATE ROLE CONFIGURATION
-  // ==========================================================
-
-  if (!allowedRoles?.length) {
-    return router.createUrlTree(['/dashboard']);
+  const role = (auth.getUserRole() || '').trim().toLowerCase().replace(/[ _-]+/g, '');
+  const allowed = ['Admin', 'Additional Admin'].map(value => value.toLowerCase().replace(/[ _-]+/g, ''));
+  if (!allowed.includes(role)) {
+    return router.createUrlTree(['/login'], { queryParams: { error: 'not-admin' } });
   }
 
-  if (!userRole) {
-    return router.createUrlTree(
-      ['/login'],
-      {
-        queryParams: {
-          error: 'role-unavailable'
-        }
-      }
-    );
+  if (auth.getSessionContext() !== 'ADMIN') {
+    return router.createUrlTree(['/login'], { queryParams: { error: 'invalid-admin-context' } });
   }
 
-  // ==========================================================
-  // NORMALIZE AND VALIDATE ROLE NAMES
-  // ==========================================================
-
-  const normalizedUserRole =
-    userRole.trim().toLowerCase().replace(/[ _-]+/g, '');
-
-  const isAllowed = allowedRoles.some(
-    role =>
-      typeof role === 'string' &&
-      role.trim().toLowerCase().replace(/[ _-]+/g, '') === normalizedUserRole
-  );
-
-  // ==========================================================
-  // GRANT ACCESS TO AUTHORIZED ROLES
-  // ==========================================================
-
-  if (isAllowed) {
-    return true;
-  }
-
-  // ==========================================================
-  // HANDLE ADMIN-ONLY ROUTES
-  // ==========================================================
-
-  const requiresAdmin = allowedRoles.some(
-    role =>
-      typeof role === 'string' &&
-      role.trim().toLowerCase().replace(/[ _-]+/g, '') === 'admin'
-  );
-
-  if (requiresAdmin) {
-
-    // Preserve the valid session.
-    // Do not log out users simply because their role is restricted.
-    return router.createUrlTree(
-      ['/login'],
-      {
-        queryParams: {
-          error: 'not-admin'
-        }
-      }
-    );
-  }
-
-  // ==========================================================
-  // DENY OTHER UNAUTHORIZED ROUTES
-  // ==========================================================
-
-  return router.createUrlTree(['/dashboard']);
+  return true;
 };

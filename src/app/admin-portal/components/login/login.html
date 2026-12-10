@@ -112,15 +112,18 @@
   <section class="portal-choice-modal" role="dialog" aria-modal="true" aria-labelledby="portal-choice-title">
     <div class="portal-choice-icon" aria-hidden="true">S</div>
     <h2 id="portal-choice-title">Choose your dashboard</h2>
-    <p>You have access to both portals. Which dashboard would you like to open?</p>
+    <p>Your account has access to multiple SmartOps portals. Select where you want to continue.</p>
+
     <div class="portal-choice-actions">
-      <button type="button" class="portal-choice-button superadmin-choice" (click)="openSuperadminDashboard()">
-        <span class="portal-choice-title">Superadmin Dashboard</span>
-        <span class="portal-choice-description">Manage SmartOps across organizations</span>
-      </button>
-      <button type="button" class="portal-choice-button admin-choice" (click)="openAdminDashboard()">
-        <span class="portal-choice-title">Admin Dashboard</span>
-        <span class="portal-choice-description">Manage your organization</span>
+      <button
+        *ngFor="let context of availableContexts"
+        type="button"
+        class="portal-choice-button"
+        [ngClass]="getPortalDetails(context).cssClass"
+        (click)="openSelectedPortal(context)"
+        [disabled]="loading">
+        <span class="portal-choice-title">{{ getPortalDetails(context).title }}</span>
+        <span class="portal-choice-description">{{ getPortalDetails(context).description }}</span>
       </button>
     </div>
   </section>

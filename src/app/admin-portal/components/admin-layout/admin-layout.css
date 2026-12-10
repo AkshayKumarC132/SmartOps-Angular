@@ -310,6 +310,38 @@
 
 
 /* =====================================================
+   SUPER ADMIN CONTEXT SWITCH
+   ===================================================== */
+
+.switch-superadmin {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #c7d2fe;
+  border-radius: 7px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.switch-superadmin:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.switch-superadmin:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.switch-context-error {
+  max-width: 220px;
+  color: #b42318;
+  font-size: 11px;
+}
+
+/* =====================================================
    NOTIFICATION BUTTON
    ===================================================== */
 

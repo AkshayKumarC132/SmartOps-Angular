@@ -2,7 +2,7 @@ import { Component, ChangeDetectorRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AuthService } from '../../services/auth.service';
+import { AuthService, LoginContext } from '../../services/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -18,8 +18,42 @@ export class Login {
   loading = false;
   showPassword = false;
   showPortalChoice = false;
+  availableContexts: LoginContext[] = [];
+
   private pendingPortalUser: any = null;
   private pendingConfirmationToken: string | null = null;
+
+  private readonly portalDetails: Record<LoginContext, {
+    title: string;
+    description: string;
+    destination: string;
+    cssClass: string;
+  }> = {
+    SUPERUSER: {
+      title: 'Super Admin Portal',
+      description: 'Manage SmartOps across organizations',
+      destination: '/super-admin',
+      cssClass: 'superadmin-choice'
+    },
+    ADMIN: {
+      title: 'Admin Portal',
+      description: 'Manage your organization',
+      destination: '/dashboard',
+      cssClass: 'admin-choice'
+    },
+    TEAM_MEMBER: {
+      title: 'Team Member Portal',
+      description: 'Manage assigned tickets and team activities',
+      destination: '/team-member/dashboard',
+      cssClass: 'admin-choice'
+    },
+    REQUESTER: {
+      title: 'Requester Portal',
+      description: 'Create and track your tickets',
+      destination: '/requester/dashboard',
+      cssClass: 'admin-choice'
+    }
+  };
 
   constructor(
     private readonly authService: AuthService,
@@ -29,26 +63,26 @@ export class Login {
     private readonly ngZone: NgZone
   ) {
     const error = this.route.snapshot.queryParamMap.get('error');
-    if (error === 'session-expired') {
-      this.errorMessage = 'Your session has expired. Please log in again.';
-    } else if (error === 'role-unavailable') {
-      this.errorMessage = 'Your account role could not be verified. Please sign in again.';
-    } else if (error === 'not-admin' || error === 'not-team-member' || error === 'not-requester') {
-      this.errorMessage = 'You do not have permission to access that page. Sign in with an account that has the required role.';
-    }
+    const messages: Record<string, string> = {
+      'session-expired': 'Your session has expired. Please log in again.',
+      'role-unavailable': 'Your account role could not be verified. Please sign in again.',
+      'not-admin': 'You do not have permission to access the Admin portal.',
+      'not-team-member': 'You do not have permission to access the Team Member portal.',
+      'not-requester': 'You do not have permission to access the Requester portal.',
+      'not-superadmin': 'You do not have permission to access the Super Admin portal.',
+      'invalid-admin-context': 'Your active session is not using the Admin context.',
+      'invalid-team-context': 'Your active session is not using the Team Member context.',
+      'invalid-requester-context': 'Your active session is not using the Requester context.'
+    };
+    if (error) this.errorMessage = messages[error] || 'Your account cannot access the requested dashboard.';
   }
 
   togglePassword(): void {
     this.showPassword = !this.showPassword;
   }
 
-  private roleDestination(roleValue: unknown): string | null {
-    if (typeof roleValue !== 'string') return null;
-    const role = roleValue.trim().toLowerCase().replace(/[ _-]+/g, '');
-    if (role === 'admin' || role === 'administrator') return '/dashboard';
-    if (role === 'teammember' || role === 'team') return '/team-member/dashboard';
-    if (role === 'requester' || role === 'request') return '/requester/dashboard';
-    return null;
+  getPortalDetails(context: LoginContext) {
+    return this.portalDetails[context];
   }
 
   private isSuperuser(user: any): boolean {
@@ -57,34 +91,22 @@ export class Login {
       user?.['Is Superuser'] === true;
   }
 
-  private normalizedRole(user: any): string {
-    const value = user?.Role ?? user?.role ?? '';
-    return typeof value === 'string'
-      ? value.trim().toLowerCase().replace(/[ _-]+/g, '')
-      : '';
+  private normalizeContext(value: unknown): LoginContext | null {
+    if (typeof value !== 'string') return null;
+    const normalized = value.trim().toUpperCase().replace(/[ -]+/g, '_');
+    return ['SUPERUSER', 'ADMIN', 'TEAM_MEMBER', 'REQUESTER'].includes(normalized)
+      ? normalized as LoginContext
+      : null;
   }
 
-  openAdminDashboard(): void {
-    this.openSelectedPortal('ADMIN', '/dashboard');
-  }
-
-  openSuperadminDashboard(): void {
-    if (!this.isSuperuser(this.pendingPortalUser) ||
-        this.normalizedRole(this.pendingPortalUser) !== 'admin') {
-      this.showPortalChoice = false;
-      this.errorMessage = 'Superadmin access is not available for this account.';
-      this.cdr.detectChanges();
-      return;
-    }
-    this.openSelectedPortal('SUPERUSER', '/super-admin');
-  }
-
-  private openSelectedPortal(context: 'SUPERUSER' | 'ADMIN', destination: string): void {
+  openSelectedPortal(context: LoginContext): void {
     const token = this.pendingConfirmationToken;
     const user = this.pendingPortalUser;
-    if (!token || !user) {
+    const portal = this.portalDetails[context];
+
+    if (!token || !user || !portal || !this.availableContexts.includes(context)) {
       this.showPortalChoice = false;
-      this.errorMessage = 'Login verification expired. Please sign in again.';
+      this.errorMessage = 'Login verification expired or the selected portal is unavailable. Please sign in again.';
       this.cdr.detectChanges();
       return;
     }
@@ -95,20 +117,15 @@ export class Login {
 
     this.authService.selectLoginContext(token, context).subscribe({
       next: () => {
-        this.authService.confirmSession(token, user).subscribe({
+        this.authService.confirmSession(token, user, context).subscribe({
           next: () => this.ngZone.run(() => {
             this.pendingConfirmationToken = null;
             this.pendingPortalUser = null;
+            this.availableContexts = [];
             this.loading = false;
+            this.password = '';
             this.cdr.detectChanges();
-            this.router.navigateByUrl(destination).then((navigated) => {
-              if (!navigated) this.errorMessage = 'Login succeeded, but the selected dashboard could not be opened.';
-              this.cdr.detectChanges();
-            }).catch((error: unknown) => {
-              console.error('Selected portal navigation failed:', error);
-              this.errorMessage = 'Login succeeded, but the selected dashboard could not be opened.';
-              this.cdr.detectChanges();
-            });
+            this.navigateTo(portal.destination);
           }),
           error: (error: unknown) => {
             console.error('Selected portal session confirmation failed:', error);
@@ -118,8 +135,19 @@ export class Login {
       },
       error: (error: any) => {
         console.error('Login context selection failed:', error);
-        this.fail(error?.error?.Error || 'Unable to select this dashboard. Please sign in again.');
+        this.fail(error?.error?.Error || error?.error?.detail || 'Unable to select this dashboard. Please sign in again.');
       }
+    });
+  }
+
+  private navigateTo(destination: string): void {
+    this.router.navigateByUrl(destination).then((navigated) => {
+      if (!navigated) this.errorMessage = 'Login succeeded, but the selected dashboard could not be opened.';
+      this.cdr.detectChanges();
+    }).catch((error: unknown) => {
+      console.error('Dashboard navigation failed:', error);
+      this.errorMessage = 'Login succeeded, but the selected dashboard could not be opened.';
+      this.cdr.detectChanges();
     });
   }
 
@@ -137,62 +165,46 @@ export class Login {
     this.cdr.detectChanges();
 
     this.authService.login(this.username.trim(), this.password).subscribe({
-      next: (loginResponse) => this.ngZone.run(() => {
+      next: (loginResponse: any) => this.ngZone.run(() => {
         const confirmationToken = loginResponse?.['Confirmation Token'];
         const user = loginResponse?.['User Information'];
-        const initialRole = user?.Role ?? user?.role;
+        const rawContexts = loginResponse?.['Available Contexts'];
+        const contexts: LoginContext[] = Array.isArray(rawContexts)
+          ? rawContexts.map((value: unknown) => this.normalizeContext(value))
+              .filter((value: LoginContext | null): value is LoginContext => value !== null)
+          : [];
 
         if (!user) {
           this.fail('Login failed. Unable to retrieve user information.');
           return;
         }
-        if (!this.roleDestination(initialRole)) {
-          this.fail('Your account role is not recognized. Please contact your administrator.');
-          return;
-        }
+
         if (typeof confirmationToken !== 'string' || !confirmationToken.trim()) {
           this.fail('Login verification failed. Please try again.');
           return;
         }
 
-        // Dual-role superusers must choose their session context before
-        // confirmation; Django intentionally leaves this context unset.
-        if (this.isSuperuser(user) && this.normalizedRole(user) === 'admin') {
-          this.pendingPortalUser = user;
-          this.pendingConfirmationToken = confirmationToken;
+        if (!contexts.length) {
+          this.fail('The backend did not return an authorized login context for this account.');
+          return;
+        }
+
+        // A context choice must be explicit whenever more than one context
+        // is available. A superuser with an empty/non-Admin role is supported.
+        this.pendingPortalUser = user;
+        this.pendingConfirmationToken = confirmationToken;
+        this.availableContexts = contexts;
+        this.password = '';
+
+        if (contexts.length > 1) {
           this.loading = false;
-          this.password = '';
           this.showPortalChoice = true;
           this.cdr.detectChanges();
           return;
         }
 
-        this.authService.confirmSession(confirmationToken, user).subscribe({
-          next: (confirmResponse) => this.ngZone.run(() => {
-            const confirmedUser = confirmResponse?.['User Information'] ?? user;
-            const confirmedRole = confirmedUser?.Role ?? confirmedUser?.role ?? initialRole;
-            const destination = this.roleDestination(confirmedRole);
-            if (!destination) {
-              this.fail('Your account role is not recognized. Please contact your administrator.');
-              return;
-            }
-            this.loading = false;
-            this.password = '';
-            this.cdr.detectChanges();
-            this.router.navigateByUrl(destination).then((navigated) => {
-              if (!navigated) this.errorMessage = 'Login succeeded, but the dashboard could not be opened. Please try again.';
-              this.cdr.detectChanges();
-            }).catch((error: unknown) => {
-              console.error('Role dashboard navigation failed:', error);
-              this.errorMessage = 'Login succeeded, but the dashboard could not be opened. Please try again.';
-              this.cdr.detectChanges();
-            });
-          }),
-          error: (error: unknown) => {
-            console.error('Session confirmation failed:', error);
-            this.fail('Unable to establish your session. Please try logging in again.');
-          }
-        });
+        // A single authorized context can be selected and confirmed directly.
+        this.openSelectedPortal(contexts[0]);
       }),
       error: (error: any) => this.ngZone.run(() => {
         this.loading = false;
@@ -212,9 +224,13 @@ export class Login {
   private fail(message: string): void {
     this.ngZone.run(() => {
       this.authService.clearSession();
+      this.pendingConfirmationToken = null;
+      this.pendingPortalUser = null;
+      this.availableContexts = [];
       this.password = '';
       this.errorMessage = message;
       this.loading = false;
+      this.showPortalChoice = false;
       this.cdr.detectChanges();
     });
   }

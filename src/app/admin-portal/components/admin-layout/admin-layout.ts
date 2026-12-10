@@ -43,6 +43,8 @@ export class AdminLayout implements OnInit, OnDestroy {
 
   navigationLocked = false;
 
+
+
   private notificationSubscription?: Subscription;
 
   private navigationLockSubscription?: Subscription;

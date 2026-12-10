@@ -25,7 +25,12 @@ export class RequesterTickets implements OnInit {
   description = '';
   category = '';
   priority = 'Medium';
-  tags = '';
+
+  // Tags returned by GET /tags/ for the signed-in user's organization.
+  availableTags: any[] = [];
+  selectedTags: string[] = [];
+  tagsLoading = false;
+  tagsError = '';
 
   readonly priorities = ['Low', 'Medium', 'High', 'Critical'];
 
@@ -50,6 +55,7 @@ export class RequesterTickets implements OnInit {
       this.load();
     } else {
       this.loading = false;
+      this.loadTags();
     }
   }
 
@@ -67,11 +73,11 @@ export class RequesterTickets implements OnInit {
 
     this.api.getTickets().subscribe({
       next: (data: any) => {
-        this.tickets = Array.isArray(data) ? data : data?.results || [];
+        this.tickets = Array.isArray(data) ? data : data?.results || data?.Data || [];
         this.loading = false;
         this.cdr.detectChanges();
       },
-      error: e => {
+      error: (e: any) => {
         this.error = e?.status === 403
           ? 'You can only view your own support requests.'
           : 'Could not load your tickets.';
@@ -79,6 +85,49 @@ export class RequesterTickets implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  loadTags(): void {
+    this.tagsLoading = true;
+    this.tagsError = '';
+
+    this.api.getTags().subscribe({
+      next: (response: any) => {
+        const tags = Array.isArray(response)
+          ? response
+          : response?.results || response?.Data || response?.data || [];
+
+        this.availableTags = tags.filter(
+          (tag: any) => typeof tag?.tag_name === 'string' && tag.tag_name.trim().length > 0
+        );
+        this.tagsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (e: any) => {
+        this.availableTags = [];
+        this.tagsLoading = false;
+        this.tagsError = e?.status === 403
+          ? 'You do not have permission to view organization tags.'
+          : 'Unable to load organization tags. Please try again.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  toggleTag(tagName: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+
+    if (checked) {
+      if (!this.selectedTags.includes(tagName)) {
+        this.selectedTags = [...this.selectedTags, tagName];
+      }
+    } else {
+      this.removeTag(tagName);
+    }
+  }
+
+  removeTag(tagName: string): void {
+    this.selectedTags = this.selectedTags.filter(tag => tag !== tagName);
   }
 
   get filtered(): any[] {
@@ -90,17 +139,20 @@ export class RequesterTickets implements OnInit {
   }
 
   selectFiles(event: Event): void {
-    const files = Array.from((event.target as HTMLInputElement).files || []);
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
 
     if (files.length > 3) {
       this.error = 'Choose no more than 3 files at a time.';
       this.selectedFiles = [];
+      input.value = '';
       return;
     }
 
     if (files.some(file => file.size > 10 * 1024 * 1024)) {
       this.error = 'Each attachment must be 10 MB or smaller.';
       this.selectedFiles = [];
+      input.value = '';
       return;
     }
 
@@ -109,6 +161,10 @@ export class RequesterTickets implements OnInit {
   }
 
   create(): void {
+    if (this.saving) {
+      return;
+    }
+
     if (
       this.selectedFiles.length > 3 ||
       this.selectedFiles.some(file => file.size > 10 * 1024 * 1024)
@@ -132,8 +188,8 @@ export class RequesterTickets implements OnInit {
       return;
     }
 
-    this.saving = true;
-    this.error = '';
+    // Keep a copy because the form is reset only after attachment upload completes.
+    const filesToUpload = [...this.selectedFiles];
 
     const payload: any = {
       ticket_name: this.ticketName.trim(),
@@ -143,10 +199,13 @@ export class RequesterTickets implements OnInit {
       priority: this.priority
     };
 
-    const tagList = this.tags.split(',').map(x => x.trim()).filter(Boolean);
-    if (tagList.length) {
-      payload.tags = tagList;
+    if (this.selectedTags.length > 0) {
+      // TicketSerializer accepts tag names through SlugRelatedField(slug_field="tag_name").
+      payload.tags = [...this.selectedTags];
     }
+
+    this.saving = true;
+    this.error = '';
 
     this.api.createTicket(payload).subscribe({
       next: async (created: any) => {
@@ -160,37 +219,6 @@ export class RequesterTickets implements OnInit {
           created?.id ??
           created?.ticket?.id;
 
-        const ticketIdText = rawTicketId !== undefined && rawTicketId !== null && rawTicketId !== ''
-          ? String(rawTicketId).startsWith('TKT-')
-            ? String(rawTicketId)
-            : `Ticket #${rawTicketId}`
-          : 'your new ticket';
-
-        await Swal.fire({
-          icon: 'success',
-          title: 'Ticket Created Successfully!',
-          text: `Your ${ticketIdText} has been created.`,
-          confirmButtonText: 'View My Tickets',
-          confirmButtonColor: '#16877a'
-        });
-
-        const finish = (): void => {
-          this.saving = false;
-          this.ticketName = '';
-          this.summary = '';
-          this.description = '';
-          this.category = '';
-          this.priority = 'Medium';
-          this.tags = '';
-          this.selectedFiles = [];
-
-          if (this.isCreatePage) {
-            void this.router.navigateByUrl('/requester/tickets');
-          } else {
-            this.load();
-          }
-        };
-
         const databaseId = Number(
           created?.Data?.id ??
           created?.data?.id ??
@@ -198,26 +226,74 @@ export class RequesterTickets implements OnInit {
           created?.ticket?.id
         );
 
-        if (this.selectedFiles.length && databaseId) {
-          this.api.uploadTicketAttachments(databaseId, this.selectedFiles).subscribe({
-            next: finish,
+        let attachmentUploadFailed = false;
+
+        const showResult = async (): Promise<void> => {
+          this.saving = false;
+
+          if (attachmentUploadFailed) {
+            await Swal.fire({
+              icon: 'warning',
+              title: 'Ticket Created, Attachment Upload Failed',
+              text: 'Your ticket was created successfully, but the attachments could not be uploaded. Open the ticket and add the files there.',
+              confirmButtonText: 'View My Tickets',
+              confirmButtonColor: '#16877a'
+            });
+          } else {
+            const ticketLabel = rawTicketId !== undefined && rawTicketId !== null && rawTicketId !== ''
+              ? (String(rawTicketId).startsWith('TKT-') ? String(rawTicketId) : `Ticket #${rawTicketId}`)
+              : 'Your new ticket';
+
+            await Swal.fire({
+              icon: 'success',
+              title: 'Ticket Created Successfully!',
+              text: `${ticketLabel} has been created.`,
+              confirmButtonText: 'View My Tickets',
+              confirmButtonColor: '#16877a'
+            });
+          }
+
+          this.resetCreateForm();
+          if (this.isCreatePage) {
+            void this.router.navigateByUrl('/requester/tickets');
+          } else {
+            this.load();
+          }
+        };
+
+        if (filesToUpload.length > 0 && Number.isFinite(databaseId) && databaseId > 0) {
+          this.api.uploadTicketAttachments(databaseId, filesToUpload).subscribe({
+            next: () => { void showResult(); },
             error: () => {
-              this.saving = false;
-              this.error = 'Ticket was created, but attachment upload failed. Open the ticket and add the files there.';
-              this.load();
-              this.cdr.detectChanges();
+              attachmentUploadFailed = true;
+              void showResult();
             }
           });
         } else {
-          finish();
+          if (filesToUpload.length > 0) {
+            attachmentUploadFailed = true;
+          }
+          await showResult();
         }
       },
-      error: e => {
+      error: (e: any) => {
         this.saving = false;
-        this.error = e?.error?.detail || 'Unable to create ticket. Please check the required fields.';
+        this.error = e?.error?.detail || e?.error?.Message || e?.error?.Error ||
+          'Unable to create ticket. Please check the required fields.';
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private resetCreateForm(): void {
+    this.ticketName = '';
+    this.summary = '';
+    this.description = '';
+    this.category = '';
+    this.priority = 'Medium';
+    this.selectedTags = [];
+    this.selectedFiles = [];
+    this.error = '';
   }
 
   open(ticket: any): void {
