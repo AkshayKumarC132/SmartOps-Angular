@@ -1,0 +1,107 @@
+<div class="providers-page">
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">ADMINISTRATION</div>
+      <h1>AI Providers</h1>
+      <p>Configure the AI services available to your organization and choose its default provider.</p>
+    </div>
+    <button *ngIf="canRequestNewProvider" class="request-provider-button" type="button" (click)="openRequestModal()">
+      <span aria-hidden="true">＋</span> Add New Provider
+    </button>
+  </header>
+
+  <div class="info-banner">
+    <span class="info-icon">i</span>
+    <span>Provider settings are scoped to your organization. Only one active provider can be the default at a time.</span>
+  </div>
+
+  <div class="loading-state" *ngIf="loading && configurations.length === 0">Loading provider configurations…</div>
+  <div class="error-banner" *ngIf="loadError">{{ loadError }} <button type="button" (click)="loadConfigurations()">Retry</button></div>
+
+  <section class="provider-grid">
+    <article class="provider-card" *ngFor="let provider of providerNames" [class.provider-default]="configFor(provider)?.is_default">
+      <div class="provider-card-header">
+        <div class="provider-brand">
+          <div class="provider-logo" [class.openai-logo]="provider === 'OPENAI'" [class.ollama-logo]="provider === 'OLLAMA'">
+            <span *ngIf="provider === 'OPENAI'">◎</span><span *ngIf="provider === 'OLLAMA'">◉</span>
+          </div>
+          <div><h2>{{ label(provider) }}</h2><p>{{ provider === 'OPENAI' ? 'Cloud-hosted AI models' : 'Self-hosted local AI models' }}</p></div>
+        </div>
+        <span class="status-pill" [class.status-active]="configFor(provider)?.is_active" [class.status-inactive]="!configFor(provider)?.is_active">
+          {{ configFor(provider) ? (configFor(provider)?.is_active ? 'Active' : 'Inactive') : 'Not configured' }}
+        </span>
+      </div>
+
+      <div class="default-banner" *ngIf="configFor(provider)?.is_default"><span>✓</span> Organization default provider</div>
+
+      <div class="form-field">
+        <label [for]="provider + '-model'">Model name</label>
+        <input [id]="provider + '-model'" type="text" [(ngModel)]="forms[provider].model_name" [name]="provider + '-model'" placeholder="Enter model name" />
+        <small>{{ provider === 'OPENAI' ? 'Example: gpt-4o-mini' : 'Example: llama3.2:latest' }}</small>
+      </div>
+
+      <div class="form-field" *ngIf="provider === 'OLLAMA'">
+        <label for="ollama-base-url">Ollama base URL</label>
+        <input id="ollama-base-url" type="url" [(ngModel)]="forms.OLLAMA.base_url" name="ollama-base-url" placeholder="http://localhost:11434" />
+        <small>Address reachable by the backend server.</small>
+      </div>
+      <div class="form-field" *ngIf="provider === 'OPENAI'">
+        <label for="openai-base-url">Base URL <span class="optional">Optional</span></label>
+        <input id="openai-base-url" type="url" [(ngModel)]="forms.OPENAI.base_url" name="openai-base-url" placeholder="Leave blank to use provider default" />
+      </div>
+
+      <div class="form-field" *ngIf="provider === 'OPENAI'">
+        <label for="openai-api-key">API key <span class="optional">{{ configFor(provider) ? 'Leave blank to keep saved key' : 'Required for API access' }}</span></label>
+        <div class="secret-input"><input id="openai-api-key" [type]="showApiKey.OPENAI ? 'text' : 'password'" [(ngModel)]="forms.OPENAI.api_key" name="openai-api-key" placeholder="Enter OpenAI API key" autocomplete="new-password" /><button type="button" (click)="showApiKey.OPENAI = !showApiKey.OPENAI">{{ showApiKey.OPENAI ? 'Hide' : 'Show' }}</button></div>
+        <small>API keys are sent only when saving and are not returned by the backend.</small>
+      </div>
+      <div class="form-field" *ngIf="provider === 'OLLAMA'">
+        <label for="ollama-api-key">API key <span class="optional">Optional</span></label>
+        <input id="ollama-api-key" type="password" [(ngModel)]="forms.OLLAMA.api_key" name="ollama-api-key" placeholder="Only if your Ollama endpoint requires one" autocomplete="new-password" />
+      </div>
+
+      <div class="provider-actions">
+        <label class="active-toggle"><input type="checkbox" [ngModel]="forms[provider].is_active" (ngModelChange)="toggleActive(provider, $event)" [name]="provider + '-active'" [disabled]="saving === provider" /> <span>Provider active</span></label>
+        <button class="save-button" type="button" (click)="save(provider)" [disabled]="saving === provider || loading">{{ saving === provider ? 'Saving…' : (configFor(provider) ? 'Save changes' : 'Add provider') }}</button>
+      </div>
+      <button class="default-button" type="button" *ngIf="configFor(provider) && !configFor(provider)?.is_default" (click)="setDefault(provider)" [disabled]="saving !== null || !configFor(provider)?.is_active">Set as default provider</button>
+      <div class="selected-note" *ngIf="configFor(provider)?.is_default">This provider is currently selected for new AI processing.</div>
+    </article>
+  </section>
+  <div class="footer-note">Available providers are determined by the backend: OpenAI and Ollama.</div>
+
+  <section class="provider-requests-panel" *ngIf="canRequestNewProvider">
+    <div class="requests-panel-header">
+      <div>
+        <div class="pending-heading">Provider Requests</div>
+        <p>Track the approval status of your requested AI providers.</p>
+      </div>
+      <div class="request-count"><strong>{{ requestCount }}</strong><span>{{ requestCount === 1 ? 'Request' : 'Requests' }}</span></div>
+    </div>
+
+    <div class="empty-requests" *ngIf="requestCount === 0">No provider requests have been submitted yet.</div>
+
+    <article class="request-row" *ngFor="let request of providerRequests; let i = index">
+      <div class="request-row-main">
+        <div class="request-provider-name">{{ request.provider_name }}</div>
+        <div class="pending-meta" *ngIf="request.model_name">Requested model: {{ request.model_name }}</div>
+        <div class="pending-reason">Reason: {{ request.reason }}</div>
+        <div class="request-submitted-date">Submitted: {{ request.submitted_at | date:'medium' }}</div>
+      </div>
+      <span class="request-status" [ngClass]="'request-status-' + request.status">{{ requestStatusLabel(request.status) }}</span>
+    </article>
+  </section>
+
+  <div class="request-modal-backdrop" *ngIf="showRequestModal" (click)="closeRequestModal()">
+    <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-provider-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div><span class="modal-eyebrow">PROVIDER REQUEST</span><h2 id="request-provider-title">Request a new AI provider</h2><p>Send a provider request for Super Admin review.</p></div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closeRequestModal()">×</button>
+      </div>
+      <div class="request-field"><label for="requested-provider-name">Provider name <span>*</span></label><input id="requested-provider-name" type="text" [(ngModel)]="requestProviderName" name="requestProviderName" placeholder="e.g. Anthropic" maxlength="100" /></div>
+      <div class="request-field"><label for="requested-model-name">Model name <small>Optional</small></label><input id="requested-model-name" type="text" [(ngModel)]="requestModelName" name="requestModelName" placeholder="e.g. Claude Sonnet" maxlength="100" /></div>
+      <div class="request-field"><label for="requested-provider-reason">Reason for request <span>*</span></label><textarea id="requested-provider-reason" [(ngModel)]="requestReason" name="requestReason" rows="4" placeholder="Explain why your organization needs this provider."></textarea></div>
+      <div class="modal-actions"><button type="button" class="cancel-request-button" (click)="closeRequestModal()">Cancel</button><button type="button" class="submit-request-button" (click)="submitProviderRequest()" [disabled]="requestSubmitting">{{ requestSubmitting ? 'Submitting…' : 'Submit request' }}</button></div>
+    </section>
+  </div>
+</div>

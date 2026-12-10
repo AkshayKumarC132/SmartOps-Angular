@@ -43,7 +43,9 @@ export class AdminLayout implements OnInit, OnDestroy {
 
   navigationLocked = false;
 
+  switchingContext = false;
 
+  switchContextError = '';
 
   private notificationSubscription?: Subscription;
 
@@ -100,6 +102,49 @@ export class AdminLayout implements OnInit, OnDestroy {
 
     this.user = this.authService.getUser();
 
+  }
+
+  // ==========================================================
+  // SWITCH TO SUPER ADMIN CONTEXT
+  // ==========================================================
+
+  get canSwitchToSuperAdmin(): boolean {
+    const isSuperuser =
+      this.user?.is_superuser === true ||
+      this.user?.['Is Superuser'] === true;
+
+    const role = String(
+      this.user?.Role ?? this.user?.role ?? ''
+    ).trim().toLowerCase();
+
+    // Show this control only for an Admin who is also a superuser.
+    return isSuperuser && role === 'admin';
+  }
+
+  switchToSuperAdmin(): void {
+    if (!this.canSwitchToSuperAdmin || this.switchingContext) {
+      return;
+    }
+
+    this.switchingContext = true;
+    this.switchContextError = '';
+
+    this.authService.switchSessionContext('SUPERUSER').subscribe({
+      next: () => {
+        this.switchingContext = false;
+        void this.router.navigateByUrl('/super-admin', { replaceUrl: true });
+      },
+      error: (error) => {
+        this.switchingContext = false;
+        this.switchContextError =
+          error?.error?.Message ||
+          error?.error?.Error ||
+          error?.message ||
+          'Unable to switch to Super Admin. Please try again.';
+        console.error('Super Admin context switch failed:', error);
+        this.cdr.markForCheck();
+      }
+    });
   }
 
   // ==========================================================

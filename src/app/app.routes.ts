@@ -72,6 +72,10 @@ export const routes: Routes = [
         loadComponent: () => import('./admin-portal/components/ai-results/ai-results').then(m => m.AiResults)
       },
       {
+        path: 'ai-providers',
+        loadComponent: () => import('./admin-portal/components/ai-providers/ai-providers').then(m => m.AiProviders)
+      },
+      {
         path: 'knowledge-base/:id/edit',
         loadComponent: () => import('./admin-portal/components/knowledge-base-edit/knowledge-base-edit').then(m => m.KnowledgeBaseEdit)
       },
