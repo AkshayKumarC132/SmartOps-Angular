@@ -334,11 +334,11 @@
   (click)="closeEditModal()"
 >
   <div
-    class="modal-container"
+    class="modal-container edit-modal"
     (click)="$event.stopPropagation()"
   >
 
-    <!-- EDIT HEADER -->
+    <!-- HEADER -->
     <div class="modal-header">
       <h2>Edit Organization</h2>
 
@@ -351,9 +351,10 @@
       </button>
     </div>
 
-    <!-- EDIT BODY -->
+    <!-- BODY -->
     <div class="modal-body">
 
+      <!-- ORGANIZATION NAME -->
       <div class="form-group">
         <label for="organizationName">
           Organization Name
@@ -366,33 +367,52 @@
           [(ngModel)]="editOrganizationName"
         />
       </div>
-      <!-- AI ACCESS CONTROL -->
-<div class="ai-access-control">
 
-  <div class="ai-access-info">
-    <label for="aiEnabled">AI Access</label>
-    <p>Allow this organization to use AI features</p>
-  </div>
+      <!-- AI ACCESS -->
+      <div class="ai-access-control">
 
-  <label class="toggle-switch">
-    <input
-      id="aiEnabled"
-      type="checkbox"
-      [(ngModel)]="editAiEnabled"
-    />
-    <span class="toggle-slider"></span>
-  </label>
+        <div class="ai-icon">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="4" y="7" width="16" height="13" rx="3"/>
+            <path d="M12 3v4M8 12h.01M16 12h.01M9 16h6"/>
+            <path d="M2 11v5M22 11v5"/>
+          </svg>
+        </div>
 
-  <span
-    class="ai-status"
-    [class.enabled]="editAiEnabled"
-  >
-    {{ editAiEnabled ? 'Enabled' : 'Disabled' }}
-  </span>
+        <div class="ai-access-info">
+          <label>AI Access</label>
+          <p>Allow this organization to use AI features</p>
+        </div>
 
-</div>
+        <!-- TOGGLE -->
+        <label class="toggle-switch">
+          <input
+            type="checkbox"
+            [(ngModel)]="editAiEnabled"
+            aria-label="Enable or disable AI access"
+          />
+          <span class="toggle-slider"></span>
+        </label>
 
-      <!-- EDIT ERROR -->
+        <!-- STATUS -->
+        <span
+          class="ai-status"
+          [class.enabled]="editAiEnabled"
+          [class.disabled]="!editAiEnabled"
+        >
+          {{ editAiEnabled ? 'Enabled' : 'Disabled' }}
+        </span>
+
+      </div>
+
+      <!-- ERROR -->
       <div
         *ngIf="editError"
         class="error-message"
@@ -402,7 +422,7 @@
 
     </div>
 
-    <!-- EDIT FOOTER -->
+    <!-- FOOTER -->
     <div class="modal-footer">
 
       <button
@@ -423,5 +443,6 @@
       </button>
 
     </div>
+
   </div>
 </div>

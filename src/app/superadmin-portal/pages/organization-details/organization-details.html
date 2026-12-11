@@ -45,125 +45,82 @@
 
       </div>
 
-      <!-- SUMMARY CARDS -->
-      <div class="stats-grid">
+  <!-- SUMMARY CARDS -->
+<div class="stats-grid">
 
-        <button type="button" class="stat-card"
-          (click)="activeTab = 'users'">
-          <span>Total Users</span>
-          <strong>{{ page.totalUsers }}</strong>
-        </button>
+  <button type="button" class="stat-card"
+    (click)="activeTab = 'users'">
+    <span>Total Users</span>
+    <strong>{{ page.totalUsers }}</strong>
+  </button>
 
-        <button type="button" class="stat-card"
-          (click)="activeTab = 'users'">
-          <span>Active Users</span>
-          <strong class="green">{{ page.activeUsers }}</strong>
-        </button>
+  <button type="button" class="stat-card"
+    (click)="activeTab = 'workload'">
+    <span>Total Teams</span>
+    <strong class="teal">{{ page.totalTeams }}</strong>
+  </button>
 
-        <button type="button" class="stat-card"
-          (click)="openTickets()">
-          <span>Total Tickets</span>
-          <strong>{{ page.totalTickets }}</strong>
-        </button>
+  <button type="button" class="stat-card"
+    (click)="openKB(org.id)">
+    <span>Total KB Articles</span>
+    <strong class="blue">{{ page.totalKB }}</strong>
+  </button>
 
-        <button type="button" class="stat-card"
-          (click)="openTickets('assigned')">
-          <span>Assigned Tickets</span>
-          <strong class="teal">{{ page.assignedTickets }}</strong>
-        </button>
+  <button type="button" class="stat-card"
+    (click)="openTickets()">
+    <span>Total Tickets</span>
+    <strong>{{ page.totalTickets }}</strong>
+  </button>
 
-        <button type="button" class="stat-card"
-          (click)="openTickets('unassigned')">
-          <span>Unassigned Tickets</span>
-          <strong class="orange">{{ page.unassignedTickets }}</strong>
-        </button>
+  <button type="button" class="stat-card"
+    (click)="openTickets('assigned')">
+    <span>Assigned Tickets</span>
+    <strong class="teal">{{ page.assignedTickets }}</strong>
+  </button>
 
-        <button type="button" class="stat-card"
-          (click)="openTickets('', 'Open')">
-          <span>Open Tickets</span>
-          <strong class="blue">{{ page.openTickets }}</strong>
-        </button>
+  <button type="button" class="stat-card"
+    (click)="openTickets('unassigned')">
+    <span>Unassigned Tickets</span>
+    <strong class="orange">{{ page.unassignedTickets }}</strong>
+  </button>
 
-      </div>
+  <button type="button" class="stat-card"
+    (click)="openTickets('', 'Open')">
+    <span>Open Tickets</span>
+    <strong class="blue">{{ page.openTickets }}</strong>
+  </button>
 
-      <!-- NAVIGATION TABS -->
-      <div class="tabs">
+</div>
+<!-- NAVIGATION TABS -->
+<div class="tabs">
 
-        <button type="button"
-          [class.selected]="activeTab === 'overview'"
-          (click)="activeTab = 'overview'">
-          Overview
-        </button>
+  <button type="button"
+    [class.selected]="activeTab === 'users'"
+    (click)="activeTab = 'users'">
+    Users
+  </button>
 
-        <button type="button"
-          [class.selected]="activeTab === 'users'"
-          (click)="activeTab = 'users'">
-          Users ({{ page.totalUsers }})
-        </button>
+  <button type="button"
+    [class.selected]="activeTab === 'tickets'"
+    (click)="openTickets()">
+    Tickets
+  </button>
 
-        <button type="button"
-          [class.selected]="activeTab === 'tickets'"
-          (click)="openTickets()">
-          Tickets ({{ page.totalTickets }})
-        </button>
+  <button type="button"
+    [class.selected]="activeTab === 'workload'"
+    (click)="activeTab = 'workload'">
+    Teams
+  </button>
 
-        <button type="button"
-          [class.selected]="activeTab === 'workload'"
-          (click)="activeTab = 'workload'">
-          Teams
-        </button>
+  <button type="button"
+    [class.selected]="activeTab === 'kb'"
+    (click)="openKB(org.id)">
+    KB
+  </button>
 
-        <button type="button"
-          [class.selected]="activeTab === 'kb'"
-          (click)="openKB(org.id)">
-          KB
-        </button>
+</div>
 
-      </div>
-
-      <!-- OVERVIEW TAB -->
-      <div class="overview-grid" *ngIf="activeTab === 'overview'">
-
-        <div class="section-card">
-          <h2>Ticket Status Overview</h2>
-
-          <div class="status-row"
-            *ngFor="let item of page.ticketStatuses | keyvalue">
-            <span>{{ item.key }}</span>
-            <strong>{{ item.value }}</strong>
-          </div>
-
-          <p class="empty-message" *ngIf="!page.totalTickets">
-            No tickets found.
-          </p>
-        </div>
-
-        <div class="section-card">
-          <h2>Organization Information</h2>
-
-          <div class="status-row">
-            <span>Organization ID</span>
-            <strong>{{ org.id }}</strong>
-          </div>
-
-          <div class="status-row">
-            <span>Organization Name</span>
-            <strong>{{ org.name }}</strong>
-          </div>
-
-          <div class="status-row">
-            <span>Slug</span>
-            <strong>{{ org.slug }}</strong>
-          </div>
-
-          <div class="status-row">
-            <span>Team Members</span>
-            <strong>{{ getTeamMembers(page.users).length }}</strong>
-          </div>
-        </div>
-
-      </div>
-
+      
       <!-- USERS TAB -->
       <div class="section-card" *ngIf="activeTab === 'users'">
 

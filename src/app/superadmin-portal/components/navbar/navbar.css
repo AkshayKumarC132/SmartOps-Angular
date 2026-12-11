@@ -1,17 +1,26 @@
+
+/* =====================================
+   NAVBAR MAIN
+===================================== */
+
 .navbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   box-sizing: border-box;
+  width: 100%;
   height: 74px;
   padding: 0 30px;
-  background: #fff;
+  background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
+  position: relative;
+  z-index: 100;
 }
 
+/* Navbar Sections */
+
 .navbar-left,
-.navbar-right,
-.user-info {
+.navbar-right {
   display: flex;
   align-items: center;
 }
@@ -24,53 +33,75 @@
   gap: 15px;
 }
 
-/* Sidebar button */
+/* =====================================
+   HAMBURGER BUTTON
+===================================== */
 
-.menu-button,
-.logout {
+.menu-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  width: 28px;
+  height: 28px;
   padding: 0;
-  border: 0;
+  border: none;
+  border-radius: 5px;
   background: transparent;
   color: #111827;
+  font-size: 22px;
   cursor: pointer;
 }
 
-.menu-button {
-  width: 28px;
-  height: 28px;
-  font-size: 22px;
+.menu-button:hover {
+  color: #0f766e;
+  background: #f1f5f9;
 }
 
-.menu-button svg {
-  width: 22px;
-  height: 22px;
+.menu-button:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 3px;
 }
+
+/* =====================================
+   PAGE TITLE
+===================================== */
 
 .page-title {
   color: #64748b;
   font-size: 20px;
+  font-weight: 400;
 }
 
-/* Notification */
+/* =====================================
+   NOTIFICATION
+===================================== */
 
 .notification {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   width: 30px;
   height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #111827;
   font-size: 21px;
   cursor: pointer;
 }
 
-.notification svg {
-  width: 21px;
-  height: 21px;
+.notification:hover {
+  color: #0f766e;
+  background: #f1f5f9;
+}
+
+.notification:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 3px;
 }
 
 .notification-count {
@@ -79,16 +110,20 @@
   right: -9px;
   display: grid;
   place-items: center;
-  width: 20px;
+  min-width: 20px;
   height: 20px;
+  padding: 0 3px;
+  box-sizing: border-box;
   border-radius: 50%;
   background: #2aa79b;
-  color: #fff;
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
 }
 
-/* User profile */
+/* =====================================
+   SETTINGS AVATAR
+===================================== */
 
 .avatar {
   display: grid;
@@ -96,39 +131,44 @@
   flex-shrink: 0;
   width: 40px;
   height: 40px;
+  padding: 0;
+  border: none;
   border-radius: 50%;
   background: #e5f4f3;
   color: #16a394;
-  font-weight: 700;
-}
-
-.user-info {
-  gap: 12px;
-}
-
-.username {
-  color: #111827;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
 }
 
-.role {
-  padding: 5px 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 20px;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 13px;
-  font-weight: 500;
+.avatar:hover {
+  background: #d5eeeb;
 }
 
-/* Logout button and icon */
+.avatar:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 3px;
+}
+
+/* =====================================
+   LOGOUT BUTTON
+===================================== */
 
 .logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   margin-left: 10px;
+  padding: 0;
+  border: none;
   border-radius: 6px;
+  background: transparent;
+  color: #111827;
+  cursor: pointer;
 }
 
 .logout:hover:not(:disabled) {
@@ -137,21 +177,24 @@
 
 .logout:disabled {
   opacity: 0.55;
-  cursor: default;
+  cursor: not-allowed;
 }
 
-.menu-button:focus-visible,
 .logout:focus-visible {
   outline: 2px solid #0f766e;
   outline-offset: 2px;
 }
+
+/* Logout Icon */
 
 .logout-icon {
   position: relative;
   display: block;
   width: 20px;
   height: 20px;
-  background: linear-gradient(currentColor, currentColor)
+  transform: scale(0.8);
+  background:
+    linear-gradient(currentColor, currentColor)
     7px center / 11px 2px no-repeat;
 }
 
@@ -180,63 +223,59 @@
   border-right: 2px solid currentColor;
   transform: translateY(-50%) rotate(45deg);
 }
-.logout-icon {
-  transform: scale(0.8);
-}
-.profile-menu {
-  position: relative;
-}
 
-.profile-menu > summary {
-  display: grid;
-  place-items: center;
-  list-style: none;
-  cursor: pointer;
-}
+/* =====================================
+   LOGOUT ERROR
+===================================== */
 
-.profile-menu > summary::-webkit-details-marker {
-  display: none;
-}
-
-.profile-menu > summary:focus-visible {
-  outline: 2px solid #0f766e;
-  outline-offset: 3px;
-}
-
-.profile-panel {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 1000;
-  min-width: 200px;
-  padding: 14px 16px;
-  background: #fff;
-  color: #172033;
-  border: 1px solid #dfe4eb;
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
-}
-
-.profile-panel h2 {
-  margin: 0 0 12px;
-  font-size: 15px;
-}
-
-.profile-panel dl {
+.logout-error {
   margin: 0;
-}
-
-.profile-panel dt {
+  color: #dc2626;
   font-size: 12px;
-  color: #64748b;
 }
 
-.profile-panel dd {
-  margin: 2px 0 10px;
-  font-size: 13px;
-  font-weight: 600;
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 0 18px;
+  }
+
+  .navbar-left {
+    gap: 14px;
+  }
+
+  .navbar-right {
+    gap: 12px;
+  }
 }
 
-.profile-panel dd:last-child {
-  margin-bottom: 0;
+@media (max-width: 480px) {
+  .navbar {
+    height: 65px;
+    padding: 0 12px;
+  }
+
+  .navbar-left {
+    gap: 10px;
+  }
+
+  .navbar-right {
+    gap: 9px;
+  }
+
+  .page-title {
+    font-size: 17px;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+  }
+
+  .logout {
+    margin-left: 2px;
+  }
 }

@@ -1,9 +1,9 @@
-import { Component, inject,ChangeDetectorRef  } from '@angular/core';
+import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import {forkJoin,switchMap,map,catchError,startWith,of} from 'rxjs';
-import {Organization,OrganizationService,OrganizationUser,OrganizationTicket,OrganizationTeam,KBArticle,KBArticleVersion} from '../../services/organization';
+import { forkJoin, switchMap, map, catchError, startWith, of } from 'rxjs';
+import { Organization, OrganizationService, OrganizationUser, OrganizationTicket, OrganizationTeam, KBArticle, KBArticleVersion } from '../../services/organization';
 
 interface UserDetails extends OrganizationUser {
   raisedTickets: OrganizationTicket[];
@@ -20,7 +20,8 @@ interface PageData {
   usernames: Record<number, string>;
   ticketStatuses: Record<string, number>;
   totalUsers: number;
-  activeUsers: number;
+  totalTeams: number;
+  totalKB: number;
   totalTickets: number;
   assignedTickets: number;
   unassignedTickets: number;
@@ -42,8 +43,8 @@ export class OrganizationDetails {
   private organizationService = inject(OrganizationService);
   private cdr = inject(ChangeDetectorRef);
 
-  activeTab: 'overview' | 'users' | 'tickets' | 'workload' | 'kb' =
-  'overview';
+  activeTab: 'users' | 'tickets' | 'workload' | 'kb' = 'users';
+ 
 
   userSearch = '';
   ticketSearch = '';
@@ -67,23 +68,25 @@ export class OrganizationDetails {
   kbVersionsLoading = false;
   kbVersionsError = '';
   selectedKBVersion: KBArticleVersion | null = null;
+private emptyPage: PageData = {
+  organization: null,
+  users: [],
+  tickets: [],
+  teams: [],
+  usernames: {},
+  ticketStatuses: {},
 
-  private emptyPage: PageData = {
-    organization: null,
-    users: [],
-    tickets: [],
-    teams: [],
-    usernames: {},
-    ticketStatuses: {},
-    totalUsers: 0,
-    activeUsers: 0,
-    totalTickets: 0,
-    assignedTickets: 0,
-    unassignedTickets: 0,
-    openTickets: 0,
-    loading: false,
-    error: ''
-  };
+  totalUsers: 0,
+  totalTeams: 0,
+  totalKB: 0,
+  totalTickets: 0,
+  assignedTickets: 0,
+  unassignedTickets: 0,
+  openTickets: 0,
+
+  loading: false,
+  error: ''
+};
 
   // Load organization, users and tickets
 
@@ -93,7 +96,7 @@ export class OrganizationDetails {
 
       const id = Number(params.get('id'));
 
-      this.activeTab = 'overview';
+      this.activeTab = 'users';
       this.selectedUser = null;
       this.userSearch = '';
       this.ticketSearch = '';
@@ -119,11 +122,19 @@ export class OrganizationDetails {
         ticketResponse:
           this.organizationService.getAllTickets(),
         teams:
-          this.organizationService.getOrganizationTeams(id)
+          this.organizationService.getOrganizationTeams(id),
+
+        kbResponse:
+          this.organizationService.getKBArticles(id).pipe(
+            catchError(error => {
+              console.error('KB count API error:', error);
+              return of([] as KBArticle[]);
+            })
+          )
 
       }).pipe(
 
-        map(({ organizations, users, ticketResponse , teams }): PageData => {
+        map(({ organizations, users, ticketResponse, teams, kbResponse }): PageData => {
 
           // Selected organization
 
@@ -202,6 +213,13 @@ export class OrganizationDetails {
               item => item['Organization ID'] === id
             );
 
+          // Total KB articles for this organization
+          const kbArticleList: KBArticle[] = Array.isArray(kbResponse)
+            ? kbResponse
+            : (kbResponse?.results ?? []);
+
+          const totalKB = kbArticleList.length;
+
           return {
             organization,
             users: userDetails,
@@ -213,10 +231,8 @@ export class OrganizationDetails {
               ticketSummary?.['Status Breakdown'] ?? {},
 
             totalUsers: userDetails.length,
-
-            activeUsers: userDetails.filter(
-              user => user.is_active
-            ).length,
+            totalTeams: teams.length,
+            totalKB,
 
             totalTickets: organizationTickets.length,
 

@@ -1,3 +1,52 @@
-.superadmin-main{min-height:100vh;margin-left:230px;background:#f8fafc}
-.superadmin-content{padding:24px;min-height:calc(100vh - 74px);box-sizing:border-box}
-@media(max-width:768px){.superadmin-main{margin-left:230px}.superadmin-content{padding:16px}}
+
+:host {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+}
+
+.superadmin-layout {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: #f8fafc;
+}
+
+/* Sidebar */
+.sidebar-container {
+  display: block;
+  flex: 0 0 230px;
+  width: 230px;
+  min-width: 230px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+/* Main area */
+.superadmin-main {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 0;
+  min-width: 0;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+}
+
+/* Dashboard area */
+.superadmin-content {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  background: #f8fafc;
+}
