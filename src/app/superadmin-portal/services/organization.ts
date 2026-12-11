@@ -1,10 +1,9 @@
-import { environment } from '../../../environments/environment';
 
+import { environment } from '../../../environments/environment';
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
-// Organization Interface
 export interface Organization {
   id: number;
   name: string;
@@ -17,7 +16,6 @@ export interface Organization {
   kb_article_count: number;
 }
 
-// User Interface
 export interface OrganizationUser {
   id: number;
   username: string;
@@ -32,7 +30,6 @@ export interface OrganizationUser {
   organization_id: number | null;
 }
 
-// Ticket Interface
 export interface OrganizationTicket {
   id: number;
   ticket_id: string;
@@ -48,7 +45,6 @@ export interface OrganizationTicket {
   created_by_id: number | null;
 }
 
-// Organization Ticket Summary Interface
 export interface OrganizationTicketSummary {
   'Organization ID': number;
   'Organization Name': string;
@@ -56,21 +52,16 @@ export interface OrganizationTicketSummary {
   'Status Breakdown': Record<string, number>;
 }
 
-// Superuser Tickets API Response
 export interface SuperuserTicketsResponse {
   Message: string;
-
   Summary: {
     'Total Organizations': number;
     'Total Tickets': number;
   };
-
   'Organization Breakdown': OrganizationTicketSummary[];
-
   Data: OrganizationTicket[];
 }
 
-// Paginated Users Response
 export interface PaginatedUsersResponse {
   count: number;
   next: string | null;
@@ -78,7 +69,6 @@ export interface PaginatedUsersResponse {
   results: OrganizationUser[];
 }
 
-// Team Member Interface
 export interface TeamMember {
   id: number;
   username: string;
@@ -88,7 +78,6 @@ export interface TeamMember {
   role: string;
 }
 
-// Organization Team Interface
 export interface OrganizationTeam {
   id: number;
   team_name: string;
@@ -96,6 +85,7 @@ export interface OrganizationTeam {
   team_members: number[];
   team_member_details: TeamMember[];
 }
+
 export interface KBArticle {
   id: number;
   organization: number;
@@ -128,17 +118,21 @@ export interface KBArticleVersion {
   created_at: string;
 }
 
+export interface PaginatedKBResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class OrganizationService {
-
   private baseUrl = environment.apiUrl;
 
   constructor(private http: HttpClient) {}
 
-  // Authorization Headers
   private getHeaders(): HttpHeaders {
     const token = localStorage.getItem('access_token');
 
@@ -147,115 +141,96 @@ export class OrganizationService {
     });
   }
 
-  // Get All Organizations + Counts (SINGLE API)
   getOrganizations(): Observable<Organization[]> {
     return this.http.get<Organization[]>(
       `${this.baseUrl}/super_admin_dashboard/organizations/summary/`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
     );
   }
 
-  // Get All Users
-  getUsers(): Observable<
-    OrganizationUser[] | PaginatedUsersResponse
-  > {
-    return this.http.get<
-      OrganizationUser[] | PaginatedUsersResponse
-    >(
+  getUsers(): Observable<OrganizationUser[] | PaginatedUsersResponse> {
+    return this.http.get<OrganizationUser[] | PaginatedUsersResponse>(
       `${this.baseUrl}/auth/users/`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
     );
   }
 
-  // Get All Organization Tickets
   getAllTickets(): Observable<SuperuserTicketsResponse> {
     return this.http.get<SuperuserTicketsResponse>(
       `${this.baseUrl}/superuser/tickets/`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
     );
   }
 
-  // Get Teams By Organization
   getOrganizationTeams(
     organizationId: number
   ): Observable<OrganizationTeam[]> {
     return this.http.get<OrganizationTeam[]>(
       `${this.baseUrl}/super_admin_dashboard/organizations/${organizationId}/teams/`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
     );
   }
 
-  // Get KB Articles By Organization
-  getKBArticles(
-    organizationId: number
-  ): Observable<KBArticle[] | { results: KBArticle[] }> {
-    return this.http.get<KBArticle[] | { results: KBArticle[] }>(
+  // Always returns an array, whether API response is paginated or not.
+  getKBArticles(organizationId: number): Observable<KBArticle[]> {
+    return this.http.get<
+      KBArticle[] | PaginatedKBResponse<KBArticle>
+    >(
       `${this.baseUrl}/kb/articles/?organization_id=${organizationId}`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
+    ).pipe(
+      map(response =>
+        Array.isArray(response) ? response : response?.results ?? []
+      )
     );
   }
 
-  // Get Single KB Article Details
   getKBArticle(
     articleId: number,
     organizationId: number
   ): Observable<KBArticle> {
     return this.http.get<KBArticle>(
       `${this.baseUrl}/kb/articles/${articleId}/?organization_id=${organizationId}`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
     );
   }
 
-  // Get KB Article Version History
+  // Always returns an array.
   getKBVersions(
     articleId: number,
     organizationId: number
-  ): Observable<KBArticleVersion[] | { results: KBArticleVersion[] }> {
-    return this.http.get<KBArticleVersion[] | { results: KBArticleVersion[] }>(
+  ): Observable<KBArticleVersion[]> {
+    return this.http.get<
+      KBArticleVersion[] | PaginatedKBResponse<KBArticleVersion>
+    >(
       `${this.baseUrl}/kb/articles/${articleId}/versions/?organization_id=${organizationId}`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
+    ).pipe(
+      map(response =>
+        Array.isArray(response) ? response : response?.results ?? []
+      )
     );
   }
 
-  // Update Organization Name and AI Access
-
-updateOrganization(
-  id: number,
-  data: {
-    name?: string;
-    ai_enabled?: boolean;
-    is_active?: boolean;
-  }
-): Observable<any> {
-  return this.http.patch(
-    `${this.baseUrl}/organization/${id}/`,
-    data,
-    {
-      headers: this.getHeaders()
+  updateOrganization(
+    id: number,
+    data: {
+      name?: string;
+      ai_enabled?: boolean;
+      is_active?: boolean;
     }
-  );
-}
-  // Delete Organization
+  ): Observable<any> {
+    return this.http.patch(
+      `${this.baseUrl}/organization/${id}/`,
+      data,
+      { headers: this.getHeaders() }
+    );
+  }
+
   deleteOrganization(id: number): Observable<void> {
     return this.http.delete<void>(
       `${this.baseUrl}/organization/${id}/`,
-      {
-        headers: this.getHeaders()
-      }
+      { headers: this.getHeaders() }
     );
   }
 }

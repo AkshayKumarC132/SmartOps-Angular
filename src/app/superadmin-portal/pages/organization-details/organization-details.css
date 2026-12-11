@@ -1278,3 +1278,167 @@ tbody tr:hover {
   }
 }
 
+/* =================================
+   KB TABLE SCROLLBAR
+================================= */
+
+.kb-section .table-wrapper {
+  width: 100%;
+  max-height: 390px;
+  overflow: auto;
+  position: relative;
+  border-radius: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #aebbc8 #f1f5f9;
+}
+
+.kb-section .kb-table {
+  width: 100%;
+  min-width: 680px;
+  border-collapse: collapse;
+}
+
+.kb-section .kb-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f1f5f9;
+}
+
+.kb-section .table-wrapper::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.kb-section .table-wrapper::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.kb-section .table-wrapper::-webkit-scrollbar-thumb {
+  background: #aebbc8;
+  border-radius: 8px;
+}
+
+/* =================================
+   COMPACT KB PAGINATION
+================================= */
+
+.kb-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 0 2px;
+  margin-top: 6px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.kb-pagination-info {
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.kb-pagination-info strong {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.kb-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kb-page-btn,
+.kb-page-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid #dce2e8;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #475569;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.kb-page-number.active {
+  background: #10998f;
+  border-color: #10998f;
+  color: #ffffff;
+}
+
+.kb-page-btn:hover,
+.kb-page-number:hover:not(.active) {
+  background: #eaf7f5;
+  border-color: #10998f;
+  color: #0f766e;
+}
+
+.kb-page-btn:active,
+.kb-page-number:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 768px) {
+  .kb-pagination {
+    justify-content: center;
+  }
+
+  .kb-pagination-info {
+    width: 100%;
+    text-align: center;
+  }
+
+  .kb-pagination-controls {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+/* USERS AND TICKETS TABLE SCROLLBAR */
+
+.section-card:not(.kb-section) .table-wrapper {
+  width: 100%;
+  max-height: 390px;
+  overflow: auto;
+  position: relative;
+  border-radius: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #aebbc8 #f1f5f9;
+}
+
+.section-card:not(.kb-section) .table-wrapper::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.section-card:not(.kb-section) .table-wrapper::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+.section-card:not(.kb-section) .table-wrapper::-webkit-scrollbar-thumb {
+  background: #aebbc8;
+  border-radius: 8px;
+}
+
+.section-card:not(.kb-section) .table-wrapper thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc;
+}
+/* Users and Tickets table scrollbar */
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: auto;
+  max-height: 450px;
+}

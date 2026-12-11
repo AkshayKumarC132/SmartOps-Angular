@@ -1,9 +1,19 @@
+
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, switchMap, map, catchError, startWith, of } from 'rxjs';
-import { Organization, OrganizationService, OrganizationUser, OrganizationTicket, OrganizationTeam, KBArticle, KBArticleVersion } from '../../services/organization';
+
+import {
+  Organization,
+  OrganizationService,
+  OrganizationUser,
+  OrganizationTicket,
+  OrganizationTeam,
+  KBArticle,
+  KBArticleVersion
+} from '../../services/organization';
 
 interface UserDetails extends OrganizationUser {
   raisedTickets: OrganizationTicket[];
@@ -33,28 +43,32 @@ interface PageData {
 @Component({
   selector: 'app-organization-details',
   standalone: true,
-  imports: [CommonModule,FormsModule,RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './organization-details.html',
   styleUrl: './organization-details.css'
 })
 export class OrganizationDetails {
-
   private route = inject(ActivatedRoute);
   private organizationService = inject(OrganizationService);
   private cdr = inject(ChangeDetectorRef);
 
   activeTab: 'users' | 'tickets' | 'workload' | 'kb' = 'users';
- 
 
   userSearch = '';
   ticketSearch = '';
   statusFilter = '';
   priorityFilter = '';
   assignmentFilter = '';
+  // USERS PAGINATION
+ usersCurrentPage = 1;
+ usersPageSize = 10;
+
+// TICKETS PAGINATION
+ticketsCurrentPage = 1;
+ticketsPageSize = 10;
 
   selectedUser: UserDetails | null = null;
 
-  // Knowledge Base variables
   kbArticles: KBArticle[] = [];
   kbLoading = false;
   kbError = '';
@@ -62,38 +76,35 @@ export class OrganizationDetails {
   kbSearch = '';
   kbStatusFilter = '';
   kbCategoryFilter = '';
+  kbCurrentPage = 1;
+  kbPageSize = 10;
 
   selectedKBArticle: KBArticle | null = null;
   kbVersions: KBArticleVersion[] = [];
   kbVersionsLoading = false;
   kbVersionsError = '';
   selectedKBVersion: KBArticleVersion | null = null;
-private emptyPage: PageData = {
-  organization: null,
-  users: [],
-  tickets: [],
-  teams: [],
-  usernames: {},
-  ticketStatuses: {},
 
-  totalUsers: 0,
-  totalTeams: 0,
-  totalKB: 0,
-  totalTickets: 0,
-  assignedTickets: 0,
-  unassignedTickets: 0,
-  openTickets: 0,
-
-  loading: false,
-  error: ''
-};
-
-  // Load organization, users and tickets
+  private emptyPage: PageData = {
+    organization: null,
+    users: [],
+    tickets: [],
+    teams: [],
+    usernames: {},
+    ticketStatuses: {},
+    totalUsers: 0,
+    totalTeams: 0,
+    totalKB: 0,
+    totalTickets: 0,
+    assignedTickets: 0,
+    unassignedTickets: 0,
+    openTickets: 0,
+    loading: false,
+    error: ''
+  };
 
   page$ = this.route.paramMap.pipe(
-
     switchMap(params => {
-
       const id = Number(params.get('id'));
 
       this.activeTab = 'users';
@@ -112,35 +123,20 @@ private emptyPage: PageData = {
       }
 
       return forkJoin({
-
-        organizations:
-          this.organizationService.getOrganizations(),
-
-        users:
-          this.organizationService.getUsers(),
-
-        ticketResponse:
-          this.organizationService.getAllTickets(),
-        teams:
-          this.organizationService.getOrganizationTeams(id),
-
-        kbResponse:
-          this.organizationService.getKBArticles(id).pipe(
-            catchError(error => {
-              console.error('KB count API error:', error);
-              return of([] as KBArticle[]);
-            })
-          )
-
+        organizations: this.organizationService.getOrganizations(),
+        users: this.organizationService.getUsers(),
+        ticketResponse: this.organizationService.getAllTickets(),
+        teams: this.organizationService.getOrganizationTeams(id),
+        kbResponse: this.organizationService.getKBArticles(id).pipe(
+          catchError(error => {
+            console.error('KB count API error:', error);
+            return of([] as KBArticle[]);
+          })
+        )
       }).pipe(
-
         map(({ organizations, users, ticketResponse, teams, kbResponse }): PageData => {
-
-          // Selected organization
-
-          const organization = organizations.find(
-            item => item.id === id
-          ) ?? null;
+          const organization =
+            organizations.find(item => item.id === id) ?? null;
 
           if (!organization) {
             return {
@@ -148,8 +144,6 @@ private emptyPage: PageData = {
               error: 'Organization not found.'
             };
           }
-
-          // Users API response
 
           const allUsers = Array.isArray(users)
             ? users
@@ -159,11 +153,9 @@ private emptyPage: PageData = {
             user => user.organization_id === id
           );
 
-          // Selected organization tickets
-
-          const organizationTickets = ticketResponse.Data.filter(
-            ticket => ticket.organization_id === id
-          );
+          const organizationTickets = (
+            ticketResponse.Data ?? []
+          ).filter(ticket => ticket.organization_id === id);
 
           const usernames: Record<number, string> = {};
 
@@ -171,119 +163,81 @@ private emptyPage: PageData = {
             usernames[user.id] = user.username;
           });
 
-          // User-wise raised and assigned tickets
+          const userDetails: UserDetails[] = organizationUsers.map(user => {
+            const raisedTickets = organizationTickets.filter(
+              ticket => ticket.created_by_id === user.id
+            );
 
-          const userDetails: UserDetails[] =
-            organizationUsers.map(user => {
+            const assignedTickets = organizationTickets.filter(
+              ticket => ticket.assigned_to === user.id
+            );
 
-              const raisedTickets =
-                organizationTickets.filter(
-                  ticket => ticket.created_by_id === user.id
-                );
-
-              const assignedTickets =
-                organizationTickets.filter(
-                  ticket => ticket.assigned_to === user.id
-                );
-
-              return {
-                ...user,
-                raisedTickets,
-                assignedTickets,
-
-                resolvedCount: assignedTickets.filter(
-                  ticket =>
-                    ticket.status === 'Resolved' ||
-                    ticket.status === 'Closed'
-                ).length,
-
-                pendingCount: assignedTickets.filter(
-                  ticket =>
-                    !['Resolved', 'Closed', 'Invalid']
-                      .includes(ticket.status)
-                ).length
-              };
-
-            });
-
-          // Ticket status summary
+            return {
+              ...user,
+              raisedTickets,
+              assignedTickets,
+              resolvedCount: assignedTickets.filter(
+                ticket =>
+                  ticket.status === 'Resolved' ||
+                  ticket.status === 'Closed'
+              ).length,
+              pendingCount: assignedTickets.filter(
+                ticket =>
+                  !['Resolved', 'Closed', 'Invalid'].includes(ticket.status)
+              ).length
+            };
+          });
 
           const ticketSummary =
-            ticketResponse['Organization Breakdown'].find(
+            ticketResponse['Organization Breakdown']?.find(
               item => item['Organization ID'] === id
             );
 
-          // Total KB articles for this organization
-          const kbArticleList: KBArticle[] = Array.isArray(kbResponse)
-            ? kbResponse
-            : (kbResponse?.results ?? []);
-
-          const totalKB = kbArticleList.length;
+          const totalKB = kbResponse.length;
 
           return {
             organization,
             users: userDetails,
             tickets: organizationTickets,
-            teams: teams,
+            teams,
             usernames,
-
-            ticketStatuses:
-              ticketSummary?.['Status Breakdown'] ?? {},
-
+            ticketStatuses: ticketSummary?.['Status Breakdown'] ?? {},
             totalUsers: userDetails.length,
             totalTeams: teams.length,
             totalKB,
-
             totalTickets: organizationTickets.length,
-
             assignedTickets: organizationTickets.filter(
               ticket => ticket.assigned_to !== null
             ).length,
-
             unassignedTickets: organizationTickets.filter(
               ticket => ticket.assigned_to === null
             ).length,
-
             openTickets: organizationTickets.filter(
               ticket => ticket.status === 'Open'
             ).length,
-
             loading: false,
             error: ''
           };
-
         }),
-
         startWith({
           ...this.emptyPage,
           loading: true
         }),
-
         catchError(err => {
-
           console.error('Organization details error:', err);
-
           return of({
             ...this.emptyPage,
             error: 'Unable to load organization details.'
           });
-
         })
-
       );
-
     })
-
   );
 
-  // Search users
-
   filterUsers(users: UserDetails[]): UserDetails[] {
-
     const search = this.userSearch.trim().toLowerCase();
 
     return users.filter(user =>
-
       [
         user.username,
         user.first_name,
@@ -291,161 +245,283 @@ private emptyPage: PageData = {
         user.email,
         user.role
       ].join(' ').toLowerCase().includes(search)
-
     );
-
   }
+  // USERS PAGINATION
 
-  // Search and filter tickets
+getPaginatedUsers(users: UserDetails[]): UserDetails[] {
+  const filteredUsers = this.filterUsers(users);
+
+  const startIndex =
+    (this.usersCurrentPage - 1) * this.usersPageSize;
+
+  return filteredUsers.slice(
+    startIndex,
+    startIndex + this.usersPageSize
+  );
+}
+
+getUsersTotalPages(users: UserDetails[]): number {
+  return Math.max(
+    1,
+    Math.ceil(this.filterUsers(users).length / this.usersPageSize)
+  );
+}
+
+getUsersPageNumbers(users: UserDetails[]): number[] {
+  return Array.from(
+    { length: this.getUsersTotalPages(users) },
+    (_, index) => index + 1
+  );
+}
+
+getUsersStartItem(users: UserDetails[]): number {
+  const total = this.filterUsers(users).length;
+
+  return total === 0
+    ? 0
+    : (this.usersCurrentPage - 1) * this.usersPageSize + 1;
+}
+
+getUsersEndItem(users: UserDetails[]): number {
+  return Math.min(
+    this.usersCurrentPage * this.usersPageSize,
+    this.filterUsers(users).length
+  );
+}
+
+previousUsersPage(): void {
+  if (this.usersCurrentPage > 1) {
+    this.usersCurrentPage--;
+  }
+}
+
+nextUsersPage(users: UserDetails[]): void {
+  if (this.usersCurrentPage < this.getUsersTotalPages(users)) {
+    this.usersCurrentPage++;
+  }
+}
+
+goToUsersPage(page: number, users: UserDetails[]): void {
+  if (page >= 1 && page <= this.getUsersTotalPages(users)) {
+    this.usersCurrentPage = page;
+  }
+}
 
   filterTickets(
     tickets: OrganizationTicket[],
     usernames: Record<number, string>
   ): OrganizationTicket[] {
-
     const search = this.ticketSearch.trim().toLowerCase();
 
     return tickets.filter(ticket => {
-
       const matchesSearch = [
-
         ticket.ticket_id,
         ticket.ticket_name,
         this.getUsername(ticket.created_by_id, usernames),
         this.getUsername(ticket.assigned_to, usernames)
-
       ].join(' ').toLowerCase().includes(search);
 
       const matchesStatus =
-        !this.statusFilter ||
-        ticket.status === this.statusFilter;
+        !this.statusFilter || ticket.status === this.statusFilter;
 
       const matchesPriority =
-        !this.priorityFilter ||
-        ticket.priority === this.priorityFilter;
+        !this.priorityFilter || ticket.priority === this.priorityFilter;
 
       const matchesAssignment =
         !this.assignmentFilter ||
-        (
-          this.assignmentFilter === 'assigned' &&
-          ticket.assigned_to !== null
-        ) ||
-        (
-          this.assignmentFilter === 'unassigned' &&
-          ticket.assigned_to === null
-        );
+        (this.assignmentFilter === 'assigned' && ticket.assigned_to !== null) ||
+        (this.assignmentFilter === 'unassigned' && ticket.assigned_to === null);
 
       return matchesSearch &&
         matchesStatus &&
         matchesPriority &&
         matchesAssignment;
-
     });
-
   }
+  // TICKETS PAGINATION
 
-  // Get username from user ID
+getPaginatedTickets(
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): OrganizationTicket[] {
+
+  const filteredTickets = this.filterTickets(tickets, usernames);
+
+  const startIndex =
+    (this.ticketsCurrentPage - 1) * this.ticketsPageSize;
+
+  return filteredTickets.slice(
+    startIndex,
+    startIndex + this.ticketsPageSize
+  );
+}
+
+getTicketsTotalPages(
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): number {
+  return Math.max(
+    1,
+    Math.ceil(
+      this.filterTickets(tickets, usernames).length / this.ticketsPageSize
+    )
+  );
+}
+
+getTicketsPageNumbers(
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): number[] {
+  return Array.from(
+    { length: this.getTicketsTotalPages(tickets, usernames) },
+    (_, index) => index + 1
+  );
+}
+
+getTicketsStartItem(
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): number {
+  const total = this.filterTickets(tickets, usernames).length;
+
+  return total === 0
+    ? 0
+    : (this.ticketsCurrentPage - 1) * this.ticketsPageSize + 1;
+}
+
+getTicketsEndItem(
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): number {
+  return Math.min(
+    this.ticketsCurrentPage * this.ticketsPageSize,
+    this.filterTickets(tickets, usernames).length
+  );
+}
+
+previousTicketsPage(): void {
+  if (this.ticketsCurrentPage > 1) {
+    this.ticketsCurrentPage--;
+  }
+}
+
+nextTicketsPage(
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): void {
+  if (
+    this.ticketsCurrentPage <
+    this.getTicketsTotalPages(tickets, usernames)
+  ) {
+    this.ticketsCurrentPage++;
+  }
+}
+
+goToTicketsPage(
+  page: number,
+  tickets: OrganizationTicket[],
+  usernames: Record<number, string>
+): void {
+  if (
+    page >= 1 &&
+    page <= this.getTicketsTotalPages(tickets, usernames)
+  ) {
+    this.ticketsCurrentPage = page;
+  }
+}
 
   getUsername(
     id: number | null,
     usernames: Record<number, string>
   ): string {
-
     if (id === null) {
       return '—';
     }
 
     return usernames[id] || `User #${id}`;
-
   }
-
-  // Get team members
 
   getTeamMembers(users: UserDetails[]): UserDetails[] {
-
-    return users.filter(
-      user => user.role === 'Team Member'
-    );
-
+    return users.filter(user => user.role === 'Team Member');
   }
-
-  // Open user information popup
 
   viewUser(user: UserDetails): void {
-
-    this.selectedUser = user;
-
+  this.selectedUser = user;
+  console.log('Selected User:', this.selectedUser);
   }
-
-  // Close user information popup
 
   closeUser(): void {
-
     this.selectedUser = null;
-
   }
 
-
-  // Load KB Articles for selected organization
+  // Load KB Articles
   loadKBArticles(organizationId: number): void {
     this.kbLoading = true;
     this.kbError = '';
     this.kbArticles = [];
     this.selectedKBArticle = null;
+    this.selectedKBVersion = null;
     this.kbVersions = [];
+    this.kbSearch = '';
+    this.kbCategoryFilter = '';
+    this.kbStatusFilter = '';
 
     this.organizationService.getKBArticles(organizationId).subscribe({
-      next: (response) => {
-        this.kbArticles = Array.isArray(response)
-          ? response
-          : response.results;
-
+      next: articles => {
+        this.kbArticles = Array.isArray(articles) ? articles : [];
         this.kbLoading = false;
 
-        console.log('KB Articles loaded:', this.kbArticles);
+        console.log('KB Articles API response:', articles);
+        console.log('KB Articles count:', this.kbArticles.length);
+        console.log('Filtered KB Articles:', this.filteredKBArticles.length);
 
         this.cdr.detectChanges();
       },
-      error: (error) => {
+      error: error => {
         console.error('KB Articles API error:', error);
 
-        this.kbError = 'Unable to load Knowledge Base articles.';
-        this.kbLoading = false;
+        this.kbError =
+          error.status === 401
+            ? 'Session expired. Please login again.'
+            : error.status === 403
+              ? 'You do not have permission to view KB articles.'
+              : 'Unable to load Knowledge Base articles.';
 
+        this.kbLoading = false;
         this.cdr.detectChanges();
       }
     });
   }
 
-// Open KB Tab and Load Articles
-openKB(organizationId: number): void {
-  this.activeTab = 'kb';
-  this.loadKBArticles(organizationId);
-}
-// Get article count by status
-getKBCount(status: string): number {
-  return this.kbArticles.filter(
-    article => article.status?.toLowerCase() === status
-  ).length;
-}
+  openKB(organizationId: number): void {
+    this.activeTab = 'kb';
+    this.loadKBArticles(organizationId);
+  }
 
-// Get unique article categories
-get kbCategories(): string[] {
-  return [...new Set(
-    this.kbArticles
-      .map(article => article.category)
-      .filter(category => !!category)
-  )].sort();
-}
+  getKBCount(status: string): number {
+    return this.kbArticles.filter(
+      article => (article.status || '').toLowerCase() === status.toLowerCase()
+    ).length;
+  }
 
-// Search and filter KB articles
+  get kbCategories(): string[] {
+    return [
+      ...new Set(
+        this.kbArticles
+          .map(article => article.category)
+          .filter(category => !!category)
+      )
+    ].sort();
+  }
+  // Search and filter KB articles
 get filteredKBArticles(): KBArticle[] {
   const search = this.kbSearch.trim().toLowerCase();
 
   return this.kbArticles.filter(article => {
     const matchesSearch =
       !search ||
-      article.title.toLowerCase().includes(search) ||
+      (article.title || '').toLowerCase().includes(search) ||
       (article.summary || '').toLowerCase().includes(search);
 
     const matchesCategory =
@@ -454,37 +530,92 @@ get filteredKBArticles(): KBArticle[] {
 
     const matchesStatus =
       !this.kbStatusFilter ||
-      article.status.toLowerCase() === this.kbStatusFilter;
+      article.status?.toLowerCase() === this.kbStatusFilter;
 
     return matchesSearch && matchesCategory && matchesStatus;
   });
 }
 
-// Clear KB filters
-clearKBFilters(): void {
-  this.kbSearch = '';
-  this.kbCategoryFilter = '';
-  this.kbStatusFilter = '';
+// Total pages
+get kbTotalPages(): number {
+  return Math.max(
+    1,
+    Math.ceil(this.filteredKBArticles.length / this.kbPageSize)
+  );
 }
-  // Open tickets tab with filter
+
+// Current page articles
+get paginatedKBArticles(): KBArticle[] {
+  const startIndex =
+    (this.kbCurrentPage - 1) * this.kbPageSize;
+
+  return this.filteredKBArticles.slice(
+    startIndex,
+    startIndex + this.kbPageSize
+  );
+}
+
+// Page numbers
+get kbPageNumbers(): number[] {
+  return Array.from(
+    { length: this.kbTotalPages },
+    (_, index) => index + 1
+  );
+}
+// First article number
+get kbStartItem(): number {
+  return this.filteredKBArticles.length === 0
+    ? 0
+    : (this.kbCurrentPage - 1) * this.kbPageSize + 1;
+}
+
+// Last article number
+get kbEndItem(): number {
+  return Math.min(
+    this.kbCurrentPage * this.kbPageSize,
+    this.filteredKBArticles.length
+  );
+}
+
+// Previous page
+previousKBPage(): void {
+  if (this.kbCurrentPage > 1) {
+    this.kbCurrentPage--;
+  }
+}
+
+// Next page
+nextKBPage(): void {
+  if (this.kbCurrentPage < this.kbTotalPages) {
+    this.kbCurrentPage++;
+  }
+}
+
+// Select page
+goToKBPage(page: number): void {
+  if (page >= 1 && page <= this.kbTotalPages) {
+    this.kbCurrentPage = page;
+  }
+}
+  clearKBFilters(): void {
+    this.kbSearch = '';
+    this.kbCategoryFilter = '';
+    this.kbStatusFilter = '';
+  }
 
   openTickets(assignment = '', status = ''): void {
-
     this.activeTab = 'tickets';
-
     this.assignmentFilter = assignment;
     this.statusFilter = status;
     this.priorityFilter = '';
     this.ticketSearch = '';
-
   }
-   getTeamTickets(
+
+  getTeamTickets(
     team: OrganizationTeam,
     tickets: OrganizationTicket[]
   ): OrganizationTicket[] {
-    return tickets.filter(
-      ticket => ticket.team === team.team_name
-    );
+    return tickets.filter(ticket => ticket.team === team.team_name);
   }
 
   getTeamAssignedCount(
@@ -523,27 +654,27 @@ clearKBFilters(): void {
       ticket => ticket.assigned_to === memberId
     );
   }
+
   getMemberPendingCount(
-  memberId: number,
-  team: OrganizationTeam,
-  tickets: OrganizationTicket[]
-): number {
-  return this.getMemberTeamTickets(memberId, team, tickets).filter(
-    ticket => !['Resolved', 'Closed', 'Invalid'].includes(ticket.status)
-  ).length;
-}
+    memberId: number,
+    team: OrganizationTeam,
+    tickets: OrganizationTicket[]
+  ): number {
+    return this.getMemberTeamTickets(memberId, team, tickets).filter(
+      ticket => !['Resolved', 'Closed', 'Invalid'].includes(ticket.status)
+    ).length;
+  }
 
-getMemberResolvedCount(
-  memberId: number,
-  team: OrganizationTeam,
-  tickets: OrganizationTicket[]
-): number {
-  return this.getMemberTeamTickets(memberId, team, tickets).filter(
-    ticket => ['Resolved', 'Closed'].includes(ticket.status)
-  ).length;
-}
+  getMemberResolvedCount(
+    memberId: number,
+    team: OrganizationTeam,
+    tickets: OrganizationTicket[]
+  ): number {
+    return this.getMemberTeamTickets(memberId, team, tickets).filter(
+      ticket => ['Resolved', 'Closed'].includes(ticket.status)
+    ).length;
+  }
 
-  // Open selected KB article and load its version history
   openKBArticle(article: KBArticle, organizationId: number): void {
     this.selectedKBArticle = article;
     this.selectedKBVersion = null;
@@ -555,13 +686,14 @@ getMemberResolvedCount(
       article.id,
       organizationId
     ).subscribe({
-      next: (details) => {
+      next: details => {
         this.selectedKBArticle = details;
         this.cdr.detectChanges();
       },
-      error: (error) => {
+      error: error => {
         console.error('Article details error:', error);
         this.kbVersionsError = 'Unable to load complete article details.';
+        this.cdr.detectChanges();
       }
     });
 
@@ -569,15 +701,14 @@ getMemberResolvedCount(
       article.id,
       organizationId
     ).subscribe({
-      next: (response) => {
-        this.kbVersions = Array.isArray(response)
-          ? response
-          : response.results;
-
+      next: versions => {
+        this.kbVersions = Array.isArray(versions) ? versions : [];
         this.kbVersionsLoading = false;
+
+        console.log('KB Versions:', this.kbVersions);
         this.cdr.detectChanges();
       },
-      error: (error) => {
+      error: error => {
         console.error('Article versions error:', error);
         this.kbVersionsError = 'Unable to load article versions.';
         this.kbVersionsLoading = false;
@@ -586,17 +717,14 @@ getMemberResolvedCount(
     });
   }
 
-  // View a previous version
   viewKBVersion(version: KBArticleVersion): void {
     this.selectedKBVersion = version;
   }
 
-  // Return to current article content
   viewCurrentKBArticle(): void {
     this.selectedKBVersion = null;
   }
 
-  // Close article details and return to article list
   closeKBArticle(): void {
     this.selectedKBArticle = null;
     this.selectedKBVersion = null;
@@ -604,22 +732,18 @@ getMemberResolvedCount(
     this.kbVersionsError = '';
   }
 
-  // Get displayed article title
   get displayedKBTitle(): string {
     return this.selectedKBVersion?.title ||
       this.selectedKBArticle?.title || '';
   }
 
-  // Get displayed article content
   get displayedKBContent(): string {
     return this.selectedKBVersion?.content ||
       this.selectedKBArticle?.content || '';
   }
 
-  // Get displayed summary
   get displayedKBSummary(): string {
     return this.selectedKBVersion?.summary ||
       this.selectedKBArticle?.summary || '';
   }
-
 }
