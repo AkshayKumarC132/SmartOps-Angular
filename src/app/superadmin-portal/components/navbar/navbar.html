@@ -1,54 +1,76 @@
+
 <div class="navbar">
+
+  <!-- Left Section -->
   <div class="navbar-left">
-    <button class="menu-button" type="button" aria-label="Open menu">
+
+    <!-- Hamburger Button -->
+    <button
+      class="menu-button"
+      type="button"
+      aria-label="Toggle sidebar"
+      title="Toggle sidebar"
+      (click)="toggleSidebar()"
+    >
       ☰
     </button>
 
     <span class="page-title">SmartOps Hub</span>
+
   </div>
 
+  <!-- Right Section -->
   <div class="navbar-right">
-    <div class="notification">
+
+    <!-- Notification Bell -->
+    <button
+      type="button"
+      class="notification"
+      aria-label="Open notifications"
+      title="Notifications"
+      (click)="openNotifications()"
+    >
       🔔
+
       @if (notificationService.unreadCount$ | async; as unreadCount) {
-        <span class="notification-count">{{ unreadCount }}</span>
+        @if (unreadCount > 0) {
+          <span class="notification-count">
+            {{ unreadCount }}
+          </span>
+        }
       }
-    </div>
+    </button>
 
-    <details class="profile-menu">
-      <summary class="avatar" aria-label="Toggle profile">
-        S
-      </summary>
+    <!-- Settings Avatar -->
+    <button
+      type="button"
+      class="avatar"
+      aria-label="Open settings"
+      title="Settings"
+      (click)="openSettings()"
+    >
+      S
+    </button>
 
-      <div class="profile-panel">
-        <h2>Profile</h2>
-
-        <dl>
-          <dt>Username</dt>
-          <dd>super_admin</dd>
-
-          <dt>Role</dt>
-          <dd>Super Admin</dd>
-        </dl>
-      </div>
-    </details>
-
-    <div class="user-info">
-      <span class="username">super_admin</span>
-    </div>
-
+    <!-- Logout Button -->
     <button
       type="button"
       class="logout"
       aria-label="Log out"
+      title="Logout"
       (click)="logout()"
       [disabled]="loggingOut"
     >
       <span class="logout-icon" aria-hidden="true"></span>
     </button>
 
+    <!-- Logout Error -->
     @if (logoutError) {
-      <p role="alert">{{ logoutError }}</p>
+      <p class="logout-error" role="alert">
+        {{ logoutError }}
+      </p>
     }
+
   </div>
+
 </div>

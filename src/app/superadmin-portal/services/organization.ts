@@ -232,11 +232,13 @@ export class OrganizationService {
   }
 
   // Update Organization Name and AI Access
+
 updateOrganization(
   id: number,
   data: {
-    name: string;
-    ai_enabled: boolean;
+    name?: string;
+    ai_enabled?: boolean;
+    is_active?: boolean;
   }
 ): Observable<any> {
   return this.http.patch(

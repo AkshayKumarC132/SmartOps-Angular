@@ -1,7 +1,19 @@
-<app-sidebar></app-sidebar>
-<div class="superadmin-main">
-  <app-navbar></app-navbar>
-  <main class="superadmin-content">
-    <router-outlet></router-outlet>
-  </main>
+<div class="superadmin-layout">
+
+  @if (sidebarOpen) {
+    <app-sidebar class="sidebar-container"></app-sidebar>
+  }
+
+  <div class="superadmin-main">
+
+    <app-navbar
+      (sidebarToggle)="toggleSidebar()">
+    </app-navbar>
+
+    <main class="superadmin-content">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
 </div>

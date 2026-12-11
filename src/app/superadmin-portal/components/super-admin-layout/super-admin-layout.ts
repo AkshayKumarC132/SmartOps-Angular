@@ -10,4 +10,10 @@ import { Navbar } from '../navbar/navbar';
   templateUrl: './super-admin-layout.html',
   styleUrl: './super-admin-layout.css'
 })
-export class SuperAdminLayout {}
+export class SuperAdminLayout {
+  sidebarOpen = true;
+
+  toggleSidebar(): void {
+    this.sidebarOpen = !this.sidebarOpen;
+  }
+}
