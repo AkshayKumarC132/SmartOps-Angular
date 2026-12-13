@@ -3,23 +3,14 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import Swal from 'sweetalert2';
-import { AIProviderConfig, AIProviderName, AIProviderPayload, AIProviderService } from '../../services/ai-provider.service';
 import { AuthService } from '../../services/auth.service';
-
-interface ProviderRequest {
-  provider_name: string;
-  model_name: string;
-  reason: string;
-  submitted_at: string;
-  status: 'pending' | 'approved' | 'rejected';
-}
-
-interface ProviderForm {
-  model_name: string;
-  base_url: string;
-  api_key: string;
-  is_active: boolean;
-}
+import {
+  AIProviderRequest,
+  AIProviderService,
+  PlatformAIProvider,
+  AvailableAIProvider,
+  OrganizationProviderState
+} from '../../services/ai-provider.service';
 
 @Component({
   selector: 'app-ai-providers',
@@ -29,69 +20,215 @@ interface ProviderForm {
   styleUrl: './ai-providers.css'
 })
 export class AiProviders implements OnInit {
-  readonly providerNames: AIProviderName[] = ['OPENAI', 'OLLAMA'];
-  configurations: AIProviderConfig[] = [];
-  forms: Record<AIProviderName, ProviderForm> = {
-    OPENAI: { model_name: 'gpt-4o-mini', base_url: '', api_key: '', is_active: true },
-    OLLAMA: { model_name: 'llama3.2:latest', base_url: 'http://localhost:11434', api_key: '', is_active: true }
-  };
+  availableProviders: AvailableAIProvider[] = [];
+  platformProviders: PlatformAIProvider[] = [];
+  isPlatformSuperuser = false;
+  editingProviderId: number | null = null;
+  showPlatformForm = false;
+  providerForm = { provider: '', model_name: '', base_url: '', api_key: '', is_active: true, is_platform_wide: true, is_platform_default: false };
+  reviewNotes: Record<number, string> = {};
+  savingPlatformProvider = false;
+  providerRequests: AIProviderRequest[] = [];
+  selectionState: OrganizationProviderState | null = null;
+
   loading = false;
-  saving: AIProviderName | null = null;
+  selectingProviderId: number | null = null;
   loadError = '';
-  showApiKey: Record<AIProviderName, boolean> = { OPENAI: false, OLLAMA: false };
 
   showRequestModal = false;
   requestProviderName = '';
   requestModelName = '';
   requestReason = '';
   requestSubmitting = false;
-  providerRequests: ProviderRequest[] = [];
 
   constructor(
     private readonly providerService: AIProviderService,
     private readonly authService: AuthService,
     private readonly cdr: ChangeDetectorRef
-  ) {}
+  ) {
+    // Admin Portal platform mode is reserved for an Admin account explicitly flagged as superuser.
+    const user: any = this.authService.getUser();
+    const role = String(user?.role ?? user?.Role ?? '').trim().toLowerCase();
+    const rawSuperuser = user?.is_superuser ?? user?.Is_Superuser ?? user?.['Is Superuser'] ?? user?.['Is SuperUser'] ?? user?.isSuperuser;
+    const isSuperuser = rawSuperuser === true || String(rawSuperuser).trim().toLowerCase() === 'true';
+    this.isPlatformSuperuser = role === 'admin' && isSuperuser;
+  }
 
   ngOnInit(): void {
-    this.loadConfigurations();
-    try {
-      const saved = localStorage.getItem('smartops_ai_provider_requests');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        this.providerRequests = Array.isArray(parsed) ? parsed.map((item: any) => ({
-          ...item,
-          status: this.normalizeRequestStatus(item?.status)
-        })) : [];
-      } else {
-        // Migrate the earlier single-request local preview into the request list.
-        const legacy = localStorage.getItem('smartops_pending_ai_provider_request');
-        if (legacy) {
-          const item = JSON.parse(legacy);
-          this.providerRequests = [{ ...item, status: 'pending' }];
-          localStorage.setItem('smartops_ai_provider_requests', JSON.stringify(this.providerRequests));
-        }
+    this.loadProviderData();
+  }
+
+  loadProviderData(): void {
+    this.loading = true;
+    this.loadError = '';
+
+    if (this.isPlatformSuperuser) {
+      this.loadPlatformData();
+      return;
+    }
+
+    this.providerService.getAvailableProviders().subscribe({
+      next: response => {
+        this.availableProviders = Array.isArray(response?.available_providers)
+          ? response.available_providers
+          : [];
+        this.providerRequests = Array.isArray(response?.provider_requests)
+          ? response.provider_requests
+          : [];
+        this.loadSelection();
+      },
+      error: error => {
+        this.loadError = this.errorMessage(error, 'Could not load available AI providers.');
+        this.loading = false;
+        this.cdr.markForCheck();
       }
-    } catch { this.providerRequests = []; }
+    });
   }
 
-  get canRequestNewProvider(): boolean {
-    const user = this.authService.getUser() as any;
-    const rawSuperuser = user?.is_superuser ?? user?.['Is Superuser'];
-    const isNonSuperuser = rawSuperuser === false || rawSuperuser === 'false' || rawSuperuser === 0;
-    const role = String(user?.Role ?? user?.role ?? '').trim().toLowerCase();
-    return isNonSuperuser && role === 'admin';
+  private loadPlatformData(): void {
+    this.providerService.getPlatformProviders().subscribe({
+      next: providers => {
+        this.platformProviders = Array.isArray(providers) ? providers : [];
+        // Platform Admins do not use the organization provider-request panel.
+        this.providerRequests = [];
+        this.loading = false;
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.loadError = this.errorMessage(error, 'Could not load platform AI provider configurations.');
+        this.loading = false;
+        this.cdr.markForCheck();
+      }
+    });
   }
 
-  get requestCount(): number { return this.providerRequests.length; }
-
-  normalizeRequestStatus(status: unknown): 'pending' | 'approved' | 'rejected' {
-    const value = String(status ?? 'pending').trim().toLowerCase();
-    return value === 'approved' || value === 'rejected' ? value : 'pending';
+  openCreateProvider(): void {
+    this.editingProviderId = null;
+    this.showPlatformForm = true;
+    this.providerForm = { provider: '', model_name: '', base_url: '', api_key: '', is_active: true, is_platform_wide: true, is_platform_default: false };
+    this.showRequestModal = false;
   }
 
-  requestStatusLabel(status: ProviderRequest['status']): string {
-    return status === 'approved' ? 'Approved' : status === 'rejected' ? 'Rejected' : 'Pending';
+  editPlatformProvider(provider: PlatformAIProvider): void {
+    this.editingProviderId = provider.id;
+    this.showPlatformForm = true;
+    this.providerForm = { provider: provider.provider, model_name: provider.model_name, base_url: provider.base_url || '', api_key: '', is_active: provider.is_active, is_platform_wide: provider.is_platform_wide, is_platform_default: provider.is_platform_default };
+  }
+
+  savePlatformProvider(): void {
+    const payload: any = { ...this.providerForm };
+    if (!payload.api_key) delete payload.api_key;
+    this.savingPlatformProvider = true;
+    const request = this.editingProviderId
+      ? this.providerService.updatePlatformProvider(this.editingProviderId, payload)
+      : this.providerService.createPlatformProvider(payload);
+    request.pipe(finalize(() => { this.savingPlatformProvider = false; this.cdr.markForCheck(); })).subscribe({
+      next: () => {
+        this.providerForm = { provider: '', model_name: '', base_url: '', api_key: '', is_active: true, is_platform_wide: true, is_platform_default: false };
+        this.editingProviderId = null;
+        this.showPlatformForm = false;
+        void Swal.fire('Saved', 'Platform AI provider configuration saved.', 'success');
+        this.loadProviderData();
+      },
+      error: error => void Swal.fire('Unable to save provider', this.errorMessage(error, 'Check the provider configuration.'), 'error')
+    });
+  }
+
+  deletePlatformProvider(provider: PlatformAIProvider): void {
+    void Swal.fire({ title: `Delete ${provider.provider}?`, text: 'This will remove the platform provider configuration.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete' }).then(result => {
+      if (!result.isConfirmed) return;
+      this.providerService.deletePlatformProvider(provider.id).subscribe({
+        next: () => { void Swal.fire('Deleted', 'Provider configuration deleted.', 'success'); this.loadProviderData(); },
+        error: error => void Swal.fire('Unable to delete', this.errorMessage(error, 'Provider could not be deleted.'), 'error')
+      });
+    });
+  }
+
+  reviewRequest(request: AIProviderRequest, status: 'APPROVED' | 'REJECTED'): void {
+    const notes = this.reviewNotes[request.id] || '';
+    this.providerService.reviewProviderRequest(request.id, status, notes).subscribe({
+      next: updated => {
+        this.providerRequests = this.providerRequests.map(item => item.id === updated.id ? updated : item);
+        void Swal.fire('Request updated', `Provider request ${status.toLowerCase()}.`, 'success');
+      },
+      error: error => void Swal.fire('Review failed', this.errorMessage(error, 'Could not update provider request.'), 'error')
+    });
+  }
+
+  private loadSelection(): void {
+    this.providerService.getOrganizationSelection().pipe(finalize(() => {
+      this.loading = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: state => {
+        this.selectionState = state;
+      },
+      error: error => {
+        this.loadError = this.errorMessage(error, 'Could not load your organization AI provider selection.');
+      }
+    });
+  }
+
+  get selectedProviderId(): number | null {
+    return this.selectionState?.selection?.provider_config ?? null;
+  }
+
+  get effectiveProvider(): AvailableAIProvider | null {
+    return this.selectionState?.effective_provider ?? null;
+  }
+
+  get usesPlatformDefault(): boolean {
+    return this.selectionState?.uses_platform_default ?? true;
+  }
+
+  get pendingRequestCount(): number {
+    return this.providerRequests.filter(request => request.status === 'PENDING').length;
+  }
+
+  isSelected(provider: AvailableAIProvider): boolean {
+    return this.selectedProviderId === provider.id;
+  }
+
+  isEffective(provider: AvailableAIProvider): boolean {
+    return this.effectiveProvider?.id === provider.id;
+  }
+
+  selectProvider(provider: AvailableAIProvider): void {
+    if (this.isSelected(provider) || this.selectingProviderId !== null) return;
+
+    void Swal.fire({
+      title: 'Change organization AI provider?',
+      text: `Use ${this.label(provider.provider)} (${provider.model_name}) for your organization?`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Use this provider',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#245fc5'
+    }).then(result => {
+      if (!result.isConfirmed) return;
+
+      this.selectingProviderId = provider.id;
+      this.providerService.selectOrganizationProvider(provider.id).pipe(finalize(() => {
+        this.selectingProviderId = null;
+        this.cdr.markForCheck();
+      })).subscribe({
+        next: () => {
+          void Swal.fire({
+            icon: 'success',
+            title: 'Organization provider updated',
+            text: `${this.label(provider.provider)} is now selected for your organization.`,
+            timer: 1700,
+            showConfirmButton: false
+          });
+          this.loadProviderData();
+        },
+        error: error => void Swal.fire(
+          'Unable to select provider',
+          this.errorMessage(error, 'The provider could not be selected. Check that it is still available to your organization.'),
+          'error'
+        )
+      });
+    });
   }
 
   openRequestModal(): void {
@@ -106,168 +243,83 @@ export class AiProviders implements OnInit {
   }
 
   submitProviderRequest(): void {
-    const providerName = this.requestProviderName.trim();
+    const provider = this.requestProviderName.trim();
+    const model = this.requestModelName.trim();
     const reason = this.requestReason.trim();
-    if (!providerName || !reason) {
-      void Swal.fire('Required fields missing', 'Provider name and reason are required. Model name is optional.', 'warning');
+
+    if (!provider || !model || !reason) {
+      void Swal.fire(
+        'Required fields missing',
+        'Provider name, model name, and reason are required.',
+        'warning'
+      );
       return;
     }
 
-    // The current backend does not expose a provider-request/approval endpoint.
-    // Keep a local draft so the requested UI flow can be previewed without falsely
-    // claiming that Super Admin has received a server-side request.
-    const request = {
-      provider_name: providerName,
-      model_name: this.requestModelName.trim(),
-      reason,
-      submitted_at: new Date().toISOString(),
-      status: 'pending' as const
-    };
     this.requestSubmitting = true;
-    this.providerRequests = [request, ...this.providerRequests];
-    try { localStorage.setItem('smartops_ai_provider_requests', JSON.stringify(this.providerRequests)); } catch { /* storage may be unavailable */ }
-    this.showRequestModal = false;
-    this.requestSubmitting = false;
-    void Swal.fire({
-      icon: 'success',
-      title: 'Request submitted',
-      text: 'Request submitted to Super Admin',
-      timer: 2000,
-      showConfirmButton: false
-    });
-  }
-
-  loadConfigurations(): void {
-    this.loading = true;
-    this.loadError = '';
-    this.providerService.getConfigurations().pipe(finalize(() => {
-      this.loading = false;
+    this.providerService.submitProviderRequest({
+      requested_provider: provider,
+      requested_model: model,
+      reason
+    }).pipe(finalize(() => {
+      this.requestSubmitting = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: configs => {
-        this.configurations = Array.isArray(configs) ? configs : [];
-        for (const config of this.configurations) {
-          this.forms[config.provider] = {
-            model_name: config.model_name || '',
-            base_url: config.base_url || '',
-            api_key: '',
-            is_active: config.is_active
-          };
-        }
+      next: request => {
+        this.providerRequests = [request, ...this.providerRequests];
+        this.showRequestModal = false;
+        void Swal.fire({
+          icon: 'success',
+          title: 'Request submitted',
+          text: 'Your request has been sent to the platform Super Admin for review.',
+          timer: 1900,
+          showConfirmButton: false
+        });
+        this.loadProviderData();
       },
-      error: error => this.loadError = this.errorMessage(error, 'Could not load AI provider configurations.')
+      error: error => void Swal.fire(
+        'Request not submitted',
+        this.errorMessage(error, 'The provider request could not be submitted.'),
+        'error'
+      )
     });
   }
 
-  configFor(provider: AIProviderName): AIProviderConfig | undefined {
-    return this.configurations.find(config => config.provider === provider);
-  }
-
-  save(provider: AIProviderName): void {
-    const form = this.forms[provider];
-    if (!form.model_name.trim()) {
-      void Swal.fire('Model required', 'Enter a model name before saving.', 'warning');
-      return;
-    }
-    if (provider === 'OLLAMA' && !form.base_url.trim()) {
-      void Swal.fire('Base URL required', 'Enter the Ollama server URL.', 'warning');
-      return;
-    }
-    const existing = this.configFor(provider);
-    const payload: AIProviderPayload = {
-      provider,
-      model_name: form.model_name.trim(),
-      is_active: form.is_active,
-      // Preserve an existing default selection when editing its configuration.
-      is_default: existing?.is_default ?? false,
-      base_url: form.base_url.trim() || null
+  label(provider: string): string {
+    const known: Record<string, string> = {
+      OPENAI: 'OpenAI',
+      OLLAMA: 'Ollama'
     };
-    if (form.api_key.trim()) payload.api_key = form.api_key.trim();
-    this.saving = provider;
-    const request = existing
-      ? this.providerService.updateConfiguration(existing.id, payload)
-      : this.providerService.createConfiguration(payload);
-    request.pipe(finalize(() => {
-      this.saving = null;
-      this.cdr.markForCheck();
-    })).subscribe({
-      next: () => {
-        this.forms[provider].api_key = '';
-        void Swal.fire({ icon: 'success', title: 'Configuration saved', text: `${this.label(provider)} settings were saved.`, timer: 1600, showConfirmButton: false });
-        this.loadConfigurations();
-      },
-      error: error => void Swal.fire('Unable to save', this.errorMessage(error, 'The provider configuration could not be saved.'), 'error')
-    });
+    return known[provider.toUpperCase()] ?? provider;
   }
 
-  setDefault(provider: AIProviderName): void {
-    const config = this.configFor(provider);
-    if (!config) {
-      void Swal.fire('Save configuration first', `Configure ${this.label(provider)} before selecting it as the default.`, 'info');
-      return;
-    }
-    if (!config.is_active) {
-      void Swal.fire('Provider is inactive', 'Activate this provider before making it the default.', 'warning');
-      return;
-    }
-    const form = this.forms[provider];
-    const payload: AIProviderPayload = {
-      provider,
-      model_name: form.model_name.trim() || config.model_name,
-      is_active: true,
-      is_default: true,
-      base_url: form.base_url.trim() || null
-    };
-    this.saving = provider;
-    this.providerService.updateConfiguration(config.id, payload).pipe(finalize(() => {
-      this.saving = null;
-      this.cdr.markForCheck();
-    })).subscribe({
-      next: () => {
-        void Swal.fire({ icon: 'success', title: 'Default provider updated', text: `${this.label(provider)} is now the organization's default AI provider.`, timer: 1800, showConfirmButton: false });
-        this.loadConfigurations();
-      },
-      error: error => void Swal.fire('Unable to select provider', this.errorMessage(error, 'The default provider could not be updated.'), 'error')
-    });
+  requestStatusLabel(status: AIProviderRequest['status']): string {
+    return status === 'APPROVED' ? 'Approved' : status === 'REJECTED' ? 'Rejected' : 'Pending';
   }
 
-  toggleActive(provider: AIProviderName, active: boolean): void {
-    const config = this.configFor(provider);
-    if (!config) { this.forms[provider].is_active = active; return; }
-    if (!active && config.is_default) {
-      this.forms[provider].is_active = true;
-      void Swal.fire('Default provider cannot be deactivated', 'Select another active provider as the default first.', 'warning');
-      return;
-    }
-    const form = this.forms[provider];
-    const payload: AIProviderPayload = {
-      provider,
-      model_name: form.model_name.trim() || config.model_name,
-      is_active: active,
-      is_default: config.is_default,
-      base_url: form.base_url.trim() || null
-    };
-    this.saving = provider;
-    this.providerService.updateConfiguration(config.id, payload).pipe(finalize(() => {
-      this.saving = null;
-      this.cdr.markForCheck();
-    })).subscribe({
-      next: () => this.loadConfigurations(),
-      error: error => {
-        this.forms[provider].is_active = config.is_active;
-        void Swal.fire('Unable to update status', this.errorMessage(error, 'Provider status could not be updated.'), 'error');
-      }
-    });
+  requestStatusClass(status: AIProviderRequest['status']): string {
+    return status.toLowerCase();
   }
 
-  label(provider: AIProviderName): string { return provider === 'OPENAI' ? 'OpenAI' : 'Ollama'; }
+  trackProvider(_index: number, provider: AvailableAIProvider): number {
+    return provider.id;
+  }
+
+  trackRequest(_index: number, request: AIProviderRequest): number {
+    return request.id;
+  }
+
   private errorMessage(error: any, fallback: string): string {
     const body = error?.error;
     if (typeof body === 'string') return body;
     if (body && typeof body === 'object') {
-      const values = Object.values(body).flatMap(value => Array.isArray(value) ? value : [value]);
+      const values = Object.values(body).flatMap(value =>
+        Array.isArray(value) ? value : [value]
+      );
       const message = values.find(value => typeof value === 'string');
       if (message) return message as string;
+      if (body.Error) return String(body.Error);
+      if (body.detail) return String(body.detail);
     }
     return error?.message || fallback;
   }

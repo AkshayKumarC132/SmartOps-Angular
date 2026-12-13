@@ -3,43 +3,121 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-export type AIProviderName = 'OPENAI' | 'OLLAMA';
+export interface PlatformAIProvider {
+  id: number; provider: string; model_name: string; is_active: boolean;
+  is_platform_default: boolean; is_platform_wide: boolean; base_url?: string | null;
+  created_at?: string; updated_at?: string;
+}
 
-export interface AIProviderConfig {
+export interface AvailableAIProvider {
   id: number;
-  provider: AIProviderName;
+  provider: string;
   model_name: string;
-  is_active: boolean;
-  is_default: boolean;
-  base_url: string | null;
+  is_platform_default: boolean;
+}
+
+export type ProviderRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+
+export interface AIProviderRequest {
+  id: number;
+  organization: number;
+  organization_name: string;
+  requested_provider: string;
+  requested_model: string;
+  reason: string;
+  status: ProviderRequestStatus;
+  requested_by: number | null;
+  requested_by_username: string | null;
+  reviewed_by: number | null;
+  reviewed_by_username: string | null;
+  reviewed_at: string | null;
+  superuser_notes: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export interface AIProviderPayload {
-  provider: AIProviderName;
+export interface AvailableProvidersResponse {
+  available_providers: AvailableAIProvider[];
+  provider_requests: AIProviderRequest[];
+}
+
+export interface OrganizationProviderSelection {
+  id: number;
+  provider_config: number;
+  provider: string;
   model_name: string;
-  is_active: boolean;
-  is_default: boolean;
-  base_url: string | null;
-  api_key?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganizationProviderState {
+  selection: OrganizationProviderSelection | null;
+  effective_provider: AvailableAIProvider | null;
+  uses_platform_default: boolean;
+  effective_provider_available: boolean;
+  fallback_applied: boolean;
+  fallback_reason: string | null;
+  Message?: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AIProviderService {
-  private readonly endpoint = `${environment.apiUrl.replace(/\/+$/, '')}/ai/provider-config/`;
+  private readonly api = environment.apiUrl.replace(/\/+$/, '');
+  private readonly platformConfigEndpoint = `${this.api}/ai/provider-config/`;
+  private readonly reviewEndpoint = `${this.api}/ai/provider-request-review/`;
+  private readonly availableEndpoint = `${this.api}/ai/org-available-providers/`;
+  private readonly requestEndpoint = `${this.api}/ai/request-provider/`;
+  private readonly selectionEndpoint = `${this.api}/organization/ai-provider/`;
 
   constructor(private readonly http: HttpClient) {}
 
-  getConfigurations(): Observable<AIProviderConfig[]> {
-    return this.http.get<AIProviderConfig[]>(this.endpoint);
+  getPlatformProviders(): Observable<PlatformAIProvider[]> {
+    return this.http.get<PlatformAIProvider[]>(this.platformConfigEndpoint);
   }
 
-  createConfiguration(payload: AIProviderPayload): Observable<AIProviderConfig> {
-    return this.http.post<AIProviderConfig>(this.endpoint, payload);
+  createPlatformProvider(payload: Partial<PlatformAIProvider> & { api_key?: string }): Observable<PlatformAIProvider> {
+    return this.http.post<PlatformAIProvider>(this.platformConfigEndpoint, payload);
   }
 
-  updateConfiguration(id: number, payload: AIProviderPayload): Observable<AIProviderConfig> {
-    return this.http.put<AIProviderConfig>(`${this.endpoint}${id}/`, payload);
+  updatePlatformProvider(id: number, payload: Partial<PlatformAIProvider> & { api_key?: string }): Observable<PlatformAIProvider> {
+    return this.http.patch<PlatformAIProvider>(`${this.platformConfigEndpoint}${id}/`, payload);
+  }
+
+  deletePlatformProvider(id: number): Observable<{ Message: string }> {
+    return this.http.delete<{ Message: string }>(`${this.platformConfigEndpoint}${id}/`);
+  }
+
+  reviewProviderRequest(id: number, status: 'APPROVED' | 'REJECTED', superuser_notes: string): Observable<AIProviderRequest> {
+    return this.http.patch<AIProviderRequest>(`${this.reviewEndpoint}${id}/`, { status, superuser_notes });
+  }
+
+  getAvailableProviders(): Observable<AvailableProvidersResponse> {
+    return this.http.get<AvailableProvidersResponse>(this.availableEndpoint);
+  }
+
+  getOrganizationSelection(): Observable<OrganizationProviderState> {
+    return this.http.get<OrganizationProviderState>(this.selectionEndpoint);
+  }
+
+  selectOrganizationProvider(providerConfigId: number): Observable<{
+    Message: string;
+    selection: OrganizationProviderSelection;
+    uses_platform_default: boolean;
+  }> {
+    return this.http.post<any>(this.selectionEndpoint, {
+      provider_config: providerConfigId
+    });
+  }
+
+  getProviderRequests(): Observable<AIProviderRequest[]> {
+    return this.http.get<AIProviderRequest[]>(this.requestEndpoint);
+  }
+
+  submitProviderRequest(payload: {
+    requested_provider: string;
+    requested_model: string;
+    reason: string;
+  }): Observable<AIProviderRequest> {
+    return this.http.post<AIProviderRequest>(this.requestEndpoint, payload);
   }
 }
