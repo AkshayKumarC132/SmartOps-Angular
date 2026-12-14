@@ -1,12 +1,15 @@
-import { Component, OnInit } from '@angular/core';
+
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+
 import { SettingsService } from '../../services/settings.service';
 import { AuthService } from '../../services/auth';
 import { AlertService } from '../../services/alert.service';
+
 import { finalize } from 'rxjs';
-import { ChangeDetectorRef } from '@angular/core';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-settings',
@@ -17,29 +20,30 @@ import { ChangeDetectorRef } from '@angular/core';
 })
 export class Settings implements OnInit {
 
- activeTab: string = 'profile';
+  // ACTIVE TAB
+  activeTab: 'profile' | 'security' | 'notifications' = 'profile';
 
   userId!: number;
 
-  // Profile details
+  // PROFILE DETAILS
   username = '';
   email = '';
   responseRole = '';
 
   // ACTIVE SESSIONS
-sessions: any[] = [];
-currentSessionId: number | null = null;
-totalSessions = 0;
-loadingSessions = false;
-sessionMessage = '';
+  sessions: any[] = [];
+  currentSessionId: number | null = null;
+  totalSessions = 0;
+  loadingSessions = false;
+  sessionMessage = '';
 
-  // Loading states
+  // LOADING STATES
   loading = false;
   savingProfile = false;
   savingNotifications = false;
   changingPassword = false;
 
-  // Notification preferences
+  // NOTIFICATION PREFERENCES
   notificationPreferences = {
     ticketAssigned: false,
     ticketStatusChanges: false,
@@ -54,12 +58,12 @@ sessionMessage = '';
     slackTeamMentions: false
   };
 
-  // Password fields
+  // PASSWORD FIELDS
   currentPassword = '';
   newPassword = '';
   confirmPassword = '';
 
-  // Messages
+  // MESSAGES
   savedMessage = '';
   securityMessage = '';
   notificationMessage = '';
@@ -77,14 +81,15 @@ sessionMessage = '';
     const loggedInUser = this.authService.getUser();
 
     if (!loggedInUser || !loggedInUser['User Id']) {
+
       this.savedMessage =
         'User information not found. Please login again.';
+
       return;
     }
 
     this.userId = loggedInUser['User Id'];
 
-    // Identify Super Admin from login response
     const isSuperUser =
       loggedInUser['Is SuperUser'] ??
       loggedInUser['Is Superuser'] ??
@@ -97,159 +102,284 @@ sessionMessage = '';
     this.loadProfile();
   }
 
-// LOAD PROFILE
-loadProfile(): void {
+  // LOAD PROFILE
+  loadProfile(): void {
 
-  this.loading = true;
-  this.savedMessage = '';
+    this.loading = true;
+    this.savedMessage = '';
 
-  this.settingsService.getProfile(this.userId)
-    .pipe(
-      finalize(() => {
-        this.loading = false;
-        this.cdr.detectChanges();
-      })
-    )
-    .subscribe({
+    this.settingsService.getProfile(this.userId)
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
 
-      next: (response: any) => {
+        next: (response: any) => {
 
-        this.username = response.username || '';
-        this.email = response.email || '';
+          this.username = response.username || '';
+          this.email = response.email || '';
 
-        if (response.notification_preferences) {
-          this.notificationPreferences = {
-            ...this.notificationPreferences,
-            ...response.notification_preferences
-          };
+          if (response.notification_preferences) {
+
+            this.notificationPreferences = {
+              ...this.notificationPreferences,
+              ...response.notification_preferences
+            };
+
+          }
+
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          console.error('Profile loading failed:', error);
+
+          this.savedMessage =
+            error.error?.detail ||
+            'Unable to load profile details.';
+
         }
 
-      },
+      });
+  }
 
-      error: (error: HttpErrorResponse) => {
+  // LOAD ACTIVE SESSIONS
+  loadSessions(): void {
 
-        console.error('Profile loading failed:', error);
+    this.loadingSessions = true;
+    this.sessionMessage = '';
 
-        this.savedMessage =
-          error.error?.detail ||
-          'Unable to load profile details.';
+    this.settingsService.getActiveSessions()
+      .pipe(
+        finalize(() => {
+          this.loadingSessions = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+
+        next: (response: any) => {
+
+          console.log('Sessions API Response:', response);
+
+          this.sessions = response.Sessions || [];
+
+          this.currentSessionId =
+            response['Current Session Id'];
+
+          this.totalSessions =
+            response['Total Sessions'] || 0;
+
+          console.log('Sessions loaded:', this.sessions.length);
+
+        },
+
+        error: (error: HttpErrorResponse) => {
+
+          console.error('Sessions API Error:', error);
+
+          this.sessionMessage =
+            error.error?.detail ||
+            'Unable to load active sessions.';
+
+        }
+
+      });
+  }
+
+  // REVOKE INDIVIDUAL SESSION
+  revokeSession(session: any): void {
+
+    if (session.id === this.currentSessionId) {
+      return;
+    }
+
+    Swal.fire({
+
+      title: 'Are you sure?',
+      text: `Do you want to revoke ${session.browser} session?`,
+      icon: 'warning',
+
+      showCancelButton: true,
+
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280',
+
+      confirmButtonText: 'Yes, Revoke',
+      cancelButtonText: 'Cancel',
+
+      reverseButtons: true
+
+    }).then((result) => {
+
+      if (result.isConfirmed) {
+
+        this.settingsService.revokeSession(session.id)
+          .subscribe({
+
+            next: () => {
+
+              Swal.fire({
+                title: 'Revoked!',
+                text: 'Session revoked successfully.',
+                icon: 'success',
+                confirmButtonColor: '#20a39e'
+              });
+
+              this.loadSessions();
+
+            },
+
+            error: (error: HttpErrorResponse) => {
+
+              console.error('Session revoke failed:', error);
+
+              Swal.fire({
+                title: 'Error!',
+                text: 'Unable to revoke this session.',
+                icon: 'error'
+              });
+
+            }
+
+          });
 
       }
 
     });
+  }
+
+  // SIGN OUT CURRENT SESSION
+ 
+signOutCurrentSession(): void {
+  Swal.fire({
+    title: 'Are you sure?',
+    text: 'Do you want to sign out from this device?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, Sign Out',
+    cancelButtonText: 'Cancel'
+  }).then((result) => {
+
+    if (result.isConfirmed) {
+
+      this.authService.logoutSession().subscribe({
+
+        next: () => {
+          this.authService.logout();
+          window.location.href = '/login';
+        },
+
+        error: (error: HttpErrorResponse) => {
+          console.error('Sign Out failed:', error);
+
+          Swal.fire(
+            'Error',
+            error.error?.Error || 'Unable to sign out.',
+            'error'
+          );
+        }
+
+      });
+    }
+  });
 }
-// LOAD ACTIVE SESSIONS
-loadSessions(): void {
 
-  this.loadingSessions = true;
-  this.sessionMessage = '';
 
-  this.settingsService.getActiveSessions()
-    .pipe(
-      finalize(() => {
-        this.loadingSessions = false;
-        this.cdr.detectChanges();
-      })
-    )
-    .subscribe({
+  // REVOKE ALL SESSIONS
+  revokeAllSessions(): void {
 
-      next: (response: any) => {
+    Swal.fire({
 
-        console.log('Sessions API Response:', response);
+      title: 'Revoke All Sessions?',
+      text: 'All active sessions, including your current session, will be logged out.',
+      icon: 'warning',
 
-        this.sessions = response.Sessions || [];
-        this.currentSessionId = response['Current Session Id'];
-        this.totalSessions = response['Total Sessions'] || 0;
+      showCancelButton: true,
 
-        console.log('Sessions loaded:', this.sessions.length);
-      },
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#6b7280',
 
-      error: (error: HttpErrorResponse) => {
+      confirmButtonText: 'Yes, Revoke All',
+      cancelButtonText: 'Cancel',
 
-        console.error('Sessions API Error:', error);
+      reverseButtons: true
 
-        this.sessionMessage =
-          error.error?.detail ||
-          'Unable to load active sessions.';
+    }).then((result) => {
+
+      if (result.isConfirmed) {
+
+        this.settingsService.revokeAllSessions()
+          .subscribe({
+
+            next: (response: any) => {
+
+              Swal.fire({
+
+                title: 'Success!',
+                text: response.Message ||
+                  'All sessions revoked successfully.',
+                icon: 'success',
+
+                confirmButtonColor: '#20a39e'
+
+              }).then(() => {
+
+                this.authService.logout();
+
+              });
+
+            },
+
+            error: (error: HttpErrorResponse) => {
+
+              console.error(
+                'Revoke all sessions failed:',
+                error
+              );
+
+              Swal.fire({
+
+                title: 'Error!',
+                text:
+                  error.error?.Message ||
+                  error.error?.Error ||
+                  'Unable to revoke all sessions.',
+                icon: 'error'
+
+              });
+
+            }
+
+          });
+
       }
 
     });
-}
-// REVOKE INDIVIDUAL SESSION
-revokeSession(session: any): void {
-
-  if (session.id === this.currentSessionId) {
-    return;
   }
 
-  const confirmed = confirm(
-    `Are you sure you want to revoke ${session.browser} session?`
-  );
+  // CHANGE TAB
+  setTab(
+    tab: 'profile' | 'security' | 'notifications'
+  ): void {
 
-  if (!confirmed) {
-    return;
-  }
+    this.activeTab = tab;
 
-  this.settingsService.revokeSession(session.id).subscribe({
+    this.savedMessage = '';
+    this.securityMessage = '';
+    this.notificationMessage = '';
 
-    next: () => {
-      alert('Session revoked successfully.');
+    if (tab === 'profile') {
+      this.loadProfile();
+    }
+
+    if (tab === 'security') {
       this.loadSessions();
-    },
-
-    error: (error: HttpErrorResponse) => {
-      console.error('Session revoke failed:', error);
-      alert('Unable to revoke this session.');
     }
-
-  });
-}
-// REVOKE ALL SESSIONS
-revokeAllSessions(): void {
-
-  const confirmed = confirm(
-    'Are you sure? All active sessions, including your current session, will be logged out.'
-  );
-
-  if (!confirmed) {
-    return;
   }
-
-  this.settingsService.revokeAllSessions().subscribe({
-
-    next: (response: any) => {
-      alert(response.Message || 'All sessions revoked successfully.');
-      this.authService.logout();
-    },
-
-    error: (error: HttpErrorResponse) => {
-      console.error('Revoke all sessions failed:', error);
-      alert(
-        error.error?.Message ||
-        error.error?.Error ||
-        'Unable to revoke all sessions.'
-      );
-    }
-
-  });
-}
- // CHANGE TAB
-setTab(tab: string): void {
-
-  this.activeTab = tab;
-
-  this.savedMessage = '';
-  this.securityMessage = '';
-  this.notificationMessage = '';
-
-  if (tab === 'profile') {
-    this.loadProfile();
-  }
-
-  if (tab === 'security') {
-    this.loadSessions();
-  }
-}
 
   // SAVE PROFILE - EMAIL ONLY
   saveProfile(): void {
@@ -257,6 +387,7 @@ setTab(tab: string): void {
     this.savedMessage = '';
 
     if (!this.email.trim()) {
+
       this.savedMessage = 'Email is required.';
       return;
     }
@@ -265,7 +396,12 @@ setTab(tab: string): void {
 
     this.settingsService.updateProfile(this.userId, {
       email: this.email.trim()
-    }).subscribe({
+    }).pipe(
+      finalize(() => {
+        this.savingProfile = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
 
       next: (response: any) => {
 
@@ -274,7 +410,6 @@ setTab(tab: string): void {
         this.savedMessage =
           'Profile updated successfully.';
 
-        this.savingProfile = false;
       },
 
       error: (error: HttpErrorResponse) => {
@@ -286,126 +421,153 @@ setTab(tab: string): void {
           error.error?.detail ||
           'Unable to update profile.';
 
-        this.savingProfile = false;
       }
 
     });
   }
 
- // CHANGE PASSWORD
-changePassword(): void {
+  // CHANGE PASSWORD
+  changePassword(): void {
 
-  this.securityMessage = '';
+    this.securityMessage = '';
 
-  if (
-    !this.currentPassword ||
-    !this.newPassword ||
-    !this.confirmPassword
-  ) {
-    this.securityMessage = 'Please fill in all password fields.';
-    return;
-  }
+    if (
+      !this.currentPassword ||
+      !this.newPassword ||
+      !this.confirmPassword
+    ) {
 
-  if (this.newPassword !== this.confirmPassword) {
-    this.securityMessage = 'New passwords do not match.';
-    return;
-  }
+      this.securityMessage =
+        'Please fill in all password fields.';
 
-  if (this.newPassword.length < 8) {
-    this.securityMessage = 'New password must contain at least 8 characters.';
-    return;
-  }
+      return;
+    }
 
-  if (this.currentPassword === this.newPassword) {
-    this.securityMessage =
-      'New password must be different from current password.';
-    return;
-  }
+    if (this.newPassword !== this.confirmPassword) {
 
-  this.changingPassword = true;
+      this.securityMessage =
+        'New passwords do not match.';
 
-  this.settingsService.changePassword({
-    old_password: this.currentPassword,
-    new_password: this.newPassword
-  })
-  .pipe(
-    finalize(() => {
-      this.changingPassword = false;
-      this.cdr.detectChanges();
+      return;
+    }
+
+    if (this.newPassword.length < 8) {
+
+      this.securityMessage =
+        'New password must contain at least 8 characters.';
+
+      return;
+    }
+
+    if (this.currentPassword === this.newPassword) {
+
+      this.securityMessage =
+        'New password must be different from current password.';
+
+      return;
+    }
+
+    this.changingPassword = true;
+
+    this.settingsService.changePassword({
+
+      old_password: this.currentPassword,
+      new_password: this.newPassword
+
     })
-  )
-  .subscribe({
+    .pipe(
+      finalize(() => {
+        this.changingPassword = false;
+        this.cdr.detectChanges();
+      })
+    )
+    .subscribe({
 
-    next: (response: any) => {
+      next: (response: any) => {
 
-      this.currentPassword = '';
-      this.newPassword = '';
-      this.confirmPassword = '';
+        this.currentPassword = '';
+        this.newPassword = '';
+        this.confirmPassword = '';
 
-      this.securityMessage = '';
+        this.securityMessage = '';
 
-      this.alertService.success(
-        response.Message || 'Password changed successfully!'
-      );
+        this.alertService.success(
+          response.Message ||
+          'Password changed successfully!'
+        );
 
-    },
+      },
 
-    error: (error: HttpErrorResponse) => {
+      error: (error: HttpErrorResponse) => {
 
-      console.error('Password change failed:', error);
+        console.error('Password change failed:', error);
 
-      this.alertService.error(
-        error.error?.Message ||
-        error.error?.detail ||
-        error.error?.old_password?.[0] ||
-        'Unable to change password. Please check your current password.'
-      );
+        this.alertService.error(
 
-    }
+          error.error?.Message ||
+          error.error?.detail ||
+          error.error?.old_password?.[0] ||
+          'Unable to change password. Please check your current password.'
 
-  });
-}
-  
-// SAVE NOTIFICATION PREFERENCES
-saveNotifications(): void {
+        );
 
-  this.notificationMessage = '';
-  this.savingNotifications = true;
+      }
 
-  this.settingsService.updateProfile(this.userId, {
-    notification_preferences: { ...this.notificationPreferences }
-  }).subscribe({
-
-    next: (response: any) => {
-
-      this.notificationPreferences = {
-        ...this.notificationPreferences,
-        ...(response.Data?.notification_preferences || {})
-      };
-
-      this.savingNotifications = false;
-
-      this.alertService.success(
-        'Notification preferences updated successfully!'
-      );
-    },
-
-    error: (error: HttpErrorResponse) => {
-
-      console.error('Notification update failed:', error);
-
-      this.savingNotifications = false;
-
-      this.alertService.error(
-        error.error?.Message ||
-        error.error?.detail ||
-        'Unable to save notification preferences.'
-      );
-    }
-
-  });
-}
-
+    });
   }
 
+  // SAVE NOTIFICATION PREFERENCES
+  saveNotifications(): void {
 
+    this.notificationMessage = '';
+    this.savingNotifications = true;
+
+    this.settingsService.updateProfile(this.userId, {
+
+      notification_preferences: {
+        ...this.notificationPreferences
+      }
+
+    })
+    .pipe(
+      finalize(() => {
+        this.savingNotifications = false;
+        this.cdr.detectChanges();
+      })
+    )
+    .subscribe({
+
+      next: (response: any) => {
+
+        this.notificationPreferences = {
+
+          ...this.notificationPreferences,
+
+          ...(response.Data?.notification_preferences || {})
+
+        };
+
+        this.alertService.success(
+          'Notification preferences updated successfully!'
+        );
+
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        console.error('Notification update failed:', error);
+
+        this.alertService.error(
+
+          error.error?.Message ||
+          error.error?.detail ||
+          'Unable to save notification preferences.'
+
+        );
+
+      }
+
+    });
+  }
+
+}

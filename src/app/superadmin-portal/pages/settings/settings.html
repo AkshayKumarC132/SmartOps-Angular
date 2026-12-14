@@ -3,7 +3,7 @@
 
   <!-- PAGE HEADER -->
   <div class="page-header">
-    <h1>Settings</h1>
+    <h1>Profile Settings</h1>
   </div>
 
   <!-- SETTINGS TABS -->
@@ -104,6 +104,7 @@
     </ng-container>
 
   </section>
+  
 
   <!-- ================= SECURITY TAB ================= -->
   <div
@@ -191,91 +192,102 @@
 
     </section>
 
-    <!-- ================= ACTIVE SESSIONS CARD ================= -->
-    <section class="security-card sessions-card">
 
-      <h2>Sessions ({{ totalSessions }})</h2>
 
-      <!-- LOADING -->
-      <p
-        *ngIf="loadingSessions"
-        class="loading-message">
-        Loading active sessions...
+<!-- ================= ACTIVE SESSIONS CARD ================= -->
+<section class="security-card sessions-card">
+
+  <h2>Sessions ({{ totalSessions }})</h2>
+
+  <!-- LOADING -->
+  <p *ngIf="loadingSessions" class="loading-message">
+    Loading active sessions...
+  </p>
+
+  <!-- ERROR -->
+  <p *ngIf="sessionMessage" class="error-message">
+    {{ sessionMessage }}
+  </p>
+
+  <!-- SESSION LIST -->
+  <div
+    class="session-info"
+    *ngFor="let session of sessions">
+
+    <div class="session-details">
+
+      <h3>
+        {{ session.browser }} · {{ session.operating_system }}
+      </h3>
+
+      <p>
+        Device: {{ session.device_type }}
+        | IP: {{ session.ip_address }}
       </p>
 
-      <!-- ERROR -->
-      <p
-        class="error-message"
-        *ngIf="sessionMessage">
-        {{ sessionMessage }}
-      </p>
+    </div>
 
-      <!-- SESSION LIST -->
-      <div
-        class="session-info"
-        *ngFor="let session of sessions">
+    <div class="session-actions">
 
-        <div class="session-details">
+      <!-- CURRENT SESSION -->
+      <ng-container *ngIf="session.id === currentSessionId">
 
-          <h3>
-            {{ session.browser }} · {{ session.operating_system }}
-          </h3>
-
-          <p>
-            Device: {{ session.device_type }} |
-            IP: {{ session.ip_address }}
-          </p>
-
-          <p>
-            Last active:
-            {{ session.last_activity | date:'medium' }}
-          </p>
-
-          <p>
-            Created:
-            {{ session.created_at | date:'medium' }}
-          </p>
-
-        </div>
-
-        <span class="session-badge">
-          {{ session.id === currentSessionId ? 'Current Session' : 'Active' }}
+        <span class="session-badge current-session-badge">
+          Current Session
         </span>
 
-        <!-- INDIVIDUAL REVOKE -->
         <button
-          *ngIf="session.id !== currentSessionId"
+          type="button"
+          class="signout-btn"
+          (click)="signOutCurrentSession()">
+          Sign Out
+        </button>
+
+      </ng-container>
+
+      <!-- OTHER SESSIONS -->
+      <ng-container *ngIf="session.id !== currentSessionId">
+
+        <span class="session-badge">
+          Active
+        </span>
+
+        <button
           type="button"
           class="revoke-btn"
           (click)="revokeSession(session)">
           Revoke
         </button>
 
-      </div>
+      </ng-container>
 
-      <!-- NO SESSIONS -->
-      <p
-        *ngIf="!loadingSessions &&
-        sessions.length === 0 &&
-        !sessionMessage">
-        No active sessions found.
-      </p>
-
-      <!-- REVOKE ALL SESSIONS -->
-      <div class="revoke-all-container">
-
-        <button
-          type="button"
-          class="revoke-btn revoke-all-btn"
-          (click)="revokeAllSessions()">
-          Revoke All Sessions
-        </button>
-
-      </div>
-
-    </section>
+    </div>
 
   </div>
+
+  <!-- NO SESSIONS -->
+  <p
+    *ngIf="!loadingSessions &&
+           sessions.length === 0 &&
+           !sessionMessage">
+    No active sessions found.
+  </p>
+
+  <!-- REVOKE ALL -->
+  <div class="revoke-all-container">
+
+    <button
+      type="button"
+      class="revoke-btn revoke-all-btn"
+      (click)="revokeAllSessions()">
+      Revoke All Sessions
+    </button>
+
+  </div>
+
+</section>
+</div>
+
 
   <!-- ================= NOTIFICATIONS TAB ================= -->
   <div
