@@ -34,6 +34,8 @@ export class AiProviders implements OnInit {
   loading = false;
   selectingProviderId: number | null = null;
   loadError = '';
+  selectedProviderDetails: AvailableAIProvider | null = null;
+  selectedPlatformProviderDetails: PlatformAIProvider | null = null;
 
   showRequestModal = false;
   requestProviderName = '';
@@ -183,6 +185,22 @@ export class AiProviders implements OnInit {
 
   get pendingRequestCount(): number {
     return this.providerRequests.filter(request => request.status === 'PENDING').length;
+  }
+
+  openProviderDetails(provider: AvailableAIProvider): void {
+    this.selectedProviderDetails = provider;
+  }
+
+  openPlatformProviderDetails(provider: PlatformAIProvider): void {
+    this.selectedPlatformProviderDetails = provider;
+  }
+
+  closePlatformProviderDetails(): void {
+    this.selectedPlatformProviderDetails = null;
+  }
+
+  closeProviderDetails(): void {
+    this.selectedProviderDetails = null;
   }
 
   isSelected(provider: AvailableAIProvider): boolean {

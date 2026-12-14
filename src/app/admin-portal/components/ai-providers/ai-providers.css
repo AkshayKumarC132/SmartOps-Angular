@@ -81,3 +81,28 @@ h1{margin:0;color:#172033;font-size:28px;line-height:1.2;font-weight:750}
 .provider-requests-panel .request-field input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d8deea; border-radius: 8px; font: inherit; }
 .provider-requests-panel .provider-flags { display: flex; flex-wrap: wrap; gap: 16px; margin: 14px 0; }
 .provider-requests-panel .provider-flags label { display: inline-flex; align-items: center; gap: 7px; }
+
+
+/* Organization Admin: read-only AI provider configuration cards */
+.configuration-detail { display: flex; flex-direction: column; gap: 5px; }
+.configuration-detail + .configuration-detail { margin-top: 12px; }
+.configuration-detail strong { color: #344054; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+.provider-grid .model-detail { display: block; margin: 18px 0; padding: 14px; border: 1px solid #eaecf0; border-radius: 10px; background: #f9fafb; }
+.provider-grid .detail-label { color: #667085; font-size: 10px; font-weight: 800; letter-spacing: .7px; }
+
+
+/* Clickable provider cards and read-only details dialog */
+.provider-grid .provider-card { cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }
+.provider-grid .provider-card:hover, .provider-grid .provider-card:focus-visible { border-color: #84adf2; box-shadow: 0 8px 24px rgba(16,24,40,.09); outline: none; transform: translateY(-2px); }
+.provider-grid .select-provider-button { cursor: pointer; }
+.provider-details-modal { width: min(100%, 560px); }
+.provider-detail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.provider-detail-list > div { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid #eaecf0; border-radius: 9px; background: #f9fafb; min-width: 0; }
+.provider-detail-list span { color: #667085; font-size: 10px; font-weight: 800; letter-spacing: .65px; text-transform: uppercase; }
+.provider-detail-list strong { color: #344054; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
+@media(max-width:560px) { .provider-detail-list { grid-template-columns: 1fr; } }
+
+/* Platform Super Admin provider rows are clickable to open configuration details. */
+.platform-provider-row { cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.platform-provider-row:hover, .platform-provider-row:focus-visible { background: #f8fbff; outline: 2px solid #84adf2; outline-offset: -2px; }
+.platform-provider-row .modal-actions { position: relative; z-index: 1; }

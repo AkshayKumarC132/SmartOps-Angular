@@ -22,9 +22,13 @@
   <section *ngIf="isPlatformSuperuser && !loading" class="provider-requests-panel">
     <div class="requests-panel-header"><div><div class="pending-heading">Platform provider configurations</div><p>Manage provider credentials, model settings, availability and the platform default.</p></div><div class="request-count"><strong>{{ platformProviders.length }}</strong><span>Providers</span></div></div>
     <div class="empty-requests" *ngIf="platformProviders.length === 0">No platform providers configured.</div>
-    <article class="request-row" *ngFor="let provider of platformProviders">
+    <article class="request-row platform-provider-row" *ngFor="let provider of platformProviders" tabindex="0" role="button"
+      [attr.aria-label]="'View ' + label(provider.provider) + ' provider configuration details'"
+      (click)="openPlatformProviderDetails(provider)"
+      (keydown.enter)="openPlatformProviderDetails(provider)"
+      (keydown.space)="$event.preventDefault(); openPlatformProviderDetails(provider)">
       <div class="request-row-main"><div class="request-provider-name">{{ label(provider.provider) }} — {{ provider.model_name }}</div><div class="pending-meta">{{ provider.is_active ? 'Active' : 'Inactive' }} · {{ provider.is_platform_wide ? 'Platform-wide' : 'Restricted' }} · {{ provider.is_platform_default ? 'Platform default' : 'Not default' }}</div><div class="pending-meta" *ngIf="provider.base_url">Base URL: {{ provider.base_url }}</div></div>
-      <div class="modal-actions"><button type="button" class="cancel-request-button" (click)="editPlatformProvider(provider)">Edit</button><button type="button" class="cancel-request-button" (click)="deletePlatformProvider(provider)">Delete</button></div>
+      <div class="modal-actions"><button type="button" class="cancel-request-button" (click)="$event.stopPropagation(); editPlatformProvider(provider)">Edit</button><button type="button" class="cancel-request-button" (click)="$event.stopPropagation(); deletePlatformProvider(provider)">Delete</button></div>
     </article>
   </section>
 
@@ -60,8 +64,8 @@
 
   <section class="section-heading" *ngIf="!isPlatformSuperuser">
     <div>
-      <h2>Available providers</h2>
-      <p>Only active platform-wide providers and providers approved for your organization are listed.</p>
+      <h2>AI provider configurations</h2>
+      <p>Review the active AI providers and model configurations available to your organization. Configuration details are read-only.</p>
     </div>
     <span class="provider-total">{{ availableProviders.length }} available</span>
   </section>
@@ -74,7 +78,11 @@
 
   <section class="provider-grid" *ngIf="!isPlatformSuperuser && availableProviders.length">
     <article class="provider-card" *ngFor="let provider of availableProviders; trackBy: trackProvider"
-      [class.provider-default]="isEffective(provider)">
+      [class.provider-default]="isEffective(provider)"
+      tabindex="0" role="button" [attr.aria-label]="'View ' + label(provider.provider) + ' provider details'"
+      (click)="openProviderDetails(provider)"
+      (keydown.enter)="openProviderDetails(provider)"
+      (keydown.space)="$event.preventDefault(); openProviderDetails(provider)">
       <div class="provider-card-header">
         <div class="provider-brand">
           <div class="provider-logo" [class.openai-logo]="provider.provider === 'OPENAI'"
@@ -90,8 +98,18 @@
       </div>
 
       <div class="model-detail">
-        <span class="detail-label">MODEL</span>
-        <strong>{{ provider.model_name }}</strong>
+        <div class="configuration-detail">
+          <span class="detail-label">PROVIDER</span>
+          <strong>{{ label(provider.provider) }}</strong>
+        </div>
+        <div class="configuration-detail">
+          <span class="detail-label">MODEL CONFIGURATION</span>
+          <strong>{{ provider.model_name }}</strong>
+        </div>
+        <div class="configuration-detail">
+          <span class="detail-label">AVAILABILITY</span>
+          <strong>Active and available to this organization</strong>
+        </div>
       </div>
 
       <div class="provider-flags">
@@ -100,7 +118,7 @@
         <span class="effective-flag" *ngIf="isEffective(provider) && !isSelected(provider)">Currently effective</span>
       </div>
 
-      <button class="select-provider-button" type="button" (click)="selectProvider(provider)"
+      <button class="select-provider-button" type="button" (click)="$event.stopPropagation(); selectProvider(provider)"
         [disabled]="isSelected(provider) || selectingProviderId !== null">
         <span *ngIf="selectingProviderId === provider.id">Updating…</span>
         <span *ngIf="selectingProviderId !== provider.id">
@@ -147,6 +165,63 @@
       </span>
     </article>
   </section>
+
+  <div class="request-modal-backdrop" *ngIf="isPlatformSuperuser && selectedPlatformProviderDetails as provider" (click)="closePlatformProviderDetails()">
+    <section class="request-modal provider-details-modal" role="dialog" aria-modal="true" aria-labelledby="platform-provider-details-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">PLATFORM AI PROVIDER CONFIGURATION</span>
+          <h2 id="platform-provider-details-title">{{ label(provider.provider) }}</h2>
+          <p>Configuration details. API credentials are not displayed.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closePlatformProviderDetails()">×</button>
+      </div>
+      <div class="provider-detail-list">
+        <div><span>Provider</span><strong>{{ label(provider.provider) }}</strong></div>
+        <div><span>Model name</span><strong>{{ provider.model_name || 'Not provided' }}</strong></div>
+        <div><span>Status</span><strong>{{ provider.is_active ? 'Active' : 'Inactive' }}</strong></div>
+        <div><span>Availability</span><strong>{{ provider.is_platform_wide ? 'Platform-wide' : 'Restricted' }}</strong></div>
+        <div><span>Platform default</span><strong>{{ provider.is_platform_default ? 'Yes' : 'No' }}</strong></div>
+        <div><span>Base URL</span><strong>{{ provider.base_url || 'Not configured / managed by provider' }}</strong></div>
+        <div><span>Created</span><strong>{{ provider.created_at ? (provider.created_at | date:'medium') : 'Not available' }}</strong></div>
+        <div><span>Last updated</span><strong>{{ provider.updated_at ? (provider.updated_at | date:'medium') : 'Not available' }}</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="cancel-request-button" (click)="closePlatformProviderDetails()">Close</button>
+        <button type="button" class="submit-request-button" (click)="closePlatformProviderDetails(); editPlatformProvider(provider)">Edit configuration</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="request-modal-backdrop" *ngIf="!isPlatformSuperuser && selectedProviderDetails as provider" (click)="closeProviderDetails()">
+    <section class="request-modal provider-details-modal" role="dialog" aria-modal="true"
+      aria-labelledby="provider-details-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow">AI PROVIDER CONFIGURATION</span>
+          <h2 id="provider-details-title">{{ label(provider.provider) }}</h2>
+          <p>Read-only configuration details available to your organization.</p>
+        </div>
+        <button type="button" class="modal-close" aria-label="Close" (click)="closeProviderDetails()">×</button>
+      </div>
+
+      <div class="provider-detail-list">
+        <div><span>Provider</span><strong>{{ label(provider.provider) }}</strong></div>
+        <div><span>Model name</span><strong>{{ provider.model_name || 'Not provided' }}</strong></div>
+        <div><span>Availability</span><strong>Available to this organization</strong></div>
+        <div><span>Platform default</span><strong>{{ provider.is_platform_default ? 'Yes' : 'No' }}</strong></div>
+        <div><span>Organization selection</span><strong>{{ isSelected(provider) ? 'Selected' : 'Not selected' }}</strong></div>
+        <div><span>Effective provider</span><strong>{{ isEffective(provider) ? 'Currently in use' : 'Not currently in use' }}</strong></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="cancel-request-button" (click)="closeProviderDetails()">Close</button>
+        <button type="button" class="submit-request-button"
+          *ngIf="!isSelected(provider)" [disabled]="selectingProviderId !== null"
+          (click)="closeProviderDetails(); selectProvider(provider)">Use this provider</button>
+      </div>
+    </section>
+  </div>
 
   <div class="request-modal-backdrop" *ngIf="!isPlatformSuperuser && showRequestModal" (click)="closeRequestModal()">
     <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="request-provider-title"
