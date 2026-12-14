@@ -68,9 +68,7 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
 
         <div class="detail-main">
 
-          <!-- TICKET CARD -->
           <section class="ticket-card">
-
             <h1>{{ item.ticket_name }}</h1>
 
             <div class="badges">
@@ -86,59 +84,32 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
             <p class="description">
               {{ item.description || 'No description provided.' }}
             </p>
-
           </section>
 
-          <!-- TABS -->
           <div class="detail-tabs" role="group"
                aria-label="Ticket information">
 
             <button type="button"
               [class.active]="activeTab === 'comments'"
-              [attr.aria-pressed]="activeTab === 'comments'"
               (click)="activeTab = 'comments'">
-
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5z"/>
-              </svg>
-
               Comments ({{ item.comments.length }})
             </button>
 
             <button type="button"
               [class.active]="activeTab === 'files'"
-              [attr.aria-pressed]="activeTab === 'files'"
               (click)="activeTab = 'files'">
-
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/>
-              </svg>
-
               Files ({{ item.files.length }})
             </button>
 
             <button type="button"
               [class.active]="activeTab === 'ai'"
-              [attr.aria-pressed]="activeTab === 'ai'"
               (click)="activeTab = 'ai'">
-
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3a3 3 0 0 0-3 3v1a3 3 0 0 0-3 3 3 3 0 0 0 0 6 3 3 0 0 0 3 3v1a3 3 0 0 0 6 0v-1a3 3 0 0 0 3-3 3 3 0 0 0 0-6 3 3 0 0 0-3-3V6a3 3 0 0 0-3-3z"/>
-                <path d="M9 8h.01M15 8h.01M9 16h.01M15 16h.01M12 10v4"/>
-              </svg>
-
               AI ({{ item.ai_results.length }})
             </button>
 
             <button type="button"
               [class.active]="activeTab === 'activity'"
-              [attr.aria-pressed]="activeTab === 'activity'"
               (click)="activeTab = 'activity'">
-
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 12h3l3-8 4 16 3-8h5"/>
-              </svg>
-
               Activity ({{ item.activity.length }})
             </button>
 
@@ -164,7 +135,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
               </div>
 
               <p>{{ comment.description }}</p>
-
             </article>
 
             <form class="comment-form" (ngSubmit)="postComment()">
@@ -188,7 +158,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
               </button>
 
             </form>
-
           </section>
 
           <!-- FILES -->
@@ -201,10 +170,7 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
                        class="file-item">
 
                 <div class="file-icon">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <path d="M14 2v6h6M8 13h8M8 17h8"/>
-                  </svg>
+                  <span>📄</span>
                 </div>
 
                 <div class="file-info">
@@ -220,16 +186,8 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
                    [href]="file.file"
                    target="_blank"
                    rel="noopener noreferrer"
-                   class="download-link"
-                   title="Download file"
-                   [attr.aria-label]="'Download ' + file.original_filename">
-
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                    <path d="m7 10 5 5 5-5"/>
-                    <path d="M12 15V3"/>
-                  </svg>
-
+                   class="download-link">
+                  Download
                 </a>
 
               </article>
@@ -252,11 +210,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
                 [disabled]="uploadingFiles">
 
               <label for="ticketFiles" class="attach-file-button">
-
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/>
-                </svg>
-
                 Attach File
               </label>
 
@@ -279,54 +232,157 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
               </button>
 
             </div>
-            </section>
+          </section>
 
-          
-<!-- DYNAMIC AI RESULTS -->
-<section *ngIf="activeTab === 'ai'" class="content-section">
+          <!-- DYNAMIC AI RESULTS -->
+          <section *ngIf="activeTab === 'ai'"
+                   class="content-section ai-section">
 
-  <ng-container *ngIf="item.ai_results?.length; else noAiResults">
+            <ng-container *ngIf="item.ai_results?.length; else noAiResults">
 
-    <article
-      *ngFor="let result of item.ai_results; let i = index"
-      class="ai-result-card">
+              <article
+                *ngFor="let ai of item.ai_results; let i = index"
+                class="ai-result-card">
 
-      <div class="ai-result-heading">
-        <h3>AI Result {{ i + 1 }}</h3>
-      </div>
+                <div class="ai-result-heading">
+                  <h3>AI Result {{ i + 1 }}</h3>
 
-      <div class="ai-result-content">
+                  <span class="ai-status"
+                    [attr.data-status]="aiRecord(ai).processing_status">
+                    {{ aiRecord(ai).processing_status || 'Status unavailable' }}
+                  </span>
+                </div>
 
-        <div
-          *ngFor="let field of asRecord(result) | keyvalue"
-          class="ai-result-row">
+                <!-- AI SUMMARY -->
+                <div class="ai-info-block"
+                  *ngIf="aiRecord(aiRecord(ai).result).summary as summary">
 
-          <span class="ai-field-name">
-            {{ field.key | titlecase }}
-          </span>
+                  <h4>AI Summary</h4>
+                  <p>{{ summary }}</p>
+                </div>
 
-          <span class="ai-field-value">
-            {{ field.value | json }}
-          </span>
+                <!-- SUGGESTED TAGS -->
+                <div class="ai-info-block"
+                  *ngIf="aiRecord(aiRecord(ai).result).suggested_tags as tags">
 
-        </div>
+                  <h4>Suggested Tags</h4>
 
-      </div>
+                  <div class="ai-tags">
+                    <span *ngFor="let tag of asArray(tags)">
+                      {{ tag }}
+                    </span>
+                  </div>
+                </div>
 
-    </article>
+                <!-- GENERATION DETAILS -->
+                <ng-container
+                  *ngIf="aiRecord(aiRecord(ai).metadata).generation as generation">
 
-  </ng-container>
+                  <div class="ai-info-block">
+                    <h4>Generation Details</h4>
 
-  <ng-template #noAiResults>
-    <p class="empty-state">
-      No AI results available for this ticket.
-    </p>
-  </ng-template>
+                    <div class="ai-details-grid">
 
-</section>
+                      <div>
+                        <small>Provider</small>
+                        <strong>
+                          {{ aiRecord(generation).provider || '—' }}
+                        </strong>
+                      </div>
 
+                      <div>
+                        <small>Model</small>
+                        <strong>
+                          {{ aiRecord(generation).model_name || '—' }}
+                        </strong>
+                      </div>
 
-          
+                      <div>
+                        <small>Status</small>
+                        <strong>
+                          {{ aiRecord(generation).status || '—' }}
+                        </strong>
+                      </div>
+
+                      <div>
+                        <small>Duration</small>
+                        <strong>
+                          {{ aiRecord(generation).duration_seconds != null
+                            ? (aiRecord(generation).duration_seconds + ' seconds')
+                            : '—' }}
+                        </strong>
+                      </div>
+
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- EVALUATION DETAILS -->
+                <ng-container
+                  *ngIf="aiRecord(aiRecord(ai).metadata).evaluation as evaluation">
+
+                  <div class="ai-info-block">
+                    <h4>Evaluation</h4>
+
+                    <span class="ai-status"
+                      [attr.data-status]="aiRecord(evaluation).status">
+                      {{ aiRecord(evaluation).status || '—' }}
+                    </span>
+
+                    <p *ngIf="aiRecord(evaluation).error_message"
+                       class="ai-error-text">
+                      {{ aiRecord(evaluation).error_message }}
+                    </p>
+                  </div>
+                </ng-container>
+
+                <!-- RESULT INFORMATION -->
+                <div class="ai-info-block">
+                  <h4>Result Information</h4>
+
+                  <div class="ai-details-grid">
+
+                    <div>
+                      <small>Review Status</small>
+                      <strong>
+                        {{ aiRecord(ai).review_status || '—' }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <small>Retest Count</small>
+                      <strong>
+                        {{ aiRecord(ai).retest_count ?? '—' }}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <small>Generated Date</small>
+                      <strong>
+                        {{ aiRecord(ai).created_at
+                          ? (aiRecord(ai).created_at | date:'medium')
+                          : '—' }}
+                      </strong>
+                    </div>
+
+                  </div>
+                </div>
+
+                <p *ngIf="aiRecord(ai).error_message"
+                   class="ai-error-text">
+                  {{ aiRecord(ai).error_message }}
+                </p>
+
+              </article>
+            </ng-container>
+
+            <ng-template #noAiResults>
+              <p class="empty-state">
+                No AI results available for this ticket.
+              </p>
+            </ng-template>
+
+          </section>
 
           <!-- ACTIVITY -->
           <section *ngIf="activeTab === 'activity'"
@@ -351,7 +407,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
               </small>
 
             </article>
-
           </section>
 
         </div>
@@ -362,7 +417,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
           <h2>Details</h2>
 
           <dl>
-
             <div>
               <dt>Requester</dt>
               <dd>{{ item.requester || '—' }}</dd>
@@ -399,7 +453,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
                 {{ (item.sla_resolution_due_date | date:'medium') || '—' }}
               </dd>
             </div>
-
           </dl>
 
         </aside>
@@ -407,10 +460,7 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
       </div>
     </main>
   `,
-
-  styles: [`
-
-    /* BASE */
+    styles: [`
     .detail-page,
     .detail-page * {
       font-family: 'Inter', sans-serif !important;
@@ -437,55 +487,36 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
       text-decoration: none;
     }
 
-    .back-link span {
-      font-size: 17px;
-    }
+    .loading-text { color: #64748b; }
+    .error-message { margin: 6px 0; color: #b91c1c; font-size: 12px; }
 
-    .loading-text {
-      color: #64748b;
-      font-size: 13px;
-    }
-
-    .error-message {
-      margin: 6px 0;
-      color: #b91c1c;
-      font-size: 12px;
-    }
-
-    /* MAIN GRID */
     .detail-grid {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(270px, 0.95fr);
+      grid-template-columns: minmax(0, 2fr) minmax(270px, .95fr);
       align-items: start;
       gap: 22px;
       margin-top: 9px;
     }
 
-    .detail-main {
-      min-width: 0;
-    }
+    .detail-main { min-width: 0; }
 
-    /* TICKET CARD */
-    .ticket-card {
+    .ticket-card,
+    .details-card {
       padding: 19px 22px;
       border: 1px solid #e0e4e9;
       border-radius: 10px;
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(15,23,42,.03);
     }
 
     .ticket-card h1 {
       margin: 0 0 10px;
-      color: #111827;
       font-size: 21px;
-      line-height: 1.35;
       font-weight: 600;
-      letter-spacing: -0.3px;
     }
 
     .badges {
       display: flex;
-      align-items: center;
       gap: 8px;
       margin-bottom: 17px;
     }
@@ -494,7 +525,6 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
       padding: 4px 10px;
       border-radius: 20px;
       font-size: 12px;
-      font-weight: 500;
     }
 
     .status-badge {
@@ -511,22 +541,16 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
 
     .description {
       margin: 0;
-      color: #111827;
       font-size: 14px;
       line-height: 1.5;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
 
-    /* TABS */
     .detail-tabs {
       display: flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      gap: 2px;
-      width: fit-content;
-      max-width: 100%;
-      min-height: 48px;
+      flex-wrap: wrap;
+      gap: 3px;
       margin: 19px 0 15px;
       padding: 4px;
       border-radius: 8px;
@@ -534,335 +558,237 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
     }
 
     .detail-tabs button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      height: 40px;
-      padding: 0 11px;
-      border: none;
+      padding: 10px 13px;
+      border: 0;
       border-radius: 6px;
       background: transparent;
       color: #64748b;
-      font-size: 14px;
-      font-weight: 400;
-      white-space: nowrap;
+      font-size: 13px;
       cursor: pointer;
-      transition: background 0.15s ease;
-    }
-
-    .detail-tabs button svg {
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
     }
 
     .detail-tabs button.active {
-      background: #ffffff;
+      background: #fff;
       color: #111827;
-      font-weight: 500;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05);
     }
 
-    /* FILE CARDS */
+    .content-section,
     .files-section,
     .file-list {
       display: grid;
       gap: 10px;
     }
 
+    .file-item,
+    .event-card,
+    .ai-result-card {
+      padding: 13px;
+      border: 1px solid #e1e5ea;
+      border-radius: 9px;
+      background: #fff;
+    }
+
     .file-item {
       display: flex;
       align-items: center;
       gap: 11px;
-      width: 100%;
-      min-width: 0;
-      min-height: 68px;
-      padding: 9px 12px;
-      border: 1px solid #dfe4e9;
-      border-radius: 9px;
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
     }
 
-    .file-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
-      border-radius: 8px;
-      background: #f0f2f5;
-      color: #64748b;
-    }
-
-    .file-icon svg {
-      width: 18px;
-      height: 18px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.7;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .file-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .file-info strong {
-      display: block;
-      color: #111827;
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.4;
-      overflow-wrap: anywhere;
-    }
-
-    .file-info p {
-      margin: 3px 0 0;
-      color: #64748b;
-      font-size: 11px;
-      line-height: 1.4;
-    }
+    .file-info { flex: 1; min-width: 0; }
+    .file-info strong { font-size: 13px; overflow-wrap: anywhere; }
+    .file-info p { margin: 3px 0 0; color: #64748b; font-size: 11px; }
 
     .download-link {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      flex-shrink: 0;
-      border-radius: 7px;
-      color: #111827;
+      color: #137c73;
+      font-size: 12px;
       text-decoration: none;
     }
 
-    .download-link svg {
-      width: 18px;
-      height: 18px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .download-link:hover {
-      background: #f1f5f9;
-    }
-
-    /* ATTACH FILE */
     .upload-area {
       display: flex;
-      align-items: center;
       flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
-      margin-top: 1px;
     }
 
     .file-input {
       position: absolute;
       width: 1px;
       height: 1px;
-      overflow: hidden;
       opacity: 0;
     }
 
-    .attach-file-button {
+    .attach-file-button,
+    .upload-button,
+    .comment-form button {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-height: 39px;
-      padding: 7px 12px;
-      border: 1px solid #dce1e7;
-      border-radius: 7px;
-      background: #ffffff;
-      color: #111827;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .attach-file-button svg {
-      width: 17px;
-      height: 17px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 1.8;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .attach-file-button:hover {
-      background: #f8fafc;
-    }
-
-    .selected-files {
-      width: 100%;
-      margin: 0;
-      padding-left: 18px;
-      color: #475569;
-      font-size: 11px;
-    }
-
-    .upload-button {
-      padding: 8px 12px;
+      padding: 9px 13px;
       border: 0;
       border-radius: 7px;
       background: #137c73;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 600;
+      color: #fff;
+      font-size: 12px;
       cursor: pointer;
     }
 
-    .upload-button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
+    .attach-file-button { background: #fff; border: 1px solid #dce1e7; color: #111827; }
+    .selected-files { width: 100%; font-size: 11px; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
 
     .empty-state {
       margin: 0;
-      padding: 12px;
+      padding: 13px;
       border: 1px solid #e1e5ea;
       border-radius: 8px;
-      background: #ffffff;
+      background: #fff;
       color: #64748b;
       font-size: 12px;
     }
 
-    /* DETAILS CARD */
-    .details-card {
-      padding: 18px 21px;
-      border: 1px solid #e0e4e9;
-      border-radius: 10px;
-      background: #ffffff;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
-    }
+    .details-card h2 { margin: 0 0 7px; font-size: 16px; }
 
-    .details-card h2 {
-      margin: 0 0 7px;
-      color: #111827;
-      font-size: 16px;
-      font-weight: 600;
-    }
-
-    .details-card dl {
-      margin: 0;
-    }
+    .details-card dl { margin: 0; }
 
     .details-card dl div {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
       gap: 9px;
       padding: 10px 0;
       border-bottom: 1px solid #e1e5e9;
     }
 
-    .details-card dl div:last-child {
-      border-bottom: 0;
-    }
+    .details-card dl div:last-child { border-bottom: 0; }
+    .details-card dt { color: #64748b; font-size: 12px; }
+    .details-card dd { margin: 0; font-size: 12px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 
-    .details-card dt {
-      color: #64748b;
-      font-size: 13px;
-      font-weight: 400;
-    }
+    /* AI RESULTS */
+    .ai-result-card { padding: 16px; }
 
-    .details-card dd {
-      margin: 0;
-      color: #111827;
-      font-size: 13px;
-      font-weight: 500;
-      text-align: right;
-      overflow-wrap: anywhere;
-    }
-
-    /* COMMENTS AND ACTIVITY */
-    .content-section {
-      display: grid;
-      gap: 9px;
-    }
-
-    /* DYNAMIC AI RESULTS */
-    .ai-result-card {
-      padding: 14px;
-      border: 1px solid #e1e5ea;
-      border-radius: 9px;
-      background: #ffffff;
+    .ai-result-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
     .ai-result-heading h3 {
-      margin: 0 0 12px;
-      font-size: 14px;
+      margin: 0;
+      font-size: 15px;
       font-weight: 600;
-      color: #111827;
     }
 
-    .ai-result-content {
-      display: grid;
-      gap: 10px;
-    }
-
-    .ai-result-row {
-      display: grid;
-      grid-template-columns: 130px minmax(0, 1fr);
-      gap: 12px;
-      padding-bottom: 9px;
-      border-bottom: 1px solid #edf0f2;
-    }
-
-    .ai-field-name {
-      color: #64748b;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .ai-field-value {
-      color: #111827;
-      font-size: 13px;
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-    }
-
-    .event-card {
-      padding: 11px 13px;
-      border: 1px solid #e1e5ea;
+    .ai-info-block {
+      margin-top: 12px;
+      padding: 13px;
+      border: 1px solid #edf0f2;
       border-radius: 8px;
-      background: #ffffff;
+      background: #fafbfc;
     }
 
-    .event-heading {
+    .ai-info-block h4 {
+      margin: 0 0 9px;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ai-info-block p {
+      margin: 0;
+      color: #334155;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .ai-status {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 20px;
+      background: #e8f1ff;
+      color: #2563a6;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .ai-status[data-status="COMPLETED"],
+    .ai-status[data-status="SUCCESS"] {
+      background: #e7f7ed;
+      color: #168044;
+    }
+
+    .ai-status[data-status="FAILED"],
+    .ai-status[data-status="ERROR"] {
+      background: #feecec;
+      color: #b42318;
+    }
+
+    .ai-tags {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
       gap: 7px;
     }
 
-    .event-heading strong {
-      color: #111827;
-      font-size: 12px;
-      font-weight: 600;
+    .ai-tags span {
+      padding: 5px 10px;
+      border-radius: 15px;
+      background: #e8f1ff;
+      color: #245b91;
+      font-size: 11px;
     }
 
-    .event-heading time {
+    .ai-details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .ai-details-grid div {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .ai-details-grid small {
       color: #64748b;
       font-size: 11px;
     }
 
+    .ai-details-grid strong {
+      color: #111827;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .ai-error-text {
+      margin-top: 9px !important;
+      padding: 9px;
+      border-radius: 6px;
+      background: #fff1f0;
+      color: #b42318 !important;
+      font-size: 12px !important;
+      overflow-wrap: anywhere;
+    }
+
+    /* COMMENTS AND ACTIVITY */
+    .event-heading {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .event-heading strong { font-size: 12px; }
+    .event-heading time { color: #64748b; font-size: 11px; }
+
     .event-card p {
-      margin: 6px 0 0;
+      margin: 7px 0 0;
       color: #334155;
       font-size: 12px;
       line-height: 1.5;
@@ -877,14 +803,13 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
       font-size: 10px;
     }
 
-    /* COMMENT FORM */
     .comment-form {
       display: grid;
       gap: 8px;
       padding: 12px;
       border: 1px solid #e1e5ea;
       border-radius: 8px;
-      background: #ffffff;
+      background: #fff;
     }
 
     .comment-form textarea {
@@ -893,107 +818,43 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
       padding: 9px 10px;
       border: 1px solid #dce1e7;
       border-radius: 7px;
-      outline: none;
-      background: #ffffff;
-      color: #111827;
       font-size: 12px;
       resize: vertical;
     }
 
-    .comment-form textarea:focus {
-      border-color: #78bdb5;
-      box-shadow: 0 0 0 2px rgba(19, 124, 115, 0.1);
-    }
+    .comment-form button { justify-self: end; }
 
-    .comment-form button {
-      justify-self: end;
-      padding: 8px 12px;
-      border: 0;
-      border-radius: 7px;
-      background: #137c73;
-      color: #ffffff;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .comment-form button:disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-    }
-
-    /* RESPONSIVE */
     @media (max-width: 1000px) {
-      .detail-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
+      .detail-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (max-width: 600px) {
-      .detail-page {
-        padding: 10px;
-      }
-
-      .ticket-card,
-      .details-card {
-        padding: 14px;
-      }
-
-      .ticket-card h1 {
-        font-size: 18px;
-      }
-
-      .description {
-        font-size: 13px;
-      }
-
-      .detail-tabs {
-        width: 100%;
-        overflow-x: auto;
-        margin: 16px 0 12px;
-      }
-
-      .detail-tabs button {
-        height: 36px;
-        padding: 0 8px;
-        font-size: 11px;
-      }
-
-      .detail-tabs button svg {
-        width: 14px;
-        height: 14px;
-      }
-
-      .file-item {
-        gap: 8px;
-        padding: 8px;
-      }
-
-      .file-info strong {
-        font-size: 12px;
-      }
-
-      .file-info p {
-        font-size: 10px;
-      }
-
-      .details-card dt,
-      .details-card dd {
-        font-size: 12px;
-      }
+      .detail-page { padding: 10px; }
+      .ticket-card, .details-card { padding: 14px; }
+      .ticket-card h1 { font-size: 18px; }
+      .detail-tabs { overflow-x: auto; flex-wrap: nowrap; }
+      .detail-tabs button { white-space: nowrap; padding: 9px; }
+      .ai-details-grid { grid-template-columns: 1fr; }
     }
-
   `]
-})
+  })
 
 export class TicketDetail implements OnInit {
-    // Convert AI result into an object for dynamic display
-  asRecord(value: unknown): Record<string, unknown> {
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      return value as Record<string, unknown>;
-    }
 
-    return { result: value };
+  // AI result helper methods
+  asRecord(value: unknown): any {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      return value;
+    }
+    return {};
+  }
+
+  aiRecord(value: unknown): any {
+    return this.asRecord(value);
+  }
+
+  asArray(value: unknown): unknown[] {
+    return Array.isArray(value) ? value : [];
   }
 
   private readonly route = inject(ActivatedRoute);
@@ -1028,6 +889,7 @@ export class TicketDetail implements OnInit {
 
         this.activityPolling?.unsubscribe();
         this.activityPolling = undefined;
+
         this.ticket = null;
         this.activeTab = 'comments';
         this.commentText = '';
@@ -1042,11 +904,13 @@ export class TicketDetail implements OnInit {
 
         if (!id || !/^[1-9]\d*$/.test(id)) {
           this.error = 'Invalid ticket ID.';
+          this.loading = false;
           return of(null);
         }
 
         if (!token) {
           this.error = 'Please log in again.';
+          this.loading = false;
           return of(null);
         }
 
@@ -1069,6 +933,7 @@ export class TicketDetail implements OnInit {
       takeUntilDestroyed(this.destroyRef)
 
     ).subscribe((ticket: TicketDetails | null) => {
+
       console.log('FULL TICKET API RESPONSE:', ticket);
       console.log('AI RESULTS FROM BACKEND:', ticket?.ai_results);
 
@@ -1077,7 +942,9 @@ export class TicketDetail implements OnInit {
             ...ticket,
             comments: ticket.comments ?? [],
             files: ticket.files ?? [],
-            ai_results: Array.isArray(ticket.ai_results) ? ticket.ai_results : [],
+            ai_results: Array.isArray(ticket.ai_results)
+              ? ticket.ai_results
+              : [],
             activity: ticket.activity ?? []
           }
         : null;
@@ -1091,12 +958,14 @@ export class TicketDetail implements OnInit {
         this.activityPolling?.unsubscribe();
         this.activityPolling = undefined;
       }
+
     });
 
   }
 
-  // Refresh activity automatically every 10 seconds without reloading the page.
+  // REFRESH ACTIVITY AND AI RESULTS EVERY 10 SECONDS
   private startActivityPolling(): void {
+
     const id = this.route.snapshot.paramMap.get('id');
     const token = localStorage.getItem('access_token');
 
@@ -1111,6 +980,7 @@ export class TicketDetail implements OnInit {
     });
 
     this.activityPolling = interval(10000).pipe(
+
       exhaustMap(() =>
         this.http.get<TicketDetails>(
           `${environment.apiUrl}/super_admin_dashboard/tickets/${id}/`,
@@ -1122,24 +992,31 @@ export class TicketDetail implements OnInit {
           })
         )
       ),
+
       takeUntilDestroyed(this.destroyRef)
+
     ).subscribe((updatedTicket: TicketDetails | null) => {
-      if (!updatedTicket || !this.ticket || this.route.snapshot.paramMap.get('id') !== id) {
+
+      if (
+        !updatedTicket ||
+        !this.ticket ||
+        this.route.snapshot.paramMap.get('id') !== id
+      ) {
         return;
       }
 
       this.ticket = {
-          ...this.ticket,
-          activity: updatedTicket.activity ?? [],
-          ai_results: Array.isArray(updatedTicket.ai_results)
+        ...this.ticket,
+        activity: updatedTicket.activity ?? [],
+        ai_results: Array.isArray(updatedTicket.ai_results)
           ? updatedTicket.ai_results
           : this.ticket.ai_results
-};
-
-this.cdr.markForCheck();
+      };
 
       this.cdr.markForCheck();
+
     });
+
   }
 
   // POST COMMENT
@@ -1157,7 +1034,10 @@ this.cdr.markForCheck();
 
     if (!token) {
       this.commentError = 'Please log in again to post a comment.';
-      this.alertService.error(this.commentError, 'Authentication Required');
+      this.alertService.error(
+        this.commentError,
+        'Authentication Required'
+      );
       return;
     }
 
@@ -1179,6 +1059,7 @@ this.cdr.markForCheck();
       tap(() => {
         if (this.ticket === ticket) {
           this.commentText = '';
+
           this.alertService.success(
             'Your comment has been saved successfully.',
             'Comment Added!'
@@ -1214,20 +1095,33 @@ this.cdr.markForCheck();
 
       next: updatedTicket => {
         if (updatedTicket && this.ticket === ticket) {
-          this.ticket = updatedTicket;
+          this.ticket = {
+            ...updatedTicket,
+            comments: updatedTicket.comments ?? [],
+            files: updatedTicket.files ?? [],
+            ai_results: updatedTicket.ai_results ?? [],
+            activity: updatedTicket.activity ?? []
+          };
+
           this.cdr.markForCheck();
         }
       },
 
       error: (error: HttpErrorResponse) => {
+
         if (this.ticket === ticket) {
+
           this.commentError =
             error.error?.Error ||
             error.error?.detail ||
             'Unable to post the comment. Please try again.';
 
-          this.alertService.error(this.commentError, 'Comment Failed!');
+          this.alertService.error(
+            this.commentError,
+            'Comment Failed!'
+          );
         }
+
       }
 
     });
@@ -1271,7 +1165,12 @@ this.cdr.markForCheck();
     const id = this.route.snapshot.paramMap.get('id');
     const token = localStorage.getItem('access_token');
 
-    if (!ticket || !id || !this.selectedFiles.length || this.uploadingFiles) {
+    if (
+      !ticket ||
+      !id ||
+      !this.selectedFiles.length ||
+      this.uploadingFiles
+    ) {
       return;
     }
 
@@ -1361,7 +1260,11 @@ this.cdr.markForCheck();
           error.error?.detail ||
           'Unable to upload attachments. Please try again.';
 
-        this.alertService.error(this.fileError, 'Upload Failed!');
+        this.alertService.error(
+          this.fileError,
+          'Upload Failed!'
+        );
+
         this.cdr.markForCheck();
 
       }
@@ -1376,12 +1279,16 @@ this.cdr.markForCheck();
     switch (error.status) {
       case 0:
         return 'Cannot connect to Django. Check that the backend is running.';
+
       case 401:
         return 'Please log in again.';
+
       case 403:
         return 'You do not have permission to view this ticket.';
+
       case 404:
         return 'Ticket not found.';
+
       default:
         return 'Unable to load ticket details.';
     }
