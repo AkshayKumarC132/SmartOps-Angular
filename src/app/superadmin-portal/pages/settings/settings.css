@@ -1117,3 +1117,49 @@
 .revoke-all-container .revoke-all-btn:hover {
   background: #b91c1c !important;
 }
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.current-session-badge {
+  background: #dcfce7;
+  color: #15803d;
+  padding: 9px 15px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.signout-btn {
+  background: white;
+  color: #dc2626;
+  border: 1px solid #dc2626;
+  border-radius: 8px;
+  padding: 11px 18px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.signout-btn:hover {
+  background: #dc2626;
+  color: white;
+}
+
+.revoke-all-container {
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid #e5e7eb;
+  margin-top: 24px;
+  padding-top: 20px;
+}
+
+.revoke-all-btn {
+  background: #dc2626;
+  color: white;
+  border: none;
+  padding: 13px 22px;
+  border-radius: 8px;
+}
