@@ -28,6 +28,10 @@ export class AiProviders implements OnInit {
   providerForm = { provider: '', model_name: '', base_url: '', api_key: '', is_active: true, is_platform_wide: true, is_platform_default: false };
   reviewNotes: Record<number, string> = {};
   savingPlatformProvider = false;
+  configuringRequestId: number | null = null;
+  showRequestConfiguration = false;
+  configurationForm = { api_key: '', base_url: '', is_active: true };
+  selectedRequestForConfiguration: AIProviderRequest | null = null;
   providerRequests: AIProviderRequest[] = [];
   selectionState: OrganizationProviderState | null = null;
 
@@ -71,9 +75,13 @@ export class AiProviders implements OnInit {
 
     this.providerService.getAvailableProviders().subscribe({
       next: response => {
-        this.availableProviders = Array.isArray(response?.available_providers)
-          ? response.available_providers
-          : [];
+        // Backend returns platform_wide_providers and organization_providers separately.
+        const combined = [
+          ...(Array.isArray(response?.platform_wide_providers) ? response.platform_wide_providers : []),
+          ...(Array.isArray(response?.organization_providers) ? response.organization_providers : []),
+          ...(Array.isArray((response as any)?.available_providers) ? (response as any).available_providers : [])
+        ];
+        this.availableProviders = combined.filter((item, index, all) => item.is_active !== false && all.findIndex(other => other.id === item.id) === index);
         this.providerRequests = Array.isArray(response?.provider_requests)
           ? response.provider_requests
           : [];
@@ -91,10 +99,18 @@ export class AiProviders implements OnInit {
     this.providerService.getPlatformProviders().subscribe({
       next: providers => {
         this.platformProviders = Array.isArray(providers) ? providers : [];
-        // Platform Admins do not use the organization provider-request panel.
-        this.providerRequests = [];
-        this.loading = false;
-        this.cdr.markForCheck();
+        this.providerService.getAllProviderRequests().subscribe({
+          next: requests => {
+            this.providerRequests = Array.isArray(requests) ? requests : [];
+            this.loading = false;
+            this.cdr.markForCheck();
+          },
+          error: error => {
+            this.loadError = this.errorMessage(error, 'Could not load organization provider requests.');
+            this.loading = false;
+            this.cdr.markForCheck();
+          }
+        });
       },
       error: error => {
         this.loadError = this.errorMessage(error, 'Could not load platform AI provider configurations.');
@@ -150,10 +166,45 @@ export class AiProviders implements OnInit {
     const notes = this.reviewNotes[request.id] || '';
     this.providerService.reviewProviderRequest(request.id, status, notes).subscribe({
       next: updated => {
-        this.providerRequests = this.providerRequests.map(item => item.id === updated.id ? updated : item);
-        void Swal.fire('Request updated', `Provider request ${status.toLowerCase()}.`, 'success');
+        this.providerRequests = this.providerRequests.map(item => item.id === updated.id ? { ...item, ...updated } : item);
+        void Swal.fire('Request updated', status === 'APPROVED' ? 'Request approved. Configure the provider to make it available to the organization.' : 'Provider request rejected.', 'success');
+        this.loadProviderData();
       },
       error: error => void Swal.fire('Review failed', this.errorMessage(error, 'Could not update provider request.'), 'error')
+    });
+  }
+
+  openRequestConfiguration(request: AIProviderRequest): void {
+    this.selectedRequestForConfiguration = request;
+    this.configurationForm = { api_key: '', base_url: '', is_active: true };
+    this.showRequestConfiguration = true;
+  }
+
+  closeRequestConfiguration(): void {
+    if (this.configuringRequestId === null) {
+      this.showRequestConfiguration = false;
+      this.selectedRequestForConfiguration = null;
+    }
+  }
+
+  configureApprovedRequest(): void {
+    const request = this.selectedRequestForConfiguration;
+    if (!request) return;
+    this.configuringRequestId = request.id;
+    const payload: any = { ...this.configurationForm };
+    if (!payload.api_key.trim()) delete payload.api_key;
+    if (!payload.base_url.trim()) delete payload.base_url;
+    this.providerService.configureApprovedRequest(request.id, payload).pipe(finalize(() => {
+      this.configuringRequestId = null;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: () => {
+        this.showRequestConfiguration = false;
+        this.selectedRequestForConfiguration = null;
+        void Swal.fire('Provider configured', 'The approved provider is now configured for the requesting organization.', 'success');
+        this.loadProviderData();
+      },
+      error: error => void Swal.fire('Configuration failed', this.errorMessage(error, 'Could not configure this approved provider request.'), 'error')
     });
   }
 
@@ -317,6 +368,10 @@ export class AiProviders implements OnInit {
 
   requestStatusClass(status: AIProviderRequest['status']): string {
     return status.toLowerCase();
+  }
+
+  isAwaitingConfiguration(request: AIProviderRequest): boolean {
+    return request.status === 'APPROVED' && request.configuration_status !== 'CONFIGURED';
   }
 
   trackProvider(_index: number, provider: AvailableAIProvider): number {
