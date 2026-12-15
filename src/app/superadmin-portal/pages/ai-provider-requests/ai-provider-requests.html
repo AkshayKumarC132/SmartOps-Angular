@@ -1,0 +1,204 @@
+
+<div class="provider-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h2>AI Provider Requests</h2>
+      <p>Review AI provider requests submitted by organizations.</p>
+    </div>
+
+    <button
+      class="refresh-btn"
+      type="button"
+      (click)="loadRequests()"
+      [disabled]="loading">
+
+      {{ loading ? 'Loading...' : '↻ Refresh' }}
+
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+
+    <div class="summary-card">
+      <span>Total Requests</span>
+      <h3>{{ requests.length }}</h3>
+    </div>
+
+    <div class="summary-card pending-card">
+      <span>Pending</span>
+      <h3>{{ pendingCount }}</h3>
+    </div>
+
+    <div class="summary-card approved-card">
+      <span>Approved</span>
+      <h3>{{ approvedCount }}</h3>
+    </div>
+
+    <div class="summary-card rejected-card">
+      <span>Rejected</span>
+      <h3>{{ rejectedCount }}</h3>
+    </div>
+
+  </div>
+
+  <!-- Success Message -->
+  <div class="alert success-alert" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert error-alert" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Filters -->
+  <div class="filter-section">
+
+    <input
+      type="text"
+      placeholder="Search organization, provider or model..."
+      [(ngModel)]="searchText">
+
+    <select [(ngModel)]="selectedStatus">
+      <option value="ALL">All Status</option>
+      <option value="PENDING">Pending</option>
+      <option value="APPROVED">Approved</option>
+      <option value="REJECTED">Rejected</option>
+    </select>
+
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-message" *ngIf="loading">
+    Loading AI provider requests...
+  </div>
+
+  <!-- Requests Table -->
+  <div class="table-container" *ngIf="!loading">
+
+    <table *ngIf="filteredRequests.length > 0; else noRequests">
+
+      <thead>
+        <tr>
+          <th>Organization</th>
+          <th>Provider</th>
+          <th>Model</th>
+          <th>Requested By</th>
+          <th>Reason</th>
+          <th>Requested Date</th>
+          <th>Status</th>
+          <th>Review Notes</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        <tr *ngFor="let request of filteredRequests">
+
+          <td>
+            <strong>{{ request.organization_name || '-' }}</strong>
+          </td>
+
+          <td>{{ request.requested_provider }}</td>
+
+          <td>{{ request.requested_model || '-' }}</td>
+
+          <td>{{ request.requested_by_username || '-' }}</td>
+
+          <td class="reason-cell">
+            {{ request.reason || '-' }}
+          </td>
+
+          <td>
+            {{ formatDate(request.created_at) }}
+          </td>
+
+          <td>
+            <span
+              class="status-badge"
+              [ngClass]="getStatusClass(request.status)">
+              {{ request.status }}
+            </span>
+          </td>
+
+          <td class="notes-cell">
+
+            <ng-container
+              *ngIf="request.status === 'PENDING'; else savedNotes">
+
+              <textarea
+                rows="2"
+                placeholder="Enter review notes..."
+                [(ngModel)]="request.superuser_notes">
+              </textarea>
+
+            </ng-container>
+
+            <ng-template #savedNotes>
+              {{ request.superuser_notes || '-' }}
+
+              <small *ngIf="request.reviewed_by_username">
+                Reviewed by: {{ request.reviewed_by_username }}
+              </small>
+            </ng-template>
+
+          </td>
+
+          <td class="action-cell">
+
+            <ng-container
+              *ngIf="request.status === 'PENDING'; else reviewed">
+
+              <button
+                class="approve-btn"
+                type="button"
+                [disabled]="submittingId === request.id"
+                (click)="reviewRequest(request, 'APPROVED')">
+
+                {{ submittingId === request.id ? 'Saving...' : 'Approve' }}
+
+              </button>
+
+              <button
+                class="reject-btn"
+                type="button"
+                [disabled]="submittingId === request.id"
+                (click)="reviewRequest(request, 'REJECTED')">
+
+                Reject
+
+              </button>
+
+            </ng-container>
+
+            <ng-template #reviewed>
+              <span class="reviewed-text">
+                Reviewed
+              </span>
+            </ng-template>
+
+          </td>
+
+        </tr>
+
+      </tbody>
+
+    </table>
+
+    <!-- Empty State -->
+    <ng-template #noRequests>
+      <div class="empty-state">
+        <h3>No AI Provider Requests Found</h3>
+        <p>
+          There are no requests matching your search or status filter.
+        </p>
+      </div>
+    </ng-template>
+
+  </div>
+
+</div>

@@ -23,6 +23,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./superadmin-portal/pages/dashboard/dashboard').then(m => m.Dashboard) },
       { path: 'requests', loadComponent: () => import('./superadmin-portal/pages/org-requests/org-requests').then(m => m.OrgRequests) },
+      {path: 'ai-provider-requests',loadComponent: () => import('./superadmin-portal/pages/ai-provider-requests/ai-provider-requests').then(m => m.AiProviderRequests)},
       { path: 'organizations', loadComponent: () => import('./superadmin-portal/pages/all-organizations/all-organizations').then(m => m.AllOrganizations) },
       { path: 'organizations/:id', loadComponent: () => import('./superadmin-portal/pages/organization-details/organization-details').then(m => m.OrganizationDetails) },
       { path: 'tickets', loadComponent: () => import('./superadmin-portal/tickets/tickets').then(m => m.Tickets) },
