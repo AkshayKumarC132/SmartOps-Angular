@@ -648,7 +648,7 @@
         <div *ngIf="!kbLoading && !kbError">
 
           <!-- KB FILTERS -->
-          <div class="filters">
+            <div class="filters" *ngIf="!selectedKBArticle">
 
             <input
               class="search-input"
@@ -662,9 +662,10 @@
 
               <option value="">All Categories</option>
 
-              <option *ngFor="let category of kbCategories"
-                [value]="category">
-                {{ category }}
+              <option
+                *ngFor="let category of kbCategories"
+                [value]="category.value">
+                {{ category.label }}
               </option>
 
             </select>
@@ -725,39 +726,37 @@
                   </div>
 
                   <!-- ARTICLE METADATA -->
-                  <div class="kb-meta-grid">
+                <div class="kb-meta-grid">
 
-                    <div>
-                      <small>Category</small>
-                      <strong>
-                        {{ selectedKBVersion?.category || article.category || '—' }}
-                      </strong>
-                    </div>
+                <div>
+                  <small>Category</small>
+                  <strong>{{ displayedKBCategory }}</strong>
+                </div>
 
-                    <div>
-                      <small>Created</small>
-                      <strong>
-                        {{ article.created_at | date:'dd MMM yyyy' }}
-                      </strong>
-                    </div>
+                <div>
+                   <small>Created</small>
+                  <strong>
+                   {{ article.created_at | date:'dd MMM yyyy' }}
+                 </strong>
+                </div>
 
-                    <div>
-                      <small>Last Updated</small>
-                      <strong>
-                        {{ article.updated_at | date:'dd MMM yyyy' }}
-                      </strong>
-                    </div>
+                <div>
+                  <small>Last Updated</small>
+                 <strong>
+                  {{ displayedKBUpdatedAt | date:'dd MMM yyyy' }}
+             </strong>
+              </div>
 
-                    <div>
-                      <small>Version</small>
-                      <strong>
-                        {{ selectedKBVersion
-                          ? 'Version ' + selectedKBVersion.version_number
-                          : 'Current Version' }}
-                      </strong>
-                    </div>
+            <div>
+             <small>Version</small>
+                 <strong>
+                 {{ displayedKBVersionNumber !== null
+                ? 'Version ' + displayedKBVersionNumber
+                   : '—' }}
+             </strong>
+              </div>
 
-                  </div>
+             </div>
 
                   <!-- ARTICLE CONTENT -->
                   <div class="kb-content-section">
@@ -785,16 +784,7 @@
                       {{ displayedKBContent }}
                     </div>
 
-                    <!-- ARTICLE TAGS -->
-                    <div class="kb-tags" *ngIf="article.tags?.length">
-
-                      <strong>Tags:</strong>
-
-                      <span *ngFor="let tag of article.tags">
-                        {{ tag }}
-                      </span>
-
-                    </div>
+                    
 
                   </div>
 
@@ -906,7 +896,7 @@
                       </small>
                     </td>
 
-                    <td>{{ article.category || '—' }}</td>
+                    <td>{{ getKBCategoryLabel(article.category) }}</td>
 
                     <td>
                       <span class="kb-status"

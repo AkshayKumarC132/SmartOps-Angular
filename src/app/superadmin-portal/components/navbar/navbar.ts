@@ -34,6 +34,15 @@ export class Navbar {
     private readonly changeDetector: ChangeDetectorRef,
     public readonly notificationService: NotificationService,
   ) {}
+  get profileInitial(): string {
+  const user = this.authService.getUser();
+
+  const name = user?.Username?.trim();
+
+  return name
+    ? name.charAt(0).toUpperCase()
+    : 'U';
+}
 
   // Hamburger: Open / Close sidebar
   toggleSidebar(): void {

@@ -85,7 +85,10 @@ export interface OrganizationTeam {
   team_members: number[];
   team_member_details: TeamMember[];
 }
-
+export interface KBCategory {
+  value: string;
+  label: string;
+}
 export interface KBArticle {
   id: number;
   organization: number;
@@ -96,7 +99,6 @@ export interface KBArticle {
   summary: string;
   status: 'draft' | 'published' | 'archived';
   category: string;
-  tags: string[];
   created_by: number;
   updated_by: number;
   created_at: string;
@@ -112,7 +114,6 @@ export interface KBArticleVersion {
   content: string;
   summary: string;
   category: string;
-  tags: string[];
   status: string;
   changed_by: number;
   created_at: string;
@@ -170,6 +171,12 @@ export class OrganizationService {
       { headers: this.getHeaders() }
     );
   }
+getKBCategories(): Observable<KBCategory[]> {
+  return this.http.get<KBCategory[]>(
+    `${this.baseUrl}/kb/categories/`,
+    { headers: this.getHeaders() }
+  );
+}
 
   // Always returns an array, whether API response is paginated or not.
   getKBArticles(organizationId: number): Observable<KBArticle[]> {
@@ -186,8 +193,8 @@ export class OrganizationService {
   }
 
   getKBArticle(
-    articleId: number,
-    organizationId: number
+      articleId: number,
+      organizationId: number
   ): Observable<KBArticle> {
     return this.http.get<KBArticle>(
       `${this.baseUrl}/kb/articles/${articleId}/?organization_id=${organizationId}`,
