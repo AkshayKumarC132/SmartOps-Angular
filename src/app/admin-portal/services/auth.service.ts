@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, finalize, map, throwError, Subject } from 'rxjs';
+import { Observable, tap, finalize, map, throwError, Subject, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SessionWebsocketService } from '../../session-websocket.service';
 
@@ -175,6 +175,12 @@ export class AuthService {
 
   private sessionTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // All concurrent 401 responses share one refresh-token request.
+  private refreshInFlight$: Observable<string> | null = null;
+
+  // Prevent duplicate logout requests from multiple UI/session handlers.
+  private logoutInProgress = false;
+
   // Emits whenever the local authenticated session ends.
   private readonly sessionEndedSubject = new Subject<void>();
 
@@ -227,6 +233,9 @@ export class AuthService {
 
 
 
+
+    // A new login starts a new logout lifecycle.
+    this.logoutInProgress = false;
 
     // Clear any previous local session before a new login.
     this.clearSession();
@@ -575,69 +584,27 @@ confirmSession(
 
 
 
-  private scheduleSessionExpiry(
-    expiresAt: number
-  ): void {
-
-
-
-
+  private scheduleSessionExpiry(expiresAt: number): void {
     this.clearSessionTimer();
 
-
-
-
-    const remainingTime =
-      expiresAt - Date.now();
-
-
-
-
-    if (remainingTime <= 0) {
-
-
-
-
-      this.expireSession();
-      return;
-
-
-
-
-    }
-
-
-
-
-    // console.log(
-    //   `Automatic logout scheduled in ${Math.ceil(remainingTime / 60000)} minutes.`
-    // );
-
-
-
+    // Refresh 60 seconds before expiry. If the token is already expired (for
+    // example, after a page was left open), attempt refresh immediately.
+    const remainingTime = expiresAt - Date.now();
+    const refreshDelay = Math.max(1000, remainingTime - 60_000);
 
     this.sessionTimer = setTimeout(() => {
-
-
-
-
-      this.expireSession();
-
-
-
-
-    }, remainingTime);
-
-
-
-
+      this.refreshAccessToken().subscribe({
+        next: () => {
+          // refreshAccessToken stores the new credentials and schedules
+          // the next refresh automatically.
+        },
+        error: error => {
+          console.warn('[SmartOps Auth] Automatic token refresh failed.', error);
+          this.expireSession();
+        }
+      });
+    }, refreshDelay);
   }
-
-
-
-
-
-
 
 
   // ==========================================================
@@ -648,69 +615,37 @@ confirmSession(
 
 
   private restoreSessionTimer(): void {
+    const accessToken = localStorage.getItem('access_token');
+    const refreshToken = localStorage.getItem('refresh_token');
 
-
-
-
-    const accessToken =
-      localStorage.getItem('access_token');
-
-
-
-
-    if (!accessToken) {
+    if (!accessToken && !refreshToken) {
       return;
     }
 
-
-
-
-    const expiresAt =
-      this.getJwtExpiration(accessToken);
-
-
-
-
-    if (
-      !expiresAt ||
-      expiresAt <= Date.now()
-    ) {
-
-
-
-
+    if (!refreshToken) {
       this.expireSession();
       return;
-
-
-
-
     }
 
+    const expiresAt = accessToken
+      ? this.getJwtExpiration(accessToken)
+      : null;
 
+    if (expiresAt && expiresAt > Date.now()) {
+      localStorage.setItem(this.sessionExpiryKey, String(expiresAt));
+      this.scheduleSessionExpiry(expiresAt);
+      return;
+    }
 
-
-    // JWT expiry is authoritative.
-    localStorage.setItem(
-      this.sessionExpiryKey,
-      String(expiresAt)
-    );
-
-
-
-
-    this.scheduleSessionExpiry(expiresAt);
-
-
-
-
+    // The access token may have expired while the browser was closed.
+    // The refresh token is still allowed to renew it.
+    this.refreshAccessToken().subscribe({
+      error: error => {
+        console.warn('[SmartOps Auth] Could not restore session.', error);
+        this.expireSession();
+      }
+    });
   }
-
-
-
-
-
-
 
 
   // ==========================================================
@@ -827,96 +762,21 @@ confirmSession(
 
 
   getAccessToken(): string | null {
-
-
-
-
-    const token =
-      localStorage.getItem('access_token');
-
-
-
-
-    if (!token) {
-      return null;
-    }
-
-
-
-
-    const expiresAt =
-      this.getJwtExpiration(token);
-
-
-
-
-    if (
-      !expiresAt ||
-      Date.now() >= expiresAt
-    ) {
-
-
-
-
-      this.expireSession();
-      return null;
-
-
-
-
-    }
-
-
-
-
-    return token;
-
-
-
-
+    // Return the stored token even when its exp has passed. The interceptor
+    // must be able to receive the API's 401 and renew it using refresh_token.
+    // The proactive timer normally refreshes before this point.
+    return localStorage.getItem('access_token');
   }
-
-
-
-
-
-
 
 
   // ==========================================================
   // GET REFRESH TOKEN
   // ==========================================================
 
-
-
-
   getRefreshToken(): string | null {
-
-
-
-
-    // Do not use refresh tokens after local session expiry.
-    if (!this.getAccessToken()) {
-      return null;
-    }
-
-
-
-
-    return localStorage.getItem(
-      'refresh_token'
-    );
-
-
-
-
+    // Refresh credentials remain usable after the access token expires.
+    return localStorage.getItem('refresh_token');
   }
-
-
-
-
-
-
 
 
   // ==========================================================
@@ -924,18 +784,21 @@ confirmSession(
   // ==========================================================
 
   refreshAccessToken(): Observable<string> {
+    if (this.refreshInFlight$) {
+      return this.refreshInFlight$;
+    }
+
     const refreshToken = localStorage.getItem('refresh_token');
 
     if (!refreshToken) {
-      this.clearSession();
       return throwError(() => new Error('Refresh token is unavailable.'));
     }
 
-    return this.http.post<any>(
+    const request$ = this.http.post<any>(
       `${this.apiUrl}/auth/token/refresh/`,
       { refresh: refreshToken }
     ).pipe(
-      tap((response) => {
+      tap(response => {
         const newAccessToken = response?.access;
 
         if (typeof newAccessToken !== 'string' || !newAccessToken.trim()) {
@@ -945,18 +808,31 @@ confirmSession(
         localStorage.setItem('access_token', newAccessToken);
         window.dispatchEvent(new Event('smartops-session-authenticated'));
 
+        // SimpleJWT may rotate refresh tokens depending on backend settings.
+        // Always replace the stored token when the backend returns a new one.
         if (typeof response?.refresh === 'string' && response.refresh.trim()) {
           localStorage.setItem('refresh_token', response.refresh);
         }
 
         const expiresAt = this.getJwtExpiration(newAccessToken);
-        if (expiresAt && expiresAt > Date.now()) {
-          localStorage.setItem(this.sessionExpiryKey, String(expiresAt));
-          this.scheduleSessionExpiry(expiresAt);
+        if (!expiresAt || expiresAt <= Date.now()) {
+          throw new Error('Token refresh returned an expired or invalid access token.');
         }
+
+        localStorage.setItem(this.sessionExpiryKey, String(expiresAt));
+        this.scheduleSessionExpiry(expiresAt);
       }),
-      map((response) => response.access)
+      map(response => response.access as string),
+      finalize(() => {
+        this.refreshInFlight$ = null;
+      }),
+      // refCount:false prevents one canceled caller from canceling the shared
+      // refresh request while other protected requests are waiting for it.
+      shareReplay({ bufferSize: 1, refCount: false })
     );
+
+    this.refreshInFlight$ = request$;
+    return request$;
   }
 
 
@@ -1300,18 +1176,24 @@ confirmSession(
   // ==========================================================
 
   logout(): void {
+    // Several components can observe the same session event. Only the first
+    // caller should send POST /auth/logout/.
+    if (this.logoutInProgress) {
+      return;
+    }
+
+    this.logoutInProgress = true;
 
     this.logoutApi().subscribe({
       next: () => {
         this.router.navigateByUrl('/login', { replaceUrl: true });
       },
       error: (error) => {
-        console.error('Logout API error:', error);
-
-        // Local logout has already happened; always leave the protected area.
+        // Local logout has already happened. A stale/blacklisted refresh
+        // token must not keep the user inside a protected route.
+        console.warn('Logout API did not complete; local session was cleared.', error);
         this.router.navigateByUrl('/login', { replaceUrl: true });
       }
     });
-
   }
 }

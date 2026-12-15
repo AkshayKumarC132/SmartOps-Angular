@@ -786,7 +786,9 @@ closeUserDetailsModal(): void {
 
   // =====================================================
   // CREATE USER
-  // Uses existing POST /auth/register/ service method.
+  // Uses POST /auth/organization/users/. Django assigns the
+  // authenticated Admin's organization; platform superusers must
+  // provide an organization_id when an organization context is selected.
   // =====================================================
 
   createUser(): void {
@@ -831,10 +833,6 @@ closeUserDetailsModal(): void {
     }
 
     const organizationId = this.getCurrentOrganizationId();
-    if (!organizationId || !Number.isInteger(Number(organizationId))) {
-      this.errorMessage = 'Unable to identify your organization. Please log in again.';
-      return;
-    }
 
     const payload: {
       username: string;
@@ -843,16 +841,32 @@ closeUserDetailsModal(): void {
       role: RegistrationRole;
       first_name?: string;
       last_name?: string;
-      organization_id: number;
+      organization_id?: number;
     } = {
       username: this.userForm.username.trim(),
       email: this.userForm.email.trim(),
       password: this.userForm.password,
       role: role as RegistrationRole,
       first_name: this.userForm.first_name.trim(),
-      last_name: this.userForm.last_name.trim(),
-      organization_id: Number(organizationId)
+      last_name: this.userForm.last_name.trim()
     };
+
+    // The backend automatically assigns the Admin's own organization.
+    // A platform superuser must send an organization_id; if no context
+    // is selected, let the user know before sending the request.
+    const currentAdmin = this.getLoggedInUser();
+    const isSuperuser =
+      currentAdmin?.is_superuser === true ||
+      currentAdmin?.isSuperuser === true ||
+      currentAdmin?.['Is SuperUser'] === true;
+
+    if (organizationId && Number.isInteger(Number(organizationId))) {
+      payload.organization_id = Number(organizationId);
+    } else if (isSuperuser) {
+      this.errorMessage =
+        'Select an organization before creating a user as a superuser.';
+      return;
+    }
 
     Swal.fire({
       title: 'Create User?',
@@ -870,7 +884,7 @@ closeUserDetailsModal(): void {
       }
 
       this.saving = true;
-      this.userService.registerUser(payload).subscribe({
+      this.userService.createOrganizationUser(payload).subscribe({
         next: () => {
           this.saving = false;
           this.showInviteModal = false;
@@ -1204,18 +1218,27 @@ closeUserDetailsModal(): void {
       const responseBody =
         httpError.error as Record<string, unknown>;
 
-      Object.keys(responseBody).forEach(key => {
-        const value = responseBody[key];
-
+      const appendMessage = (key: string, value: unknown): void => {
         if (Array.isArray(value)) {
-          const items = value.map(item => String(item));
-          messages.push(`${key}: ${items.join(', ')}`);
-        } else if (
-          typeof value === 'string' &&
-          value.trim()
-        ) {
+          messages.push(`${key}: ${value.map(item => String(item)).join(', ')}`);
+          return;
+        }
+
+        if (value && typeof value === 'object') {
+          Object.entries(value as Record<string, unknown>).forEach(
+            ([nestedKey, nestedValue]) =>
+              appendMessage(`${key}.${nestedKey}`, nestedValue)
+          );
+          return;
+        }
+
+        if (typeof value === 'string' && value.trim()) {
           messages.push(`${key}: ${value}`);
         }
+      };
+
+      Object.entries(responseBody).forEach(([key, value]) => {
+        appendMessage(key, value);
       });
 
       this.errorMessage = messages.length

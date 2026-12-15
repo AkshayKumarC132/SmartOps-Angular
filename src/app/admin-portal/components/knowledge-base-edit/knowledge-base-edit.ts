@@ -23,6 +23,9 @@ import {
   environment
 } from '../../../../environments/environment';
 
+import { AuthService } from '../../services/auth.service';
+import { OrganizationContextService } from '../../services/organization-context.service';
+
 
 // =========================================================
 // KNOWLEDGE BASE ARTICLE
@@ -140,7 +143,11 @@ export class KnowledgeBaseEdit implements OnInit {
 
     private http: HttpClient,
 
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+
+    private authService: AuthService,
+
+    private organizationContextService: OrganizationContextService
 
   ) {}
 
@@ -187,8 +194,28 @@ export class KnowledgeBaseEdit implements OnInit {
 
     this.errorMessage = '';
 
-    const url =
-      `${this.apiUrl}${articleId}/`;
+    const currentUser = this.authService.getUser();
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is Superuser'] === true ||
+      currentUser?.['Is SuperUser'] === true;
+
+    const organizationId =
+      this.organizationContextService.getCurrentOrganizationId();
+
+    if (isSuperuser && !organizationId) {
+      this.loading = false;
+      this.article = null;
+      this.errorMessage =
+        'Select an organization context to edit this Knowledge Base article.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const url = isSuperuser
+      ? `${this.apiUrl}${articleId}/?organization_id=${encodeURIComponent(String(organizationId))}`
+      : `${this.apiUrl}${articleId}/`;
 
 
     // console.log(
@@ -378,8 +405,27 @@ export class KnowledgeBaseEdit implements OnInit {
     };
 
 
-    const url =
-      `${this.apiUrl}${this.article.id}/`;
+    const currentUser = this.authService.getUser();
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is Superuser'] === true ||
+      currentUser?.['Is SuperUser'] === true;
+
+    const organizationId =
+      this.organizationContextService.getCurrentOrganizationId();
+
+    if (isSuperuser && !organizationId) {
+      this.saving = false;
+      this.errorMessage =
+        'Select an organization context before updating this article.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const url = isSuperuser
+      ? `${this.apiUrl}${this.article.id}/?organization_id=${encodeURIComponent(String(organizationId))}`
+      : `${this.apiUrl}${this.article.id}/`;
 
 
     // console.log(
