@@ -85,6 +85,7 @@ export class AiProviders implements OnInit {
         this.providerRequests = Array.isArray(response?.provider_requests)
           ? response.provider_requests
           : [];
+        this.loadOrganizationRequests();
         this.loadSelection();
       },
       error: error => {
@@ -99,18 +100,10 @@ export class AiProviders implements OnInit {
     this.providerService.getPlatformProviders().subscribe({
       next: providers => {
         this.platformProviders = Array.isArray(providers) ? providers : [];
-        this.providerService.getAllProviderRequests().subscribe({
-          next: requests => {
-            this.providerRequests = Array.isArray(requests) ? requests : [];
-            this.loading = false;
-            this.cdr.markForCheck();
-          },
-          error: error => {
-            this.loadError = this.errorMessage(error, 'Could not load organization provider requests.');
-            this.loading = false;
-            this.cdr.markForCheck();
-          }
-        });
+        // Provider request review is handled exclusively in the Super Admin Portal.
+        this.providerRequests = [];
+        this.loading = false;
+        this.cdr.markForCheck();
       },
       error: error => {
         this.loadError = this.errorMessage(error, 'Could not load platform AI provider configurations.');
@@ -162,49 +155,17 @@ export class AiProviders implements OnInit {
     });
   }
 
-  reviewRequest(request: AIProviderRequest, status: 'APPROVED' | 'REJECTED'): void {
-    const notes = this.reviewNotes[request.id] || '';
-    this.providerService.reviewProviderRequest(request.id, status, notes).subscribe({
-      next: updated => {
-        this.providerRequests = this.providerRequests.map(item => item.id === updated.id ? { ...item, ...updated } : item);
-        void Swal.fire('Request updated', status === 'APPROVED' ? 'Request approved. Configure the provider to make it available to the organization.' : 'Provider request rejected.', 'success');
-        this.loadProviderData();
+  private loadOrganizationRequests(): void {
+    this.providerService.getProviderRequests().subscribe({
+      next: requests => {
+        this.providerRequests = Array.isArray(requests) ? requests : this.providerRequests;
+        this.cdr.markForCheck();
       },
-      error: error => void Swal.fire('Review failed', this.errorMessage(error, 'Could not update provider request.'), 'error')
-    });
-  }
-
-  openRequestConfiguration(request: AIProviderRequest): void {
-    this.selectedRequestForConfiguration = request;
-    this.configurationForm = { api_key: '', base_url: '', is_active: true };
-    this.showRequestConfiguration = true;
-  }
-
-  closeRequestConfiguration(): void {
-    if (this.configuringRequestId === null) {
-      this.showRequestConfiguration = false;
-      this.selectedRequestForConfiguration = null;
-    }
-  }
-
-  configureApprovedRequest(): void {
-    const request = this.selectedRequestForConfiguration;
-    if (!request) return;
-    this.configuringRequestId = request.id;
-    const payload: any = { ...this.configurationForm };
-    if (!payload.api_key.trim()) delete payload.api_key;
-    if (!payload.base_url.trim()) delete payload.base_url;
-    this.providerService.configureApprovedRequest(request.id, payload).pipe(finalize(() => {
-      this.configuringRequestId = null;
-      this.cdr.markForCheck();
-    })).subscribe({
-      next: () => {
-        this.showRequestConfiguration = false;
-        this.selectedRequestForConfiguration = null;
-        void Swal.fire('Provider configured', 'The approved provider is now configured for the requesting organization.', 'success');
-        this.loadProviderData();
-      },
-      error: error => void Swal.fire('Configuration failed', this.errorMessage(error, 'Could not configure this approved provider request.'), 'error')
+      error: () => {
+        // Keep provider_requests from the available-provider response when the
+        // dedicated organization request endpoint is unavailable.
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -236,6 +197,28 @@ export class AiProviders implements OnInit {
 
   get pendingRequestCount(): number {
     return this.providerRequests.filter(request => request.status === 'PENDING').length;
+  }
+
+  // Organization Admins can track their own provider requests. Platform Super Admin
+  // request review remains exclusively in the dedicated Super Admin Portal.
+  get pendingProviderRequests(): AIProviderRequest[] {
+    return this.providerRequests.filter(request => request.status === 'PENDING');
+  }
+
+  get approvedProviderRequests(): AIProviderRequest[] {
+    return this.providerRequests.filter(request => request.status === 'APPROVED');
+  }
+
+  get rejectedProviderRequests(): AIProviderRequest[] {
+    return this.providerRequests.filter(request => request.status === 'REJECTED');
+  }
+
+  requestConfigurationLabel(request: AIProviderRequest): string {
+    if (request.configuration_status === 'CONFIGURED') return 'Configured';
+    if (request.configuration_status === 'AWAITING_CONFIGURATION') return 'Awaiting Super Admin configuration';
+    if (request.configuration_status === 'APPROVAL_PENDING') return 'Awaiting review';
+    if (request.configuration_status === 'CONFIGURATION_NOT_APPLICABLE') return 'Configuration not applicable';
+    return request.status === 'APPROVED' ? 'Approved' : 'Awaiting review';
   }
 
   openProviderDetails(provider: AvailableAIProvider): void {
@@ -360,18 +343,6 @@ export class AiProviders implements OnInit {
       OLLAMA: 'Ollama'
     };
     return known[provider.toUpperCase()] ?? provider;
-  }
-
-  requestStatusLabel(status: AIProviderRequest['status']): string {
-    return status === 'APPROVED' ? 'Approved' : status === 'REJECTED' ? 'Rejected' : 'Pending';
-  }
-
-  requestStatusClass(status: AIProviderRequest['status']): string {
-    return status.toLowerCase();
-  }
-
-  isAwaitingConfiguration(request: AIProviderRequest): boolean {
-    return request.status === 'APPROVED' && request.configuration_status !== 'CONFIGURED';
   }
 
   trackProvider(_index: number, provider: AvailableAIProvider): number {

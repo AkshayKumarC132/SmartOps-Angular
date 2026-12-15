@@ -3,7 +3,7 @@
     <div>
       <div class="eyebrow">{{ isPlatformSuperuser ? 'PLATFORM ADMINISTRATION' : 'ORGANIZATION SETTINGS' }}</div>
       <h1>AI Providers</h1>
-      <p>{{ isPlatformSuperuser ? 'Manage platform AI provider configurations and review organization requests.' : 'Choose an AI provider available to your organization or request access to another provider.' }}</p>
+      <p>{{ isPlatformSuperuser ? 'View and manage platform AI provider configurations.' : 'Choose an AI provider available to your organization or request access to another provider.' }}</p>
     </div>
     <button *ngIf="!isPlatformSuperuser" class="request-provider-button" type="button" (click)="openRequestModal()"><span aria-hidden="true">＋</span> Request a Provider</button>
   </header>
@@ -20,7 +20,7 @@
   </div>
 
   <section *ngIf="isPlatformSuperuser && !loading" class="provider-requests-panel">
-    <div class="requests-panel-header"><div><div class="pending-heading">Platform provider configurations</div><p>Manage provider credentials, model settings, availability and the platform default.</p></div><div class="request-count"><strong>{{ platformProviders.length }}</strong><span>Providers</span></div></div>
+    <div class="requests-panel-header"><div><div class="pending-heading">Platform provider configurations</div><p>Manage provider credentials, model settings, availability and the platform default.</p></div><div class="platform-provider-header-actions"><div class="request-count"><strong>{{ platformProviders.length }}</strong><span>Providers</span></div><button type="button" class="submit-request-button" (click)="openCreateProvider()">＋ Add provider</button></div></div>
     <div class="empty-requests" *ngIf="platformProviders.length === 0">No platform providers configured.</div>
     <article class="request-row platform-provider-row" *ngFor="let provider of platformProviders" tabindex="0" role="button"
       [attr.aria-label]="'View ' + label(provider.provider) + ' provider configuration details'"
@@ -128,57 +128,68 @@
     </article>
   </section>
 
-  <section class="provider-requests-panel" *ngIf="true">
-    <div class="requests-panel-header">
+
+
+  <!-- Organization Admin request tracking only. No review/configuration actions are exposed here. -->
+  <section class="org-provider-requests" *ngIf="!isPlatformSuperuser && !loading">
+    <div class="org-requests-heading">
       <div>
-        <div class="pending-heading">Provider requests</div>
-        <p>{{ isPlatformSuperuser ? 'Requests submitted by all organizations. Review and configure approved provider requests.' : 'Requests submitted by your organization and their Super Admin review status.' }}</p>
+        <div class="eyebrow">ORGANIZATION REQUEST TRACKING</div>
+        <h2>My provider requests</h2>
+        <p>Track provider requests submitted by your organization. The platform Super Admin reviews and configures approved requests.</p>
       </div>
-      <div class="request-count"><strong>{{ providerRequests.length }}</strong><span>{{ providerRequests.length === 1 ? 'Request' : 'Requests' }}</span></div>
+      <span class="provider-total">{{ providerRequests.length }} total</span>
     </div>
 
-    <div class="request-summary" *ngIf="providerRequests.length">
-      <span>{{ pendingRequestCount }} pending review</span>
-      <span>{{ providerRequests.length - pendingRequestCount }} reviewed</span>
+    <div class="request-status-summary">
+      <div class="request-summary-chip pending-chip">
+        <strong>{{ pendingProviderRequests.length }}</strong><span>Pending</span>
+      </div>
+      <div class="request-summary-chip approved-chip">
+        <strong>{{ approvedProviderRequests.length }}</strong><span>Approved</span>
+      </div>
+      <div class="request-summary-chip rejected-chip" *ngIf="rejectedProviderRequests.length">
+        <strong>{{ rejectedProviderRequests.length }}</strong><span>Rejected</span>
+      </div>
     </div>
 
-    <div class="empty-requests" *ngIf="providerRequests.length === 0">
-      {{ isPlatformSuperuser ? 'No organizations have submitted provider requests.' : 'No provider requests have been submitted by your organization.' }}
+    <div class="org-request-empty" *ngIf="providerRequests.length === 0">
+      You have not submitted any provider requests yet.
     </div>
 
-    <article class="request-row" *ngFor="let request of providerRequests; trackBy: trackRequest">
-      <div class="request-row-main">
-        <div class="request-provider-name">{{ label(request.requested_provider) }}</div>
-        <div class="pending-meta" *ngIf="isPlatformSuperuser">Organization: {{ request.organization_name }} (ID: {{ request.organization }})</div>
-        <div class="pending-meta">Requested model: {{ request.requested_model }}</div>
-        <div class="pending-reason">Reason: {{ request.reason }}</div>
-        <div class="request-submitted-date">
-          Submitted {{ request.created_at | date:'medium' }}
-          <span *ngIf="request.requested_by_username"> · by {{ request.requested_by_username }}</span>
+    <article class="org-request-card" *ngFor="let request of providerRequests; trackBy: trackRequest">
+      <div class="org-request-main">
+        <div class="org-request-title">
+          <h3>{{ label(request.requested_provider) }} <span>— {{ request.requested_model }}</span></h3>
+          <span class="org-request-status"
+            [class.pending]="request.status === 'PENDING'"
+            [class.approved]="request.status === 'APPROVED'"
+            [class.rejected]="request.status === 'REJECTED'">{{ request.status | titlecase }}</span>
         </div>
-        <div class="review-notes" *ngIf="request.superuser_notes">
-          <strong>Review notes:</strong> {{ request.superuser_notes }}
+        <p class="org-request-reason">{{ request.reason }}</p>
+        <div class="org-request-meta">
+          <span>Submitted {{ request.created_at | date:'medium' }}</span>
+          <span *ngIf="request.reviewed_at">Reviewed {{ request.reviewed_at | date:'medium' }}</span>
+        </div>
+        <div class="org-request-notes" *ngIf="request.superuser_notes">
+          <strong>Super Admin notes:</strong> {{ request.superuser_notes }}
+        </div>
+        <div class="org-request-config" *ngIf="request.status === 'APPROVED'">
+          Configuration status: <strong>{{ requestConfigurationLabel(request) }}</strong>
         </div>
       </div>
-      <div class="request-review-controls" *ngIf="isPlatformSuperuser && request.status === 'PENDING'"><input [(ngModel)]="reviewNotes[request.id]" placeholder="Review notes (optional)" /><button type="button" (click)="reviewRequest(request, 'APPROVED')">Approve</button><button type="button" (click)="reviewRequest(request, 'REJECTED')">Reject</button></div>
-      <div class="request-review-controls" *ngIf="isPlatformSuperuser && isAwaitingConfiguration(request)"><button type="button" (click)="openRequestConfiguration(request)">Configure provider</button></div>
-      <span class="pending-meta" *ngIf="isPlatformSuperuser && request.configuration_status">{{ request.configuration_status === 'CONFIGURED' ? 'Configured' : request.configuration_status === 'AWAITING_CONFIGURATION' ? 'Awaiting configuration' : '' }}</span>
-      <span class="request-status" [ngClass]="'request-status-' + requestStatusClass(request.status)">
-        {{ requestStatusLabel(request.status) }}
-      </span>
+      <div class="org-request-next-step" *ngIf="request.status === 'PENDING'">
+        Waiting for the platform Super Admin to review your request.
+      </div>
+      <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED'">
+        Your request was approved. The provider will become available after platform configuration is completed.
+      </div>
+      <div class="org-request-next-step rejected-next" *ngIf="request.status === 'REJECTED'">
+        This request was rejected. Review the Super Admin notes, if provided.
+      </div>
     </article>
   </section>
 
-  <div class="request-modal-backdrop" *ngIf="isPlatformSuperuser && showRequestConfiguration && selectedRequestForConfiguration as request" (click)="closeRequestConfiguration()">
-    <section class="request-modal" role="dialog" aria-modal="true" aria-labelledby="configure-request-title" (click)="$event.stopPropagation()">
-      <div class="modal-header"><div><span class="modal-eyebrow">ORGANIZATION PROVIDER SETUP</span><h2 id="configure-request-title">Configure {{ label(request.requested_provider) }}</h2><p>{{ request.organization_name }} · {{ request.requested_model }}</p></div><button type="button" class="modal-close" aria-label="Close" (click)="closeRequestConfiguration()">×</button></div>
-      <div class="request-field"><label>Model name</label><input [value]="request.requested_model" disabled /></div>
-      <div class="request-field"><label>Base URL (optional)</label><input [(ngModel)]="configurationForm.base_url" placeholder="https://api.example.com/v1" /></div>
-      <div class="request-field"><label>API key (optional for local providers)</label><input [(ngModel)]="configurationForm.api_key" type="password" placeholder="Enter provider API key" /></div>
-      <div class="provider-flags"><label><input type="checkbox" [(ngModel)]="configurationForm.is_active" /> Activate after configuration</label></div>
-      <div class="modal-actions"><button type="button" class="cancel-request-button" (click)="closeRequestConfiguration()">Cancel</button><button type="button" class="submit-request-button" [disabled]="configuringRequestId !== null" (click)="configureApprovedRequest()">{{ configuringRequestId !== null ? 'Configuring…' : 'Save configuration' }}</button></div>
-    </section>
-  </div>
 
   <div class="request-modal-backdrop" *ngIf="isPlatformSuperuser && selectedPlatformProviderDetails as provider" (click)="closePlatformProviderDetails()">
     <section class="request-modal provider-details-modal" role="dialog" aria-modal="true" aria-labelledby="platform-provider-details-title" (click)="$event.stopPropagation()">

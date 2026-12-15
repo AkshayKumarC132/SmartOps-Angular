@@ -18,6 +18,7 @@ import {
 } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { SessionWebsocketService } from '../../session-websocket.service';
 
 export interface SmartOpsUser {
   id?: number | string;
@@ -87,9 +88,11 @@ export class AuthService {
   constructor(
     private readonly http: HttpClient,
     private readonly router: Router,
-    @Inject(PLATFORM_ID) private readonly platformId: object
+    @Inject(PLATFORM_ID) private readonly platformId: object,
+    private readonly sessionWebsocket: SessionWebsocketService
   ) {
     this.restoreSessionTimer();
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('access_token')) this.sessionWebsocket.connect();
   }
 
   // ----------------------------------------------------------
@@ -240,6 +243,8 @@ export class AuthService {
           'access_token',
           accessToken
         );
+        window.dispatchEvent(new Event('smartops-session-authenticated'));
+        window.dispatchEvent(new Event('smartops-session-authenticated'));
 
         // Important:
         // If confirmation returns a new refresh token, replace the old one.

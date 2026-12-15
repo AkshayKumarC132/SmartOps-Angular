@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, finalize, map, throwError, Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SessionWebsocketService } from '../../session-websocket.service';
 
 
 
@@ -187,7 +188,8 @@ export class AuthService {
 
   constructor(
     private readonly http: HttpClient,
-    private readonly router: Router
+    private readonly router: Router,
+    private readonly sessionWebsocket: SessionWebsocketService
   ) {
 
 
@@ -195,6 +197,7 @@ export class AuthService {
 
     // Restore the expiry timer when the page is refreshed.
     this.restoreSessionTimer();
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('access_token')) this.sessionWebsocket.connect();
 
 
 
@@ -430,6 +433,7 @@ confirmSession(
         'access_token',
         accessToken
       );
+      window.dispatchEvent(new Event('smartops-session-authenticated'));
 
 
       // Store refresh token when returned by the backend.
@@ -861,6 +865,7 @@ confirmSession(
         }
 
         localStorage.setItem('access_token', newAccessToken);
+        window.dispatchEvent(new Event('smartops-session-authenticated'));
 
         if (typeof response?.refresh === 'string' && response.refresh.trim()) {
           localStorage.setItem('refresh_token', response.refresh);

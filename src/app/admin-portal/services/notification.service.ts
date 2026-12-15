@@ -241,6 +241,12 @@ export class NotificationService {
       return;
     }
 
+    // Platform Super Admins use the Super Admin Portal for AI provider
+    // request notifications. Keep these workflow alerts out of Admin Portal.
+    if (this.shouldHideProviderWorkflowNotification(item)) {
+      return;
+    }
+
     const notification =
       this.convertNotification(item);
 
@@ -449,12 +455,34 @@ export class NotificationService {
   // CONVERT NOTIFICATION RECORDS
   // =========================================================
 
+  /**
+   * AI provider request workflow alerts are shown in the Super Admin Portal,
+   * not in the Admin Portal when the signed-in account is a platform Super Admin.
+   */
+  private shouldHideProviderWorkflowNotification(item: any): boolean {
+    const user = this.authService.getUser() as any;
+    const isPlatformSuperAdmin =
+      user?.is_superuser === true || user?.['Is Superuser'] === true;
+
+    if (!isPlatformSuperAdmin) {
+      return false;
+    }
+
+    const eventType = String(
+      item?.event_type || item?.action || ''
+    ).trim().toUpperCase();
+
+    return eventType.startsWith('AI_PROVIDER_REQUEST_');
+  }
+
   private convertNotifications(
     notifications: any[]
   ): NotificationItem[] {
 
     return notifications
-
+      .filter(notification =>
+        !this.shouldHideProviderWorkflowNotification(notification)
+      )
       .map(notification =>
         this.convertNotification(notification)
       )
