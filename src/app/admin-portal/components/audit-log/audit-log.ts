@@ -36,6 +36,10 @@ interface AuditActivity {
 })
 export class AuditLog implements OnInit {
   activities: AuditActivity[] = [];
+  currentPage = 1;
+  pageSize = 10;
+  totalActivities = 0;
+  totalPages = 1;
   searchText = '';
 
   get filteredActivities(): AuditActivity[] {
@@ -44,7 +48,7 @@ export class AuditLog implements OnInit {
     return this.activities.filter(item => [item.ticket, item.ticket_identifier, item.performed_by, item.action, item.field, item.description, item.old_value, item.new_value, item.result].some(value => String(value ?? '').toLowerCase().includes(query)));
   }
 
-  clearFilters(): void { this.searchText = ''; }
+  clearFilters(): void { this.searchText = ''; this.currentPage = 1; this.loadAuditLogs(); }
   loading = true;
   errorMessage = '';
   refreshing = false;
@@ -78,13 +82,18 @@ export class AuditLog implements OnInit {
 
     const startedAt = performance.now();
 
-    this.http.get<AuditActivity[]>(
-      `${environment.apiUrl}/tickets-activity/`
+    this.http.get<any>(
+      `${environment.apiUrl}/tickets-activity/`,
+      { params: { page: String(this.currentPage), page_size: String(this.pageSize) } }
     ).subscribe({
       next: (response) => {
-        this.activities = Array.isArray(response)
+        const rows: AuditActivity[] = Array.isArray(response)
           ? response
-          : [];
+          : (Array.isArray(response?.results) ? response.results : []);
+        this.activities = rows;
+        this.totalActivities = Number(response?.count ?? rows.length);
+        this.totalPages = Math.max(1, Math.ceil(this.totalActivities / this.pageSize));
+        this.currentPage = Number(response?.page ?? this.currentPage);
 
         this.loading = false;
         this.refreshing = false;
@@ -123,6 +132,15 @@ export class AuditLog implements OnInit {
       }
     });
   }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.loadAuditLogs(false);
+  }
+
+  previousPage(): void { this.goToPage(this.currentPage - 1); }
+  nextPage(): void { this.goToPage(this.currentPage + 1); }
 
   // NORMALIZE EVENT ACTION
   private normalizeAction(action: string | null | undefined): string {

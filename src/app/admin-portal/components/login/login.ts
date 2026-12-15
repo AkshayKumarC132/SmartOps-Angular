@@ -15,6 +15,7 @@ export class Login {
   username = '';
   password = '';
   errorMessage = '';
+  serverDisconnectedMessage = '';
   loading = false;
   showPassword = false;
   showPortalChoice = false;
@@ -63,6 +64,9 @@ export class Login {
     private readonly ngZone: NgZone
   ) {
     const error = this.route.snapshot.queryParamMap.get('error');
+    if (error === 'server-disconnected') {
+      this.serverDisconnectedMessage = 'Your session was ended because the server connection was lost. Please sign in again to continue.';
+    }
     const messages: Record<string, string> = {
       'session-expired': 'Your session has expired. Please log in again.',
       'role-unavailable': 'Your account role could not be verified. Please sign in again.',
@@ -74,7 +78,9 @@ export class Login {
       'invalid-team-context': 'Your active session is not using the Team Member context.',
       'invalid-requester-context': 'Your active session is not using the Requester context.'
     };
-    if (error) this.errorMessage = messages[error] || 'Your account cannot access the requested dashboard.';
+    if (error && error !== 'server-disconnected') {
+      this.errorMessage = messages[error] || 'Your account cannot access the requested dashboard.';
+    }
   }
 
   togglePassword(): void {
@@ -154,6 +160,17 @@ export class Login {
   login(): void {
     if (this.loading) return;
     this.errorMessage = '';
+    this.serverDisconnectedMessage = '';
+
+    // Remove the one-time disconnect notice when the user starts a fresh login.
+    if (this.route.snapshot.queryParamMap.has('error')) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { error: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true
+      });
+    }
 
     if (!this.username.trim() || !this.password) {
       this.errorMessage = 'Please enter both username and password.';

@@ -550,3 +550,26 @@
 .list-tools { align-items: center; gap: 10px; flex-wrap: wrap; }
 .clear-search { min-height: 42px; padding: 0 16px; border: 1px solid #d0d5dd; border-radius: 9px; background: #fff; color: #344054; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .clear-search:hover { background: #f8fafc; border-color: #98a2b3; }
+
+.portal-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  color: #475569;
+  font-size: 13px;
+}
+.portal-pagination-actions { display: flex; gap: 8px; }
+.portal-pagination button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.portal-pagination button:disabled { opacity: .45; cursor: not-allowed; }

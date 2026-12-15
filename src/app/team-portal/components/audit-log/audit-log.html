@@ -223,5 +223,13 @@
         </tbody>
       </table>
     </div>
+
+    <div class="portal-pagination" *ngIf="!loading && totalActivities > 0">
+      <span>{{ totalActivities }} activities · Page {{ currentPage }} of {{ totalPages }}</span>
+      <div class="portal-pagination-actions">
+        <button type="button" (click)="previousPage()" [disabled]="currentPage <= 1">Previous</button>
+        <button type="button" (click)="nextPage()" [disabled]="currentPage >= totalPages">Next</button>
+      </div>
+    </div>
   </div>
 </div>

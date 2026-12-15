@@ -14,6 +14,10 @@ import Swal from 'sweetalert2';
 })
 export class RequesterTickets implements OnInit {
   tickets: any[] = [];
+  currentPage = 1;
+  pageSize = 10;
+  totalTickets = 0;
+  totalPages = 1;
   loading = true;
   saving = false;
   error = '';
@@ -71,9 +75,13 @@ export class RequesterTickets implements OnInit {
     this.loading = true;
     this.error = '';
 
-    this.api.getTickets().subscribe({
+    this.api.getTickets(this.currentPage, this.pageSize).subscribe({
       next: (data: any) => {
-        this.tickets = Array.isArray(data) ? data : data?.results || data?.Data || [];
+        const rows = Array.isArray(data) ? data : data?.results || data?.Data || [];
+        this.tickets = [...rows].sort((a: any, b: any) => Number(b.id ?? 0) - Number(a.id ?? 0));
+        this.totalTickets = Number(data?.count ?? this.tickets.length);
+        this.totalPages = Math.max(1, Math.ceil(this.totalTickets / this.pageSize));
+        this.currentPage = Number(data?.page ?? this.currentPage);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -132,7 +140,18 @@ export class RequesterTickets implements OnInit {
 
   clearSearch(): void {
     this.search = '';
+    this.currentPage = 1;
+    this.load();
   }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.load();
+  }
+
+  previousPage(): void { this.goToPage(this.currentPage - 1); }
+  nextPage(): void { this.goToPage(this.currentPage + 1); }
 
   get filtered(): any[] {
     const q = this.search.trim().toLowerCase();

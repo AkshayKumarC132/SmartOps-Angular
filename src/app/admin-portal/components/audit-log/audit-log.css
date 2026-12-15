@@ -832,3 +832,26 @@ tbody tr:hover {
 .clear-filter-btn { height:40px; padding:0 14px; border:1px solid #d0d5dd; border-radius:7px; background:#fff; color:#344054; font-size:13px; font-weight:600; cursor:pointer; }
 .clear-filter-btn:hover { background:#f8fafc; border-color:#20a99a; }
 .filter-select-inline { height:42px; min-width:150px; padding:0 12px; border:1px solid #d0d5dd; border-radius:8px; background:#fff; color:#344054; }
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid #e5e7eb;
+  color: #475569;
+  font-size: 13px;
+}
+.pagination-controls button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.pagination-controls button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}

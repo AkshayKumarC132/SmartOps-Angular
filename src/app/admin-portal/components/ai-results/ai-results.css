@@ -689,3 +689,132 @@
     flex: 1;
   }
 }
+
+
+/* Original and retested result comparison */
+.test-version-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 14px;
+  padding: 5px 9px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.original-version {
+  background: #e0f2fe;
+  color: #075985;
+}
+.retested-version {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+.retest-comparison {
+  margin: 18px 0;
+  padding: 15px;
+  border: 1px solid #c7d2fe;
+  border-radius: 9px;
+  background: #fafaff;
+}
+.comparison-heading,
+.comparison-entry-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.comparison-heading strong {
+  display: block;
+  color: #312e81;
+  font-size: 13px;
+}
+.comparison-heading span,
+.comparison-entry-heading > span {
+  color: #64748b;
+  font-size: 11px;
+}
+.comparison-entry {
+  margin-top: 13px;
+  padding: 12px;
+  border: 1px solid #e0e7ff;
+  border-radius: 8px;
+  background: #fff;
+}
+.comparison-entry-heading {
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+.comparison-entry-heading strong {
+  color: #3730a3;
+  font-size: 12px;
+}
+.comparison-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e8ecf2;
+}
+.comparison-column h4 {
+  margin: 0;
+  color: #475569;
+  font-size: 11px;
+}
+.comparison-row {
+  padding: 10px 0;
+  border-bottom: 1px solid #eef2f7;
+}
+.comparison-row:last-child {
+  border-bottom: 0;
+}
+.comparison-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+}
+.comparison-label em {
+  border-radius: 10px;
+  padding: 2px 6px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 600;
+}
+.comparison-label em.unchanged-label {
+  background: #f1f5f9;
+  color: #64748b;
+}
+.comparison-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.comparison-values p {
+  min-width: 0;
+  margin: 0;
+  color: #475569;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.comparison-changed .comparison-values p:last-child {
+  color: #3730a3;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .comparison-grid,
+  .comparison-values {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .comparison-column:nth-child(2) {
+    display: none;
+  }
+}

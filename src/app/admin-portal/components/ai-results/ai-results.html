@@ -120,6 +120,11 @@
           <span class="ai-icon" aria-hidden="true">✥</span>
 
           <div class="result-title">
+            <span
+              class="test-version-badge"
+              [ngClass]="item.is_retested ? 'retested-version' : 'original-version'">
+              {{ getRetestLabel(item) }}
+            </span>
             <span class="for-label">for</span>
 
             <a
@@ -197,6 +202,54 @@
 
       </div>
 
+
+      <!-- Compare the original AI test with each linked retest. -->
+      <section
+        class="retest-comparison"
+        *ngIf="isOriginalResult(item) && getRetests(item).length > 0">
+        <header class="comparison-heading">
+          <div>
+            <strong>Original vs Retested Results</strong>
+            <span>{{ getRetests(item).length }} retest(s) linked to this original test</span>
+          </div>
+        </header>
+
+        <article
+          class="comparison-entry"
+          *ngFor="let retest of getRetests(item); let retestIndex = index">
+          <div class="comparison-entry-heading">
+            <strong>Retest #{{ retestIndex + 1 }}</strong>
+            <span>{{ retest.created_at | date:'M/d/yyyy, h:mm a' }}</span>
+            <span class="status-badge" [ngClass]="getStatusClass(retest.processing_status)">
+              {{ formatStatus(retest.processing_status) }}
+            </span>
+          </div>
+
+          <div class="comparison-grid">
+            <div class="comparison-column">
+              <h4>Original · {{ item.created_at | date:'M/d/yyyy, h:mm a' }}</h4>
+            </div>
+            <div class="comparison-column">
+              <h4>Retest #{{ retestIndex + 1 }}</h4>
+            </div>
+          </div>
+
+          <div
+            class="comparison-row"
+            *ngFor="let row of getComparisonRows(item, retest)"
+            [class.comparison-changed]="row.changed">
+            <span class="comparison-label">
+              {{ row.label }}
+              <em *ngIf="row.changed">Changed</em>
+              <em class="unchanged-label" *ngIf="!row.changed">Unchanged</em>
+            </span>
+            <div class="comparison-values">
+              <p>{{ row.original }}</p>
+              <p>{{ row.retested }}</p>
+            </div>
+          </div>
+        </article>
+      </section>
 
       <!-- Backend-powered evidence analysis and AI evaluation -->
       <section class="analysis-actions" aria-label="AI analysis actions">

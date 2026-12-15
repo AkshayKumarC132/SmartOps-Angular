@@ -20,7 +20,8 @@ import { environment } from '../../../environments/environment';
 export interface AIResult {
   id: number;
 
-  organization?: number;
+  organization?: number | string | Record<string, unknown> | null;
+  organization_id?: number | string | null;
 
   ticket: number | string;
   ticket_id?: string;

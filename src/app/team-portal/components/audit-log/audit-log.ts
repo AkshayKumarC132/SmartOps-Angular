@@ -38,6 +38,10 @@ interface AuditActivity {
 })
 export class AuditLog implements OnInit {
   activities: AuditActivity[] = [];
+  currentPage = 1;
+  pageSize = 10;
+  totalActivities = 0;
+  totalPages = 1;
   loading = true;
   errorMessage = '';
   refreshing = false;
@@ -50,6 +54,15 @@ export class AuditLog implements OnInit {
   }
 
   clearSearch(): void { this.searchText = ''; }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.loadAuditLogs(false);
+  }
+
+  previousPage(): void { this.goToPage(this.currentPage - 1); }
+  nextPage(): void { this.goToPage(this.currentPage + 1); }
 
   constructor(
     private http: HttpClient,
@@ -82,7 +95,9 @@ export class AuditLog implements OnInit {
 
     forkJoin({
       tickets: this.http.get<any>(`${environment.apiUrl}/tickets/`).pipe(catchError(() => of([]))),
-      activities: this.http.get<any>(`${environment.apiUrl}/tickets-activity/`)
+      activities: this.http.get<any>(`${environment.apiUrl}/tickets-activity/`, {
+        params: { page: String(this.currentPage), page_size: String(this.pageSize) }
+      })
     }).subscribe({
       next: (response) => {
         const ticketRows = this.toRows(response.tickets, ['tickets', 'Tickets', 'data', 'Data']);
@@ -93,6 +108,9 @@ export class AuditLog implements OnInit {
           }
         }
         const activityRows = this.toRows(response.activities, ['activities', 'Activities', 'data', 'Data']);
+        this.totalActivities = Number(response.activities?.count ?? activityRows.length);
+        this.totalPages = Math.max(1, Math.ceil(this.totalActivities / this.pageSize));
+        this.currentPage = Number(response.activities?.page ?? this.currentPage);
         this.activities = activityRows.filter((activity: any) => {
           const ticketValue = activity?.ticket;
           const ticketId = ticketValue && typeof ticketValue === 'object'

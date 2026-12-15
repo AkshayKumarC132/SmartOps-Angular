@@ -120,5 +120,13 @@
         <p>{{ t.category || 'General' }} <span *ngIf="t.created_at"> · {{ t.created_at | date:'dd MMM yyyy' }}</span></p>
       </button>
     </div>
+
+    <div class="portal-pagination" *ngIf="!loading && totalTickets > 0">
+      <span>{{ totalTickets }} tickets · Page {{ currentPage }} of {{ totalPages }}</span>
+      <div class="portal-pagination-actions">
+        <button type="button" (click)="previousPage()" [disabled]="currentPage <= 1">Previous</button>
+        <button type="button" (click)="nextPage()" [disabled]="currentPage >= totalPages">Next</button>
+      </div>
+    </div>
   </ng-container>
 </div>

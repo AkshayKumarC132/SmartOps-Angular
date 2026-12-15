@@ -13,6 +13,7 @@ import {
   AIResult,
   AIResultService
 } from '../../services/ai-result.service';
+import { OrganizationContextService } from '../../services/organization-context.service';
 interface StructuredAIResult {
   summary: string;
   suggested_tags: string[];
@@ -52,6 +53,7 @@ export class AiResults implements OnInit {
 
   constructor(
     private readonly aiResultService: AIResultService,
+    private readonly organizationContextService: OrganizationContextService,
     private readonly cdr: ChangeDetectorRef
   ) {}
 
@@ -93,9 +95,27 @@ export class AiResults implements OnInit {
       )
       .subscribe({
         next: (response: AIResult[]) => {
-          this.results = Array.isArray(response)
-            ? [...response]
-            : [];
+          const organizationId =
+            this.organizationContextService.getCurrentOrganizationId();
+
+          // Fail closed: Admin Portal only displays records explicitly tied
+          // to the currently authenticated user's organization.
+          this.results = organizationId === null
+            ? []
+            : (Array.isArray(response) ? response : []).filter(
+                item => this.getResultOrganizationId(item) === organizationId
+              );
+
+          if (organizationId === null) {
+            this.errorMessage =
+              'Unable to identify your organization. Please sign out and sign in again.';
+          }
+
+          console.log('[AI Results] Organization-scoped records:', {
+            organizationId,
+            receivedRecords: Array.isArray(response) ? response.length : 0,
+            displayedRecords: this.results.length
+          });
 
           console.log('[AI Results] Component state updated:', {
             totalResults: this.results.length,
@@ -282,6 +302,120 @@ export class AiResults implements OnInit {
     return Math.round(
       (this.completedResults / this.totalResults) * 100
     );
+  }
+
+  // --------------------------------------------------
+  // Original and Retested AI Result Comparison
+  // --------------------------------------------------
+
+  isOriginalResult(item: AIResult): boolean {
+    return !item.is_retested && item.original_ai_result_id == null;
+  }
+
+  getRetests(original: AIResult): AIResult[] {
+    return this.results
+      .filter(item =>
+        item.is_retested === true &&
+        Number(item.original_ai_result_id) === Number(original.id)
+      )
+      .sort((a, b) => {
+        const dateDifference =
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        return dateDifference || a.id - b.id;
+      });
+  }
+
+  getRetestLabel(item: AIResult): string {
+    if (!item.is_retested || item.original_ai_result_id == null) {
+      return 'Original Test';
+    }
+
+    const original = this.results.find(
+      result => result.id === Number(item.original_ai_result_id)
+    );
+
+    if (!original) {
+      return 'Retested Result';
+    }
+
+    const index = this.getRetests(original).findIndex(
+      result => result.id === item.id
+    );
+
+    return index >= 0 ? `Retest #${index + 1}` : 'Retested Result';
+  }
+
+  getComparisonRows(original: AIResult, retest: AIResult): Array<{
+    label: string;
+    original: string;
+    retested: string;
+    changed: boolean;
+  }> {
+    const originalData = this.getStructuredResult(original);
+    const retestData = this.getStructuredResult(retest);
+
+    const rows = [
+      {
+        label: 'Summary',
+        original: originalData.summary || this.getResultSummary(original),
+        retested: retestData.summary || this.getResultSummary(retest)
+      },
+      {
+        label: 'Suggested team',
+        original: originalData.suggested_team || 'Not suggested',
+        retested: retestData.suggested_team || 'Not suggested'
+      },
+      {
+        label: 'Suggested tags',
+        original: originalData.suggested_tags.join(', ') || 'None',
+        retested: retestData.suggested_tags.join(', ') || 'None'
+      },
+      {
+        label: 'Knowledge base suggestions',
+        original: originalData.knowledge_base_suggestions.join('; ') || 'None',
+        retested: retestData.knowledge_base_suggestions.join('; ') || 'None'
+      },
+      {
+        label: 'Processing status',
+        original: this.formatStatus(original.processing_status),
+        retested: this.formatStatus(retest.processing_status)
+      },
+      {
+        label: 'AI model',
+        original: `${this.formatProvider(original.provider)}${original.model_name ? ' · ' + original.model_name : ''}`,
+        retested: `${this.formatProvider(retest.provider)}${retest.model_name ? ' · ' + retest.model_name : ''}`
+      }
+    ];
+
+    return rows.map(row => ({
+      ...row,
+      changed: row.original.trim() !== row.retested.trim()
+    }));
+  }
+
+  private getResultOrganizationId(item: AIResult): string | null {
+    const record = item as AIResult & Record<string, unknown>;
+    const raw =
+      record['organization_id'] ??
+      record['organization'] ??
+      record['tenant_id'] ??
+      record['tenantId'];
+
+    if (raw === null || raw === undefined || raw === '') {
+      return null;
+    }
+
+    if (typeof raw === 'object') {
+      const organization = raw as Record<string, unknown>;
+      const id =
+        organization['id'] ??
+        organization['pk'] ??
+        organization['organization_id'] ??
+        organization['organizationId'];
+      return id === null || id === undefined ? null : String(id).trim();
+    }
+
+    return String(raw).trim();
   }
 
   // --------------------------------------------------

@@ -336,27 +336,9 @@ export class Dashboard implements OnInit, OnDestroy {
   }
 
   get recentTickets(): Ticket[] {
-    const getTimestamp = (ticket: Ticket): number => {
-      const record = ticket as Ticket & {
-        created_at?: string | null;
-        updated_at?: string | null;
-      };
-
-      const date = record.created_at || record.updated_at;
-
-      if (!date) {
-        return 0;
-      }
-
-      const timestamp = new Date(date).getTime();
-
-      return Number.isFinite(timestamp) ? timestamp : 0;
-    };
-
+    // Ticket identifiers are generated from the numeric database PK.
     return [...this.tickets]
-      .sort(
-        (a, b) => getTimestamp(b) - getTimestamp(a)
-      )
+      .sort((a: any, b: any) => Number(b.id ?? 0) - Number(a.id ?? 0))
       .slice(0, 5);
   }
 

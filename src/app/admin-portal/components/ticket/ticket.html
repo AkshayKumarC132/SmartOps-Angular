@@ -91,8 +91,8 @@
         <h2>All Tickets</h2>
 
         <p>
-          {{ filteredTickets.length }}
-          ticket{{ filteredTickets.length === 1 ? '' : 's' }}
+          {{ totalTickets }} ticket{{ totalTickets === 1 ? '' : 's' }}
+          · Page {{ currentPage }} of {{ totalPages }}
         </p>
       </div>
     </div>
@@ -277,6 +277,12 @@
 
         </tbody>
       </table>
+    </div>
+
+    <div class="pagination-controls" *ngIf="totalPages > 1">
+      <button type="button" (click)="previousPage()" [disabled]="currentPage <= 1">Previous</button>
+      <span>Page {{ currentPage }} of {{ totalPages }}</span>
+      <button type="button" (click)="nextPage()" [disabled]="currentPage >= totalPages">Next</button>
     </div>
   </div>
 </div>
