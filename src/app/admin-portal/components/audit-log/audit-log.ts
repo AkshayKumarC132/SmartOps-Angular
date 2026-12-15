@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 
@@ -29,12 +30,21 @@ interface AuditActivity {
 @Component({
   selector: 'app-audit-log',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './audit-log.html',
   styleUrl: './audit-log.css'
 })
 export class AuditLog implements OnInit {
   activities: AuditActivity[] = [];
+  searchText = '';
+
+  get filteredActivities(): AuditActivity[] {
+    const query = this.searchText.trim().toLowerCase();
+    if (!query) return this.activities;
+    return this.activities.filter(item => [item.ticket, item.ticket_identifier, item.performed_by, item.action, item.field, item.description, item.old_value, item.new_value, item.result].some(value => String(value ?? '').toLowerCase().includes(query)));
+  }
+
+  clearFilters(): void { this.searchText = ''; }
   loading = true;
   errorMessage = '';
   refreshing = false;

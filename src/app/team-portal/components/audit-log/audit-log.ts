@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -31,7 +32,7 @@ interface AuditActivity {
 @Component({
   selector: 'app-audit-log',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './audit-log.html',
   styleUrl: './audit-log.css'
 })
@@ -40,6 +41,15 @@ export class AuditLog implements OnInit {
   loading = true;
   errorMessage = '';
   refreshing = false;
+  searchText = '';
+
+  get filteredActivities(): AuditActivity[] {
+    const q = this.searchText.trim().toLowerCase();
+    if (!q) return this.activities;
+    return this.activities.filter(a => [this.formatDate(a.created_at), this.getTicket(a), this.getActor(a), this.formatEvent(a.action), this.getDetails(a), this.formatResult(a.result)].join(' ').toLowerCase().includes(q));
+  }
+
+  clearSearch(): void { this.searchText = ''; }
 
   constructor(
     private http: HttpClient,

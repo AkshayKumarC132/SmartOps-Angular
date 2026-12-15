@@ -49,6 +49,7 @@
       />
 
     </div>
+    <button type="button" class="clear-filter-button" (click)="clearFilters()" [disabled]="!searchText && selectedCategory === 'All' && selectedStatus === 'All'">Clear</button>
 
   </div>
 

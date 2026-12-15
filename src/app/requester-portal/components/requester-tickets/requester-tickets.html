@@ -103,6 +103,7 @@
   <ng-container *ngIf="!isCreatePage">
     <div class="list-tools">
       <input [(ngModel)]="search" placeholder="Search your tickets..." aria-label="Search your tickets">
+      <button *ngIf="search" type="button" class="clear-search" (click)="clearSearch()">Clear</button>
     </div>
 
     <div *ngIf="loading" class="state">Loading your tickets…</div>

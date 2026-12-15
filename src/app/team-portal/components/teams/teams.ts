@@ -1,5 +1,6 @@
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import {
   ChangeDetectorRef,
   Component,
@@ -26,13 +27,14 @@ interface Team {
 @Component({
   selector: 'app-team-member-teams-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './teams.html',
   styleUrl: './teams.css'
 })
 export class TeamMemberTeamsPage implements OnInit {
 
   teams: Team[] = [];
+  searchText = '';
   selectedTeam: Team | null = null;
 
   membersLoading = false;
@@ -131,6 +133,18 @@ export class TeamMemberTeamsPage implements OnInit {
       }
     });
 }
+
+  get filteredTeams(): Team[] {
+    const query = this.searchText.trim().toLowerCase();
+    if (!query) return this.teams;
+    return this.teams.filter(team =>
+      team.team_name.toLowerCase().includes(query) ||
+      (team.description || '').toLowerCase().includes(query) ||
+      team.members.some(member => member.name.toLowerCase().includes(query))
+    );
+  }
+
+  clearSearch(): void { this.searchText = ''; }
 
   /**
    * Supports API responses that are:

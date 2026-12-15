@@ -44,6 +44,14 @@
     </button>
   </header>
 
+  <div class="page-filter-row">
+    <div class="page-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input type="text" [(ngModel)]="searchText" placeholder="Search audit logs..." aria-label="Search audit logs" />
+    </div>
+    <button type="button" class="clear-filter-btn" (click)="clearFilters()">Clear</button>
+  </div>
+
   <!-- ERROR -->
   <div
     class="error-card"
@@ -77,7 +85,7 @@
   <!-- EMPTY STATE -->
   <div
     class="empty-state"
-    *ngIf="!loading && !errorMessage && activities.length === 0"
+    *ngIf="!loading && !errorMessage && filteredActivities.length === 0"
   >
     <div class="empty-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none">
@@ -112,7 +120,7 @@
   <!-- AUDIT TABLE: keep previously loaded rows visible during refresh errors. -->
   <div
     class="audit-table-card"
-    *ngIf="!loading && activities.length > 0"
+    *ngIf="!loading && filteredActivities.length > 0"
   >
     <div class="table-wrapper">
       <table>
@@ -128,7 +136,7 @@
         </thead>
 
         <tbody>
-          <tr *ngFor="let activity of activities">
+          <tr *ngFor="let activity of filteredActivities">
             <!-- TIMESTAMP -->
             <td class="timestamp-cell">
               {{ formatDate(activity.created_at) }}

@@ -546,3 +546,7 @@
 .selected-tag button:hover {
   background: rgba(20, 125, 114, 0.12);
 }
+
+.list-tools { align-items: center; gap: 10px; flex-wrap: wrap; }
+.clear-search { min-height: 42px; padding: 0 16px; border: 1px solid #d0d5dd; border-radius: 9px; background: #fff; color: #344054; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.clear-search:hover { background: #f8fafc; border-color: #98a2b3; }

@@ -152,6 +152,19 @@
     <p>Create a team first to configure SLA rules.</p>
   </div>
 
+  <div class="page-filter-row" *ngIf="!loadingTeams && !teamError && teams.length > 0">
+    <div class="page-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input type="text" [(ngModel)]="searchText" placeholder="Search teams..." aria-label="Search SLA teams" />
+    </div>
+    <button type="button" class="clear-filter-btn" (click)="clearFilters()">Clear</button>
+  </div>
+
+  <div class="no-teams" *ngIf="!loadingTeams && !teamError && teams.length > 0 && filteredTeams.length === 0">
+    <h3>No matching teams</h3>
+    <p>Try another team name or clear the search.</p>
+  </div>
+
   <!-- TEAM SLA CONFIGURATIONS -->
   <div
     class="teams-container"
@@ -159,7 +172,7 @@
 
     <section
       class="sla-card"
-      *ngFor="let team of teams">
+      *ngFor="let team of filteredTeams">
 
       <!-- TEAM HEADER -->
       <div class="team-header">

@@ -38,6 +38,13 @@ export class UserManagement implements OnInit {
 
   searchText = '';
   selectedRole = 'All';
+  selectedStatus = 'All';
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.selectedRole = 'All';
+    this.selectedStatus = 'All';
+  }
 
   showInviteModal = false;
   showEditModal = false;
@@ -613,6 +620,10 @@ private filterUsersForAdminPortal(
           lastName.includes(search)
         );
       });
+    }
+
+    if (this.selectedStatus !== 'All') {
+      result = result.filter(user => this.selectedStatus === 'Active' ? user.is_active !== false : user.is_active === false);
     }
 
     if (this.selectedRole !== 'All') {

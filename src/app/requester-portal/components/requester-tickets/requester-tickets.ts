@@ -130,6 +130,10 @@ export class RequesterTickets implements OnInit {
     this.selectedTags = this.selectedTags.filter(tag => tag !== tagName);
   }
 
+  clearSearch(): void {
+    this.search = '';
+  }
+
   get filtered(): any[] {
     const q = this.search.trim().toLowerCase();
     return this.tickets.filter(t =>

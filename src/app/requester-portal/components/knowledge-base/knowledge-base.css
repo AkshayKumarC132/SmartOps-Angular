@@ -443,3 +443,8 @@
     gap: 8px 12px;
   }
 }
+.search-box { display: flex; align-items: center; gap: 10px; }
+.search-box input { flex: 1; min-width: 0; }
+.search-box .clear-search { flex: 0 0 auto; min-height: 40px; padding: 0 15px; border: 1px solid #d0d5dd; border-radius: 8px; background: #fff; color: #344054; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.search-box .clear-search:hover { background: #f8fafc; border-color: #98a2b3; }
+.search-box input { width: 0; flex: 1 1 auto; }

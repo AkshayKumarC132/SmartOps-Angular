@@ -387,3 +387,5 @@
   color: #b42318;
   font-size: 14px;
 }
+
+.team-search-row{display:flex;gap:10px;align-items:center;margin:0 0 20px;max-width:560px}.team-search-box{display:flex;align-items:center;gap:10px;flex:1;background:#fff;border:1px solid #20a99a;border-radius:9px;padding:0 13px;height:46px}.team-search-box span{font-size:22px;color:#667085}.team-search-box input{border:0;outline:0;width:100%;font:inherit;background:transparent;color:inherit}.team-clear-button{height:42px;padding:0 16px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;font-weight:600;cursor:pointer}.team-clear-button:disabled{opacity:.45;cursor:not-allowed}

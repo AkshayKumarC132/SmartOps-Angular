@@ -46,7 +46,9 @@
         type="text"
         [(ngModel)]="searchText"
         placeholder="Search articles..."
+        aria-label="Search articles"
       />
+      <button type="button" class="clear-search" *ngIf="searchText || selectedCategory !== 'All' || selectedStatus !== 'All'" (click)="clearFilters()">Clear</button>
 
     </div>
 

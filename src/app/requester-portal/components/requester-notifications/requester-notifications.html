@@ -53,6 +53,10 @@
       <span class="select-arrow">▾</span>
     </div>
 
+    <button type="button" class="clear-filters-button"
+      *ngIf="filter !== 'All' || typeFilter !== 'All'"
+      (click)="clearFilters()" [disabled]="busy">Clear</button>
+
     <button type="button" class="refresh-button" (click)="refresh()"
       [disabled]="loading || busy" aria-label="Refresh notifications"
       title="Refresh notifications">

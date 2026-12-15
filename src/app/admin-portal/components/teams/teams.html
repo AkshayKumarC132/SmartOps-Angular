@@ -19,6 +19,14 @@
     </button>
   </div>
 
+  <div class="page-filter-row">
+    <div class="page-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input type="text" [(ngModel)]="searchText" placeholder="Search teams..." aria-label="Search teams" />
+    </div>
+    <button type="button" class="clear-filter-btn" (click)="clearFilters()">Clear</button>
+  </div>
+
   <!-- SUCCESS MESSAGE -->
   <div
     *ngIf="successMessage"
@@ -45,13 +53,13 @@
 
   <!-- TEAM CARDS -->
   <div
-    *ngIf="!loading && teams.length > 0"
+    *ngIf="!loading && filteredTeams.length > 0"
     class="teams-grid"
   >
     <div
       class="team-card"
       *ngFor="
-        let team of teams;
+        let team of filteredTeams;
         trackBy: trackByTeam
       "
       [class.selected-team]="selectedTeam?.id === team.id"
@@ -192,11 +200,11 @@
     *ngIf="
       !loading &&
       !errorMessage &&
-      teams.length === 0
+      filteredTeams.length === 0
     "
     class="empty-state"
   >
-    No teams found.
+    {{ searchText ? 'No teams match your search.' : 'No teams found.' }}
   </div>
 
   <!-- SELECTED TEAM MEMBERS -->

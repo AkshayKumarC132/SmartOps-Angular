@@ -427,6 +427,11 @@ export class Notifications implements OnInit, OnDestroy {
     this.selectedType = type;
   }
 
+  clearFilters(): void {
+    this.selectedFilter = 'All';
+    this.selectedType = 'All';
+  }
+
   // =========================================================
   // REFRESH
   // =========================================================

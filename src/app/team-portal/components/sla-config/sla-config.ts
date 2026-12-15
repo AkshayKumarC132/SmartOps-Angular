@@ -71,6 +71,14 @@ organizationPlan = 'Not configured';
   // ========================================
 
   teams: SlaTeam[] = [];
+  searchText = '';
+
+  get filteredTeams(): SlaTeam[] {
+    const q = this.searchText.trim().toLowerCase();
+    return q ? this.teams.filter(team => team.name.toLowerCase().includes(q) || (team.description || '').toLowerCase().includes(q)) : this.teams;
+  }
+
+  clearSearch(): void { this.searchText = ''; }
 
   loadingTeams = true;
 

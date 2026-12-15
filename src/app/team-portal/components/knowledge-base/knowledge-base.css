@@ -443,3 +443,4 @@
     gap: 8px 12px;
   }
 }
+.filter-card{display:flex;align-items:center;gap:10px}.clear-filter-button{height:46px;padding:0 18px;border:1px solid #d0d5dd;border-radius:8px;background:#fff;color:#344054;font-weight:600;cursor:pointer}.clear-filter-button:disabled{opacity:.45;cursor:not-allowed}
