@@ -1,4 +1,3 @@
-
 <div class="details-page">
 
   <!-- BACK BUTTON -->
@@ -49,13 +48,13 @@
       <div class="stats-grid">
 
         <button type="button" class="stat-card"
-          (click)="activeTab = 'users'">
+          (click)="selectTab('users')">
           <span>Total Users</span>
           <strong>{{ page.totalUsers }}</strong>
         </button>
 
         <button type="button" class="stat-card"
-          (click)="activeTab = 'workload'">
+          (click)="selectTab('workload')">
           <span>Total Teams</span>
           <strong class="teal">{{ page.totalTeams }}</strong>
         </button>
@@ -97,7 +96,7 @@
 
         <button type="button"
           [class.selected]="activeTab === 'users'"
-          (click)="activeTab = 'users'">
+          (click)="selectTab('users')">
           Users
         </button>
 
@@ -109,7 +108,7 @@
 
         <button type="button"
           [class.selected]="activeTab === 'workload'"
-          (click)="activeTab = 'workload'">
+          (click)="selectTab('workload')">
           Teams
         </button>
 
@@ -204,52 +203,53 @@
                     View Details
                   </button>
                 </td>
-             </tr>
+
+              </tr>
+
             </tbody>
           </table>
-
         </div>
+
         <!-- USERS PAGINATION -->
+        <div class="kb-pagination"
+          *ngIf="filterUsers(page.users).length > 0">
 
-<div class="kb-pagination"
-     *ngIf="filterUsers(page.users).length > 0">
+          <div class="kb-pagination-info">
+            Showing
+            <strong>{{ getUsersStartItem(page.users) }}</strong>
+            to
+            <strong>{{ getUsersEndItem(page.users) }}</strong>
+            of
+            <strong>{{ filterUsers(page.users).length }}</strong>
+            users
+          </div>
 
-  <div class="kb-pagination-info">
-    Showing
-    <strong>{{ getUsersStartItem(page.users) }}</strong>
-    to
-    <strong>{{ getUsersEndItem(page.users) }}</strong>
-    of
-    <strong>{{ filterUsers(page.users).length }}</strong>
-    users
-  </div>
+          <div class="kb-pagination-controls">
 
-  <div class="kb-pagination-controls">
+            <button type="button"
+              class="kb-page-btn"
+              (click)="previousUsersPage()"
+              [disabled]="usersCurrentPage === 1">
+              Previous
+            </button>
 
-    <button type="button"
-      class="kb-page-btn"
-      (click)="previousUsersPage()"
-      [disabled]="usersCurrentPage === 1">
-      Previous
-    </button>
+            <button type="button"
+              class="kb-page-number"
+              *ngFor="let pageNumber of getUsersPageNumbers(page.users)"
+              [class.active]="usersCurrentPage === pageNumber"
+              (click)="goToUsersPage(pageNumber, page.users)">
+              {{ pageNumber }}
+            </button>
 
-    <button type="button"
-      class="kb-page-number"
-      *ngFor="let pageNumber of getUsersPageNumbers(page.users)"
-      [class.active]="usersCurrentPage === pageNumber"
-      (click)="goToUsersPage(pageNumber, page.users)">
-      {{ pageNumber }}
-    </button>
+            <button type="button"
+              class="kb-page-btn"
+              (click)="nextUsersPage(page.users)"
+              [disabled]="usersCurrentPage === getUsersTotalPages(page.users)">
+              Next
+            </button>
 
-    <button type="button"
-      class="kb-page-btn"
-      (click)="nextUsersPage(page.users)"
-      [disabled]="usersCurrentPage === getUsersTotalPages(page.users)">
-      Next
-    </button>
-
-  </div>
-</div>
+          </div>
+        </div>
 
         <p class="empty-message"
           *ngIf="!filterUsers(page.users).length">
@@ -275,16 +275,23 @@
             [(ngModel)]="ticketSearch"
             (ngModelChange)="ticketsCurrentPage = 1">
 
-          <select [(ngModel)]="statusFilter">
-            <option value="">All Statuses</option>
+          <select
+            [(ngModel)]="statusFilter"
+            (ngModelChange)="ticketsCurrentPage = 1">
 
-            <option *ngFor="let item of page.ticketStatuses | keyvalue"
-              [value]="item.key">
-              {{ item.key }}
-            </option>
-          </select>
+           <option value="">All Status</option>
 
-          <select [(ngModel)]="priorityFilter">
+                <option
+                *ngFor="let status of getTicketStatusOptions(page.tickets)"
+                     [value]="status">
+                  {{ status }}
+                </option>
+
+            </select>
+            
+
+          <select [(ngModel)]="priorityFilter"
+            (ngModelChange)="ticketsCurrentPage = 1">
             <option value="">All Priorities</option>
             <option value="Low">Low</option>
             <option value="Medium">Medium</option>
@@ -292,7 +299,8 @@
             <option value="Critical">Critical</option>
           </select>
 
-          <select [(ngModel)]="assignmentFilter">
+          <select [(ngModel)]="assignmentFilter"
+            (ngModelChange)="ticketsCurrentPage = 1">
             <option value="">All Assignments</option>
             <option value="assigned">Assigned</option>
             <option value="unassigned">Unassigned</option>
@@ -361,47 +369,47 @@
           </table>
 
         </div>
+
         <!-- TICKETS PAGINATION -->
+        <div class="kb-pagination"
+          *ngIf="filterTickets(page.tickets, page.usernames).length > 0">
 
-<div class="kb-pagination"
-     *ngIf="filterTickets(page.tickets, page.usernames).length > 0">
+          <div class="kb-pagination-info">
+            Showing
+            <strong>{{ getTicketsStartItem(page.tickets, page.usernames) }}</strong>
+            to
+            <strong>{{ getTicketsEndItem(page.tickets, page.usernames) }}</strong>
+            of
+            <strong>{{ filterTickets(page.tickets, page.usernames).length }}</strong>
+            tickets
+          </div>
 
-  <div class="kb-pagination-info">
-    Showing
-    <strong>{{ getTicketsStartItem(page.tickets, page.usernames) }}</strong>
-    to
-    <strong>{{ getTicketsEndItem(page.tickets, page.usernames) }}</strong>
-    of
-    <strong>{{ filterTickets(page.tickets, page.usernames).length }}</strong>
-    tickets
-  </div>
+          <div class="kb-pagination-controls">
 
-  <div class="kb-pagination-controls">
+            <button type="button"
+              class="kb-page-btn"
+              (click)="previousTicketsPage()"
+              [disabled]="ticketsCurrentPage === 1">
+              Previous
+            </button>
 
-    <button type="button"
-      class="kb-page-btn"
-      (click)="previousTicketsPage()"
-      [disabled]="ticketsCurrentPage === 1">
-      Previous
-    </button>
+            <button type="button"
+              class="kb-page-number"
+              *ngFor="let pageNumber of getTicketsPageNumbers(page.tickets, page.usernames)"
+              [class.active]="ticketsCurrentPage === pageNumber"
+              (click)="goToTicketsPage(pageNumber, page.tickets, page.usernames)">
+              {{ pageNumber }}
+            </button>
 
-    <button type="button"
-      class="kb-page-number"
-      *ngFor="let pageNumber of getTicketsPageNumbers(page.tickets, page.usernames)"
-      [class.active]="ticketsCurrentPage === pageNumber"
-      (click)="goToTicketsPage(pageNumber, page.tickets, page.usernames)">
-      {{ pageNumber }}
-    </button>
+            <button type="button"
+              class="kb-page-btn"
+              (click)="nextTicketsPage(page.tickets, page.usernames)"
+              [disabled]="ticketsCurrentPage === getTicketsTotalPages(page.tickets, page.usernames)">
+              Next
+            </button>
 
-    <button type="button"
-      class="kb-page-btn"
-      (click)="nextTicketsPage(page.tickets, page.usernames)"
-      [disabled]="ticketsCurrentPage === getTicketsTotalPages(page.tickets, page.usernames)">
-      Next
-    </button>
-
-  </div>
-</div>
+          </div>
+        </div>
 
         <p class="empty-message"
           *ngIf="!filterTickets(page.tickets, page.usernames).length">
@@ -459,23 +467,17 @@
 
                 <span>
                   Assigned:
-                  <strong>
-                    {{ getTeamAssignedCount(team, page.tickets) }}
-                  </strong>
+                  <strong>{{ getTeamAssignedCount(team, page.tickets) }}</strong>
                 </span>
 
                 <span class="orange">
                   Pending:
-                  <strong>
-                    {{ getTeamPendingCount(team, page.tickets) }}
-                  </strong>
+                  <strong>{{ getTeamPendingCount(team, page.tickets) }}</strong>
                 </span>
 
                 <span class="green">
                   Resolved:
-                  <strong>
-                    {{ getTeamResolvedCount(team, page.tickets) }}
-                  </strong>
+                  <strong>{{ getTeamResolvedCount(team, page.tickets) }}</strong>
                 </span>
 
               </div>
@@ -511,7 +513,7 @@
 
                   </div>
 
-                  <div class="member-ticket-stats">
+                  <div class="team-member-stats">
 
                     <span>
                       Assigned:
@@ -542,18 +544,74 @@
 
               <p class="empty-message"
                 *ngIf="!team.team_member_details.length">
-                No team members assigned to this team.
+                No team members found.
+              </p>
+
+              <h4>Team Tickets</h4>
+
+              <div class="table-wrapper">
+
+                <table>
+
+                  <thead>
+                    <tr>
+                      <th>Ticket ID</th>
+                      <th>Ticket Name</th>
+                      <th>Assigned To</th>
+                      <th>Priority</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+
+                    <tr *ngFor="let ticket of getTeamTickets(team, page.tickets)">
+
+                      <td>
+                        <a class="ticket-link"
+                          [routerLink]="['/super-admin/tickets', ticket.id]">
+                          {{ ticket.ticket_id }}
+                        </a>
+                      </td>
+
+                      <td>{{ ticket.ticket_name }}</td>
+
+                      <td>
+                        {{ getUsername(ticket.assigned_to, page.usernames) }}
+                      </td>
+
+                      <td>
+                        <span class="priority-badge"
+                          [ngClass]="ticket.priority.toLowerCase()">
+                          {{ ticket.priority }}
+                        </span>
+                      </td>
+
+                      <td>{{ ticket.status }}</td>
+
+                    </tr>
+
+                  </tbody>
+
+                </table>
+
+              </div>
+
+              <p class="empty-message"
+                *ngIf="!getTeamTickets(team, page.tickets).length">
+                No tickets available for this team.
               </p>
 
             </div>
 
           </details>
 
-        </div>
+          <p class="empty-message"
+            *ngIf="!page.teams.length">
+            No teams found for this organization.
+          </p>
 
-        <p class="empty-message" *ngIf="!page.teams.length">
-          No teams found for this organization.
-        </p>
+        </div>
 
       </div>
 
@@ -561,73 +619,46 @@
       <!-- KNOWLEDGE BASE TAB -->
       <!-- ================================= -->
 
-      <div class="section-card kb-section" *ngIf="activeTab === 'kb'">
+      <div class="section-card kb-section"
+        *ngIf="activeTab === 'kb'">
 
-        <!-- KB HEADER -->
         <div class="section-header">
 
           <div>
-            <h2>Knowledge Base Articles</h2>
-            <p>Articles belonging to this organization</p>
+            <h2>Knowledge Base</h2>
+            <p>Organization knowledge base articles</p>
           </div>
 
           <span class="role-badge">
-            Total Articles: {{ kbArticles.length }}
+            {{ filteredKBArticles.length }} Articles
           </span>
 
         </div>
 
-        <!-- LOADING -->
+        <!-- KB LOADING -->
         <div *ngIf="kbLoading" class="message">
           Loading Knowledge Base articles...
         </div>
 
-        <!-- ERROR -->
+        <!-- KB ERROR -->
         <div *ngIf="kbError" class="error">
           {{ kbError }}
         </div>
 
-        <!-- KB CONTENT -->
         <div *ngIf="!kbLoading && !kbError">
 
-          <!-- ARTICLE SUMMARY -->
-          <div class="kb-stats-grid">
-
-            <div class="kb-stat-card">
-              <strong>{{ kbArticles.length }}</strong>
-              <span>Total Articles</span>
-            </div>
-
-            <div class="kb-stat-card published">
-              <strong>{{ getKBCount('published') }}</strong>
-              <span>Published</span>
-            </div>
-
-            <div class="kb-stat-card draft">
-              <strong>{{ getKBCount('draft') }}</strong>
-              <span>Draft</span>
-            </div>
-
-            <div class="kb-stat-card archived">
-              <strong>{{ getKBCount('archived') }}</strong>
-              <span>Archived</span>
-            </div>
-
-          </div>
-
-          <!-- KB SEARCH AND FILTERS -->
-          <div class="kb-filters" *ngIf="!selectedKBArticle">
+          <!-- KB FILTERS -->
+          <div class="filters">
 
             <input
-              type="text"
               class="search-input"
-              placeholder="Search articles by title or summary..."
+              type="text"
+              placeholder="Search KB articles..."
               [(ngModel)]="kbSearch"
               (ngModelChange)="kbCurrentPage = 1">
 
-
             <select [(ngModel)]="kbCategoryFilter"
-                    (ngModelChange)="kbCurrentPage = 1">
+              (ngModelChange)="kbCurrentPage = 1">
 
               <option value="">All Categories</option>
 
@@ -639,7 +670,7 @@
             </select>
 
             <select [(ngModel)]="kbStatusFilter"
-                    (ngModelChange)="kbCurrentPage = 1">
+              (ngModelChange)="kbCurrentPage = 1">
 
               <option value="">All Status</option>
               <option value="published">Published</option>
@@ -662,17 +693,14 @@
 
           <div *ngIf="selectedKBArticle as article">
 
-            <!-- BACK BUTTON -->
             <button type="button"
               class="kb-back-btn"
               (click)="closeKBArticle()">
               ← Back to Articles
             </button>
 
-            <!-- DETAILS AND VERSIONS -->
             <div class="kb-detail-layout">
 
-              <!-- ARTICLE MAIN CONTENT -->
               <div class="kb-detail-main">
 
                 <div class="kb-detail-card">
@@ -747,13 +775,11 @@
 
                     </div>
 
-                    <!-- Rendered HTML Content -->
                     <div class="kb-article-content"
                       *ngIf="!selectedKBVersion && article.rendered_content"
                       [innerHTML]="article.rendered_content">
                     </div>
 
-                    <!-- Plain Text / Previous Version Content -->
                     <div class="kb-article-content"
                       *ngIf="selectedKBVersion || !article.rendered_content">
                       {{ displayedKBContent }}
@@ -776,10 +802,7 @@
 
               </div>
 
-              <!-- ================================= -->
               <!-- ARTICLE VERSION HISTORY -->
-              <!-- ================================= -->
-
               <aside class="kb-version-panel">
 
                 <h3>Article Versions</h3>
@@ -788,17 +811,14 @@
                   View previous versions of this article
                 </p>
 
-                <!-- VERSION LOADING -->
                 <div *ngIf="kbVersionsLoading" class="message">
                   Loading versions...
                 </div>
 
-                <!-- VERSION ERROR -->
                 <div *ngIf="kbVersionsError" class="error">
                   {{ kbVersionsError }}
                 </div>
 
-                <!-- VERSION LIST -->
                 <div class="version-list">
 
                   <div class="version-item"
@@ -865,7 +885,6 @@
               <table class="kb-table">
 
                 <thead>
-
                   <tr>
                     <th>Article</th>
                     <th>Category</th>
@@ -873,53 +892,39 @@
                     <th>Updated</th>
                     <th>Action</th>
                   </tr>
-
                 </thead>
 
                 <tbody>
 
                   <tr *ngFor="let article of paginatedKBArticles">
 
-                    <!-- ARTICLE TITLE AND SUMMARY -->
                     <td>
-
                       <strong>{{ article.title }}</strong>
 
                       <small>
                         {{ article.summary || 'No summary available' }}
                       </small>
-
                     </td>
 
-                    <!-- CATEGORY -->
-                    <td>
-                      {{ article.category || '—' }}
-                    </td>
+                    <td>{{ article.category || '—' }}</td>
 
-                    <!-- STATUS -->
                     <td>
-
                       <span class="kb-status"
                         [ngClass]="article.status">
                         {{ article.status }}
                       </span>
-
                     </td>
 
-                    <!-- UPDATED DATE -->
                     <td>
                       {{ article.updated_at | date:'dd MMM yyyy' }}
                     </td>
 
-                    <!-- VIEW ARTICLE -->
                     <td>
-
                       <button type="button"
                         class="kb-view-btn"
                         (click)="openKBArticle(article, org.id)">
                         View Article →
                       </button>
-
                     </td>
 
                   </tr>
@@ -928,49 +933,49 @@
 
               </table>
 
-   
-            
-<div class="kb-pagination" *ngIf="filteredKBArticles.length > 0">
+            </div>
 
-  <div class="kb-pagination-info">
-    Showing
-    <strong>{{ kbStartItem }}</strong>
-    to
-    <strong>{{ kbEndItem }}</strong>
-    of
-    <strong>{{ filteredKBArticles.length }}</strong>
-    articles
-  </div>
+            <!-- KB PAGINATION -->
+            <div class="kb-pagination"
+              *ngIf="filteredKBArticles.length > 0">
 
-  <div class="kb-pagination-controls">
+              <div class="kb-pagination-info">
+                Showing
+                <strong>{{ kbStartItem }}</strong>
+                to
+                <strong>{{ kbEndItem }}</strong>
+                of
+                <strong>{{ filteredKBArticles.length }}</strong>
+                articles
+              </div>
 
-    <button
-      type="button"
-      class="kb-page-btn"
-      (click)="previousKBPage()">
-      Previous
-    </button>
+              <div class="kb-pagination-controls">
 
-    <button
-      type="button"
-      class="kb-page-number"
-      *ngFor="let pageNumber of kbPageNumbers"
-      [class.active]="kbCurrentPage === pageNumber"
-      (click)="goToKBPage(pageNumber)">
-      {{ pageNumber }}
-    </button>
+                <button type="button"
+                  class="kb-page-btn"
+                  (click)="previousKBPage()"
+                  [disabled]="kbCurrentPage === 1">
+                  Previous
+                </button>
 
-    <button
-      type="button"
-      class="kb-page-btn"
-      (click)="nextKBPage()">
-      Next
-    </button>
+                <button type="button"
+                  class="kb-page-number"
+                  *ngFor="let pageNumber of kbPageNumbers"
+                  [class.active]="kbCurrentPage === pageNumber"
+                  (click)="goToKBPage(pageNumber)">
+                  {{ pageNumber }}
+                </button>
 
-  </div>
-</div>
+                <button type="button"
+                  class="kb-page-btn"
+                  (click)="nextKBPage()"
+                  [disabled]="kbCurrentPage === kbTotalPages">
+                  Next
+                </button>
 
-            <!-- EMPTY ARTICLE LIST -->
+              </div>
+            </div>
+
             <p class="empty-message"
               *ngIf="!filteredKBArticles.length">
               No Knowledge Base articles found.
@@ -986,8 +991,14 @@
       <!-- USER DETAILS POPUP -->
       <!-- ================================= -->
 
+      <!-- IMPORTANT:
+           Popup should appear ONLY inside Users tab.
+           When KB / Tickets / Teams is selected,
+           this popup automatically disappears.
+      -->
+
       <div class="modal-overlay"
-        *ngIf="selectedUser as user"
+        *ngIf="activeTab === 'users' && selectedUser as user"
         (click)="closeUser()">
 
         <div class="user-modal"

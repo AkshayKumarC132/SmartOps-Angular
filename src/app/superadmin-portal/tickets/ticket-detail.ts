@@ -1,13 +1,39 @@
 import { environment } from '../../../environments/environment';
 
 import { CommonModule } from '@angular/common';
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpHeaders
+} from '@angular/common/http';
+import {
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  DomSanitizer,
+  SafeResourceUrl
+} from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, exhaustMap, finalize, interval, of, switchMap, tap } from 'rxjs';
+import {
+  Subscription,
+  catchError,
+  exhaustMap,
+  finalize,
+  interval,
+  of,
+  switchMap,
+  tap
+} from 'rxjs';
 import { AlertService } from '../services/alert.service';
+import { renderAsync } from 'docx-preview';
 
 interface TicketEvent {
   id: number;
@@ -52,796 +78,27 @@ type DetailTab = 'comments' | 'files' | 'ai' | 'activity';
   selector: 'app-ticket-detail',
   standalone: true,
   imports: [CommonModule, RouterLink, FormsModule],
-
-  template: `
-    <main class="detail-page">
-
-      <a class="back-link" routerLink="/super-admin/tickets">
-        <span>←</span>
-        Back to All Tickets
-      </a>
-
-      <p *ngIf="loading" class="loading-text">Loading ticket...</p>
-      <p *ngIf="error" class="error-message">{{ error }}</p>
-
-      <div *ngIf="ticket as item" class="detail-grid">
-
-        <div class="detail-main">
-
-          <section class="ticket-card">
-            <h1>{{ item.ticket_name }}</h1>
-
-            <div class="badges">
-              <span class="status-badge">
-                {{ item.status | uppercase }}
-              </span>
-
-              <span class="priority-badge">
-                {{ item.priority | uppercase }}
-              </span>
-            </div>
-
-            <p class="description">
-              {{ item.description || 'No description provided.' }}
-            </p>
-          </section>
-
-          <div class="detail-tabs" role="group"
-               aria-label="Ticket information">
-
-            <button type="button"
-              [class.active]="activeTab === 'comments'"
-              (click)="activeTab = 'comments'">
-              Comments ({{ item.comments.length }})
-            </button>
-
-            <button type="button"
-              [class.active]="activeTab === 'files'"
-              (click)="activeTab = 'files'">
-              Files ({{ item.files.length }})
-            </button>
-
-            <button type="button"
-              [class.active]="activeTab === 'ai'"
-              (click)="activeTab = 'ai'">
-              AI ({{ item.ai_results.length }})
-            </button>
-
-            <button type="button"
-              [class.active]="activeTab === 'activity'"
-              (click)="activeTab = 'activity'">
-              Activity ({{ item.activity.length }})
-            </button>
-
-          </div>
-
-          <!-- COMMENTS -->
-          <section *ngIf="activeTab === 'comments'"
-                   class="content-section">
-
-            <p *ngIf="!item.comments.length" class="empty-state">
-              No comments yet.
-            </p>
-
-            <article *ngFor="let comment of item.comments"
-                     class="event-card">
-
-              <div class="event-heading">
-                <strong>
-                  {{ comment.performed_by || 'Unknown author' }}
-                </strong>
-
-                <time>{{ comment.created_at | date:'medium' }}</time>
-              </div>
-
-              <p>{{ comment.description }}</p>
-            </article>
-
-            <form class="comment-form" (ngSubmit)="postComment()">
-
-              <textarea
-                name="comment"
-                [(ngModel)]="commentText"
-                placeholder="Add a comment..."
-                rows="3"
-                required
-                [disabled]="postingComment">
-              </textarea>
-
-              <p *ngIf="commentError" class="error-message">
-                {{ commentError }}
-              </p>
-
-              <button type="submit"
-                [disabled]="postingComment || !commentText.trim()">
-                {{ postingComment ? 'Posting...' : 'Post Comment' }}
-              </button>
-
-            </form>
-          </section>
-
-          <!-- FILES -->
-          <section *ngIf="activeTab === 'files'"
-                   class="files-section">
-
-            <div class="file-list">
-
-              <article *ngFor="let file of item.files"
-                       class="file-item">
-
-                <div class="file-icon">
-                  <span>📄</span>
-                </div>
-
-                <div class="file-info">
-                  <strong>{{ file.original_filename }}</strong>
-
-                  <p>
-                    Uploaded by {{ file.uploaded_by || 'Unknown user' }}
-                    · {{ file.created_at | date:'short' }}
-                  </p>
-                </div>
-
-                <a *ngIf="file.file"
-                   [href]="file.file"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="download-link">
-                  Download
-                </a>
-
-              </article>
-
-            </div>
-
-            <p *ngIf="!item.files.length" class="empty-state">
-              No files attached.
-            </p>
-
-            <div class="upload-area">
-
-              <input
-                id="ticketFiles"
-                class="file-input"
-                type="file"
-                multiple
-                accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt"
-                (change)="onFilesSelected($event)"
-                [disabled]="uploadingFiles">
-
-              <label for="ticketFiles" class="attach-file-button">
-                Attach File
-              </label>
-
-              <ul *ngIf="selectedFiles.length" class="selected-files">
-                <li *ngFor="let file of selectedFiles">
-                  {{ file.name }}
-                </li>
-              </ul>
-
-              <p *ngIf="fileError" class="error-message">
-                {{ fileError }}
-              </p>
-
-              <button *ngIf="selectedFiles.length"
-                type="button"
-                class="upload-button"
-                (click)="uploadAttachments()"
-                [disabled]="uploadingFiles">
-                {{ uploadingFiles ? 'Uploading...' : 'Upload Files' }}
-              </button>
-
-            </div>
-          </section>
-
-          <!-- DYNAMIC AI RESULTS -->
-          <section *ngIf="activeTab === 'ai'"
-                   class="content-section ai-section">
-
-            <ng-container *ngIf="item.ai_results?.length; else noAiResults">
-
-              <article
-                *ngFor="let ai of item.ai_results; let i = index"
-                class="ai-result-card">
-
-                <div class="ai-result-heading">
-                  <h3>AI Result {{ i + 1 }}</h3>
-
-                  <span class="ai-status"
-                    [attr.data-status]="aiRecord(ai).processing_status">
-                    {{ aiRecord(ai).processing_status || 'Status unavailable' }}
-                  </span>
-                </div>
-
-                <!-- AI SUMMARY -->
-                <div class="ai-info-block"
-                  *ngIf="aiRecord(aiRecord(ai).result).summary as summary">
-
-                  <h4>AI Summary</h4>
-                  <p>{{ summary }}</p>
-                </div>
-
-                <!-- SUGGESTED TAGS -->
-                <div class="ai-info-block"
-                  *ngIf="aiRecord(aiRecord(ai).result).suggested_tags as tags">
-
-                  <h4>Suggested Tags</h4>
-
-                  <div class="ai-tags">
-                    <span *ngFor="let tag of asArray(tags)">
-                      {{ tag }}
-                    </span>
-                  </div>
-                </div>
-
-                <!-- GENERATION DETAILS -->
-                <ng-container
-                  *ngIf="aiRecord(aiRecord(ai).metadata).generation as generation">
-
-                  <div class="ai-info-block">
-                    <h4>Generation Details</h4>
-
-                    <div class="ai-details-grid">
-
-                      <div>
-                        <small>Provider</small>
-                        <strong>
-                          {{ aiRecord(generation).provider || '—' }}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>Model</small>
-                        <strong>
-                          {{ aiRecord(generation).model_name || '—' }}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>Status</small>
-                        <strong>
-                          {{ aiRecord(generation).status || '—' }}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <small>Duration</small>
-                        <strong>
-                          {{ aiRecord(generation).duration_seconds != null
-                            ? (aiRecord(generation).duration_seconds + ' seconds')
-                            : '—' }}
-                        </strong>
-                      </div>
-
-                    </div>
-                  </div>
-                </ng-container>
-
-                <!-- EVALUATION DETAILS -->
-                <ng-container
-                  *ngIf="aiRecord(aiRecord(ai).metadata).evaluation as evaluation">
-
-                  <div class="ai-info-block">
-                    <h4>Evaluation</h4>
-
-                    <span class="ai-status"
-                      [attr.data-status]="aiRecord(evaluation).status">
-                      {{ aiRecord(evaluation).status || '—' }}
-                    </span>
-
-                    <p *ngIf="aiRecord(evaluation).error_message"
-                       class="ai-error-text">
-                      {{ aiRecord(evaluation).error_message }}
-                    </p>
-                  </div>
-                </ng-container>
-
-                <!-- RESULT INFORMATION -->
-                <div class="ai-info-block">
-                  <h4>Result Information</h4>
-
-                  <div class="ai-details-grid">
-
-                    <div>
-                      <small>Review Status</small>
-                      <strong>
-                        {{ aiRecord(ai).review_status || '—' }}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <small>Retest Count</small>
-                      <strong>
-                        {{ aiRecord(ai).retest_count ?? '—' }}
-                      </strong>
-                    </div>
-
-                    <div>
-                      <small>Generated Date</small>
-                      <strong>
-                        {{ aiRecord(ai).created_at
-                          ? (aiRecord(ai).created_at | date:'medium')
-                          : '—' }}
-                      </strong>
-                    </div>
-
-                  </div>
-                </div>
-
-                <p *ngIf="aiRecord(ai).error_message"
-                   class="ai-error-text">
-                  {{ aiRecord(ai).error_message }}
-                </p>
-
-              </article>
-            </ng-container>
-
-            <ng-template #noAiResults>
-              <p class="empty-state">
-                No AI results available for this ticket.
-              </p>
-            </ng-template>
-
-          </section>
-
-          <!-- ACTIVITY -->
-          <section *ngIf="activeTab === 'activity'"
-                   class="content-section">
-
-            <p *ngIf="!item.activity.length" class="empty-state">
-              No activity yet.
-            </p>
-
-            <article *ngFor="let event of item.activity"
-                     class="event-card">
-
-              <div class="event-heading">
-                <strong>{{ event.action }}</strong>
-                <time>{{ event.created_at | date:'medium' }}</time>
-              </div>
-
-              <p>{{ event.description }}</p>
-
-              <small *ngIf="event.performed_by">
-                By {{ event.performed_by }}
-              </small>
-
-            </article>
-          </section>
-
-        </div>
-
-        <!-- DETAILS -->
-        <aside class="details-card">
-
-          <h2>Details</h2>
-
-          <dl>
-            <div>
-              <dt>Requester</dt>
-              <dd>{{ item.requester || '—' }}</dd>
-            </div>
-
-            <div>
-              <dt>Organization</dt>
-              <dd>{{ item.organization_name || '—' }}</dd>
-            </div>
-
-            <div>
-              <dt>Team</dt>
-              <dd>{{ item.team ?? '—' }}</dd>
-            </div>
-
-            <div>
-              <dt>Category</dt>
-              <dd>{{ item.category || '—' }}</dd>
-            </div>
-
-            <div>
-              <dt>Created</dt>
-              <dd>{{ (item.created_at | date:'shortDate') || '—' }}</dd>
-            </div>
-
-            <div>
-              <dt>Updated</dt>
-              <dd>{{ (item.updated_at | date:'shortDate') || '—' }}</dd>
-            </div>
-
-            <div>
-              <dt>SLA Due</dt>
-              <dd>
-                {{ (item.sla_resolution_due_date | date:'medium') || '—' }}
-              </dd>
-            </div>
-          </dl>
-
-        </aside>
-
-      </div>
-    </main>
-  `,
-    styles: [`
-    .detail-page,
-    .detail-page * {
-      font-family: 'Inter', sans-serif !important;
-      box-sizing: border-box;
-    }
-
-    .detail-page {
-      width: 100%;
-      min-height: 100%;
-      padding: 14px 18px;
-      background: #f5f6f8;
-      color: #111827;
-      font-size: 13px;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 7px;
-      color: #137c73;
-      font-size: 13px;
-      font-weight: 500;
-      text-decoration: none;
-    }
-
-    .loading-text { color: #64748b; }
-    .error-message { margin: 6px 0; color: #b91c1c; font-size: 12px; }
-
-    .detail-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(270px, .95fr);
-      align-items: start;
-      gap: 22px;
-      margin-top: 9px;
-    }
-
-    .detail-main { min-width: 0; }
-
-    .ticket-card,
-    .details-card {
-      padding: 19px 22px;
-      border: 1px solid #e0e4e9;
-      border-radius: 10px;
-      background: #fff;
-      box-shadow: 0 1px 2px rgba(15,23,42,.03);
-    }
-
-    .ticket-card h1 {
-      margin: 0 0 10px;
-      font-size: 21px;
-      font-weight: 600;
-    }
-
-    .badges {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 17px;
-    }
-
-    .badges span {
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 12px;
-    }
-
-    .status-badge {
-      border: 1px solid #b7d9f7;
-      background: #e6f3ff;
-      color: #1681ca;
-    }
-
-    .priority-badge {
-      border: 1px solid #f4dca7;
-      background: #fff4df;
-      color: #d4931b;
-    }
-
-    .description {
-      margin: 0;
-      font-size: 14px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .detail-tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 3px;
-      margin: 19px 0 15px;
-      padding: 4px;
-      border-radius: 8px;
-      background: #e9ebef;
-    }
-
-    .detail-tabs button {
-      padding: 10px 13px;
-      border: 0;
-      border-radius: 6px;
-      background: transparent;
-      color: #64748b;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .detail-tabs button.active {
-      background: #fff;
-      color: #111827;
-      font-weight: 600;
-      box-shadow: 0 1px 3px rgba(0,0,0,.05);
-    }
-
-    .content-section,
-    .files-section,
-    .file-list {
-      display: grid;
-      gap: 10px;
-    }
-
-    .file-item,
-    .event-card,
-    .ai-result-card {
-      padding: 13px;
-      border: 1px solid #e1e5ea;
-      border-radius: 9px;
-      background: #fff;
-    }
-
-    .file-item {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-    }
-
-    .file-info { flex: 1; min-width: 0; }
-    .file-info strong { font-size: 13px; overflow-wrap: anywhere; }
-    .file-info p { margin: 3px 0 0; color: #64748b; font-size: 11px; }
-
-    .download-link {
-      color: #137c73;
-      font-size: 12px;
-      text-decoration: none;
-    }
-
-    .upload-area {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .file-input {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-    }
-
-    .attach-file-button,
-    .upload-button,
-    .comment-form button {
-      display: inline-flex;
-      align-items: center;
-      padding: 9px 13px;
-      border: 0;
-      border-radius: 7px;
-      background: #137c73;
-      color: #fff;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .attach-file-button { background: #fff; border: 1px solid #dce1e7; color: #111827; }
-    .selected-files { width: 100%; font-size: 11px; }
-    button:disabled { opacity: .55; cursor: not-allowed; }
-
-    .empty-state {
-      margin: 0;
-      padding: 13px;
-      border: 1px solid #e1e5ea;
-      border-radius: 8px;
-      background: #fff;
-      color: #64748b;
-      font-size: 12px;
-    }
-
-    .details-card h2 { margin: 0 0 7px; font-size: 16px; }
-
-    .details-card dl { margin: 0; }
-
-    .details-card dl div {
-      display: flex;
-      justify-content: space-between;
-      gap: 9px;
-      padding: 10px 0;
-      border-bottom: 1px solid #e1e5e9;
-    }
-
-    .details-card dl div:last-child { border-bottom: 0; }
-    .details-card dt { color: #64748b; font-size: 12px; }
-    .details-card dd { margin: 0; font-size: 12px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-
-    /* AI RESULTS */
-    .ai-result-card { padding: 16px; }
-
-    .ai-result-heading {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .ai-result-heading h3 {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .ai-info-block {
-      margin-top: 12px;
-      padding: 13px;
-      border: 1px solid #edf0f2;
-      border-radius: 8px;
-      background: #fafbfc;
-    }
-
-    .ai-info-block h4 {
-      margin: 0 0 9px;
-      color: #475569;
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .ai-info-block p {
-      margin: 0;
-      color: #334155;
-      font-size: 13px;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .ai-status {
-      display: inline-block;
-      padding: 5px 9px;
-      border-radius: 20px;
-      background: #e8f1ff;
-      color: #2563a6;
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .ai-status[data-status="COMPLETED"],
-    .ai-status[data-status="SUCCESS"] {
-      background: #e7f7ed;
-      color: #168044;
-    }
-
-    .ai-status[data-status="FAILED"],
-    .ai-status[data-status="ERROR"] {
-      background: #feecec;
-      color: #b42318;
-    }
-
-    .ai-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-
-    .ai-tags span {
-      padding: 5px 10px;
-      border-radius: 15px;
-      background: #e8f1ff;
-      color: #245b91;
-      font-size: 11px;
-    }
-
-    .ai-details-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .ai-details-grid div {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      min-width: 0;
-    }
-
-    .ai-details-grid small {
-      color: #64748b;
-      font-size: 11px;
-    }
-
-    .ai-details-grid strong {
-      color: #111827;
-      font-size: 12px;
-      overflow-wrap: anywhere;
-    }
-
-    .ai-error-text {
-      margin-top: 9px !important;
-      padding: 9px;
-      border-radius: 6px;
-      background: #fff1f0;
-      color: #b42318 !important;
-      font-size: 12px !important;
-      overflow-wrap: anywhere;
-    }
-
-    /* COMMENTS AND ACTIVITY */
-    .event-heading {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-
-    .event-heading strong { font-size: 12px; }
-    .event-heading time { color: #64748b; font-size: 11px; }
-
-    .event-card p {
-      margin: 7px 0 0;
-      color: #334155;
-      font-size: 12px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .event-card small {
-      display: block;
-      margin-top: 5px;
-      color: #64748b;
-      font-size: 10px;
-    }
-
-    .comment-form {
-      display: grid;
-      gap: 8px;
-      padding: 12px;
-      border: 1px solid #e1e5ea;
-      border-radius: 8px;
-      background: #fff;
-    }
-
-    .comment-form textarea {
-      width: 100%;
-      min-height: 70px;
-      padding: 9px 10px;
-      border: 1px solid #dce1e7;
-      border-radius: 7px;
-      font-size: 12px;
-      resize: vertical;
-    }
-
-    .comment-form button { justify-self: end; }
-
-    @media (max-width: 1000px) {
-      .detail-grid { grid-template-columns: minmax(0, 1fr); }
-    }
-
-    @media (max-width: 600px) {
-      .detail-page { padding: 10px; }
-      .ticket-card, .details-card { padding: 14px; }
-      .ticket-card h1 { font-size: 18px; }
-      .detail-tabs { overflow-x: auto; flex-wrap: nowrap; }
-      .detail-tabs button { white-space: nowrap; padding: 9px; }
-      .ai-details-grid { grid-template-columns: 1fr; }
-    }
-  `]
-  })
-
+  templateUrl: './ticket-detail.html',
+  styleUrls: ['./ticket-detail.css']
+})
 export class TicketDetail implements OnInit {
 
-  // AI result helper methods
+  @ViewChild('docxPreview')
+  docxPreview?: ElementRef<HTMLElement>;
+
+  private readonly sanitizer = inject(DomSanitizer);
+
+  showPreview = false;
+  previewLoading = false;
+  previewError = '';
+  previewFileName = '';
+  previewType = '';
+
+  previewUrl: SafeResourceUrl | null = null;
+  previewObjectUrl = '';
+
+  private previewBlob: Blob | null = null;
+
   asRecord(value: unknown): any {
     if (value && typeof value === 'object' && !Array.isArray(value)) {
       return value;
@@ -880,7 +137,6 @@ export class TicketDetail implements OnInit {
 
   private activityPolling?: Subscription;
 
-  // LOAD TICKET DETAILS
   ngOnInit(): void {
 
     this.route.paramMap.pipe(
@@ -964,6 +220,7 @@ export class TicketDetail implements OnInit {
   }
 
   // REFRESH ACTIVITY AND AI RESULTS EVERY 10 SECONDS
+
   private startActivityPolling(): void {
 
     const id = this.route.snapshot.paramMap.get('id');
@@ -1020,6 +277,7 @@ export class TicketDetail implements OnInit {
   }
 
   // POST COMMENT
+
   postComment(): void {
 
     const ticket = this.ticket;
@@ -1129,6 +387,7 @@ export class TicketDetail implements OnInit {
   }
 
   // SELECT FILES
+
   onFilesSelected(event: Event): void {
 
     const input = event.target as HTMLInputElement;
@@ -1159,6 +418,7 @@ export class TicketDetail implements OnInit {
   }
 
   // UPLOAD ATTACHMENTS
+
   uploadAttachments(): void {
 
     const ticket = this.ticket;
@@ -1273,7 +533,202 @@ export class TicketDetail implements OnInit {
 
   }
 
+  // BUILD ATTACHMENT URL
+
+  private getAttachmentUrl(fileUrl: string): string {
+
+    if (/^https?:\/\//i.test(fileUrl)) {
+      return fileUrl;
+    }
+
+    const apiUrl = new URL(environment.apiUrl);
+    const path = fileUrl.startsWith('/')
+      ? fileUrl
+      : `/${fileUrl}`;
+
+    return `${apiUrl.origin}${path}`;
+  }
+
+  // OPEN ATTACHMENT PREVIEW
+
+  openAttachmentPreview(file: TicketAttachment): void {
+
+    const token = localStorage.getItem('access_token');
+
+    if (!token) {
+      this.alertService.error('Please log in again.');
+      return;
+    }
+
+    this.closeAttachmentPreview();
+
+    this.showPreview = true;
+    this.previewLoading = true;
+    this.previewFileName = file.original_filename;
+    this.previewError = '';
+
+    const extension = file.original_filename
+      .split('.')
+      .pop()
+      ?.toLowerCase();
+
+    if (extension === 'pdf') {
+      this.previewType = 'pdf';
+    } else if (
+      ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension || '')
+    ) {
+      this.previewType = 'image';
+    } else if (extension === 'docx') {
+      this.previewType = 'docx';
+    } else {
+      this.previewType = 'unsupported';
+      this.previewLoading = false;
+      return;
+    }
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    this.http.get(this.getAttachmentUrl(file.file), {
+      headers,
+      responseType: 'blob'
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.previewLoading = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
+
+      next: blob => {
+
+        this.previewBlob = blob;
+        this.previewObjectUrl = URL.createObjectURL(blob);
+
+        if (this.previewType === 'pdf') {
+          this.previewUrl =
+            this.sanitizer.bypassSecurityTrustResourceUrl(
+              this.previewObjectUrl
+            );
+        }
+
+        this.cdr.detectChanges();
+
+        if (this.previewType === 'docx') {
+          setTimeout(() => {
+            const element = this.docxPreview?.nativeElement;
+
+            if (element) {
+              renderAsync(blob, element).catch(error => {
+                console.error('DOCX PREVIEW ERROR:', error);
+                this.previewError = 'Unable to preview this document.';
+                this.cdr.markForCheck();
+              });
+            }
+          });
+        }
+
+      },
+
+      error: error => {
+        console.error('ATTACHMENT PREVIEW ERROR:', error);
+        this.previewError = 'Unable to load attachment.';
+        this.cdr.markForCheck();
+      }
+
+    });
+
+  }
+
+  // DOWNLOAD ATTACHMENT
+
+  downloadAttachment(file: TicketAttachment): void {
+
+    const token = localStorage.getItem('access_token');
+
+    if (!token) {
+      this.alertService.error('Please log in again.');
+      return;
+    }
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    this.http.get(this.getAttachmentUrl(file.file), {
+      headers,
+      responseType: 'blob'
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+
+      next: blob => {
+        this.downloadBlob(blob, file.original_filename);
+      },
+
+      error: error => {
+        console.error('DOWNLOAD ERROR:', error);
+        this.alertService.error('Unable to download attachment.');
+      }
+
+    });
+
+  }
+
+  // DOWNLOAD PREVIEW FILE
+
+  downloadPreviewFile(): void {
+
+    if (this.previewBlob) {
+      this.downloadBlob(
+        this.previewBlob,
+        this.previewFileName
+      );
+    }
+
+  }
+
+  // COMMON DOWNLOAD
+
+  private downloadBlob(blob: Blob, fileName: string): void {
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = fileName;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  }
+
+  // CLOSE PREVIEW
+
+  closeAttachmentPreview(): void {
+
+    this.showPreview = false;
+    this.previewLoading = false;
+    this.previewError = '';
+
+    if (this.previewObjectUrl) {
+      URL.revokeObjectURL(this.previewObjectUrl);
+    }
+
+    this.previewObjectUrl = '';
+    this.previewUrl = null;
+    this.previewBlob = null;
+    this.previewFileName = '';
+    this.previewType = '';
+
+  }
+
   // ERROR MESSAGE
+
   private getErrorMessage(error: HttpErrorResponse): string {
 
     switch (error.status) {

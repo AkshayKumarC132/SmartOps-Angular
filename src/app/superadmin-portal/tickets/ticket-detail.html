@@ -1,0 +1,493 @@
+<main class="detail-page">
+
+  <a class="back-link" routerLink="/super-admin/tickets">
+    <span>←</span>
+    Back to All Tickets
+  </a>
+
+  <p *ngIf="loading" class="loading-text">Loading ticket...</p>
+  <p *ngIf="error" class="error-message">{{ error }}</p>
+
+  <div *ngIf="ticket as item" class="detail-grid">
+
+    <div class="detail-main">
+
+      <section class="ticket-card">
+        <h1>{{ item.ticket_name }}</h1>
+
+        <div class="badges">
+          <span class="status-badge">
+            {{ item.status | uppercase }}
+          </span>
+
+          <span class="priority-badge">
+            {{ item.priority | uppercase }}
+          </span>
+        </div>
+
+        <p class="description">
+          {{ item.description || 'No description provided.' }}
+        </p>
+      </section>
+
+      <div class="detail-tabs" role="group"
+           aria-label="Ticket information">
+
+        <button type="button"
+          [class.active]="activeTab === 'comments'"
+          (click)="activeTab = 'comments'">
+          Comments ({{ item.comments.length }})
+        </button>
+
+        <button type="button"
+          [class.active]="activeTab === 'files'"
+          (click)="activeTab = 'files'">
+          Files ({{ item.files.length }})
+        </button>
+
+        <button type="button"
+          [class.active]="activeTab === 'ai'"
+          (click)="activeTab = 'ai'">
+          AI ({{ item.ai_results.length }})
+        </button>
+
+        <button type="button"
+          [class.active]="activeTab === 'activity'"
+          (click)="activeTab = 'activity'">
+          Activity ({{ item.activity.length }})
+        </button>
+
+      </div>
+
+      <!-- COMMENTS -->
+
+      <section *ngIf="activeTab === 'comments'"
+               class="content-section">
+
+        <p *ngIf="!item.comments.length" class="empty-state">
+          No comments yet.
+        </p>
+
+        <article *ngFor="let comment of item.comments"
+                 class="event-card">
+
+          <div class="event-heading">
+            <strong>
+              {{ comment.performed_by || 'Unknown author' }}
+            </strong>
+
+            <time>{{ comment.created_at | date:'medium' }}</time>
+          </div>
+
+          <p>{{ comment.description }}</p>
+        </article>
+
+        <form class="comment-form" (ngSubmit)="postComment()">
+
+          <textarea
+            name="comment"
+            [(ngModel)]="commentText"
+            placeholder="Add a comment..."
+            rows="3"
+            required
+            [disabled]="postingComment">
+          </textarea>
+
+          <p *ngIf="commentError" class="error-message">
+            {{ commentError }}
+          </p>
+
+          <button type="submit"
+            [disabled]="postingComment || !commentText.trim()">
+            {{ postingComment ? 'Posting...' : 'Post Comment' }}
+          </button>
+
+        </form>
+      </section>
+
+      <!-- FILES -->
+
+      <section *ngIf="activeTab === 'files'" class="files-section">
+
+        <div class="file-list">
+
+          <article *ngFor="let file of item.files" class="file-item">
+
+            <div class="file-icon">
+              <span>📄</span>
+            </div>
+
+            <div class="file-info">
+              <a
+                href="javascript:void(0)"
+                class="attachment-link"
+                (click)="openAttachmentPreview(file)">
+                {{ file.original_filename }}
+              </a>
+
+              <p>
+                Uploaded by {{ file.uploaded_by || 'Unknown user' }}
+                · {{ file.created_at | date:'short' }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="download-link"
+              (click)="downloadAttachment(file)">
+              Download
+            </button>
+
+          </article>
+
+        </div>
+
+        <p *ngIf="!item.files.length" class="empty-state">
+          No files attached.
+        </p>
+
+        <!-- EXISTING UPLOAD FUNCTIONALITY -->
+
+        <div class="upload-area">
+
+          <input
+            id="ticketFiles"
+            class="file-input"
+            type="file"
+            multiple
+            accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt"
+            (change)="onFilesSelected($event)"
+            [disabled]="uploadingFiles">
+
+          <label for="ticketFiles" class="attach-file-button">
+            Attach File
+          </label>
+
+          <ul *ngIf="selectedFiles.length" class="selected-files">
+            <li *ngFor="let file of selectedFiles">
+              {{ file.name }}
+            </li>
+          </ul>
+
+          <p *ngIf="fileError" class="error-message">
+            {{ fileError }}
+          </p>
+
+          <button
+            *ngIf="selectedFiles.length"
+            type="button"
+            class="upload-button"
+            (click)="uploadAttachments()"
+            [disabled]="uploadingFiles">
+            {{ uploadingFiles ? 'Uploading...' : 'Upload Files' }}
+          </button>
+
+        </div>
+
+      </section>
+
+      <!-- ATTACHMENT PREVIEW MODAL -->
+
+      <div class="preview-overlay" *ngIf="showPreview">
+
+        <div class="preview-modal">
+
+          <div class="preview-header">
+
+            <strong>{{ previewFileName }}</strong>
+
+            <div class="preview-actions">
+
+              <button
+                type="button"
+                class="preview-download"
+                (click)="downloadPreviewFile()"
+                [disabled]="!previewBlob"
+                title="Download">
+                ↓
+              </button>
+
+              <button
+                type="button"
+                class="preview-close"
+                (click)="closeAttachmentPreview()">
+                ×
+              </button>
+
+            </div>
+
+          </div>
+
+          <div class="preview-content">
+
+            <p *ngIf="previewLoading">
+              Loading document...
+            </p>
+
+            <p *ngIf="previewError" class="error-message">
+              {{ previewError }}
+            </p>
+
+            <div
+              #docxPreview
+              class="docx-preview"
+              *ngIf="previewType === 'docx' && !previewLoading">
+            </div>
+
+            <iframe
+              *ngIf="previewType === 'pdf' && previewUrl"
+              [src]="previewUrl"
+              class="preview-frame">
+            </iframe>
+
+            <img
+              *ngIf="previewType === 'image' && previewObjectUrl"
+              [src]="previewObjectUrl"
+              class="preview-image">
+
+            <p *ngIf="previewType === 'unsupported'">
+              Preview is not supported for this file type.
+              Please download the file.
+            </p>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- DYNAMIC AI RESULTS -->
+
+      <section *ngIf="activeTab === 'ai'"
+               class="content-section ai-section">
+
+        <ng-container *ngIf="item.ai_results?.length; else noAiResults">
+
+          <article
+            *ngFor="let ai of item.ai_results; let i = index"
+            class="ai-result-card">
+
+            <div class="ai-result-heading">
+              <h3>AI Result {{ i + 1 }}</h3>
+
+              <span class="ai-status"
+                [attr.data-status]="aiRecord(ai).processing_status">
+                {{ aiRecord(ai).processing_status || 'Status unavailable' }}
+              </span>
+            </div>
+
+            <!-- AI SUMMARY -->
+
+            <div class="ai-info-block"
+              *ngIf="aiRecord(aiRecord(ai).result).summary as summary">
+
+              <h4>AI Summary</h4>
+              <p>{{ summary }}</p>
+            </div>
+
+            <!-- SUGGESTED TAGS -->
+
+            <div class="ai-info-block"
+              *ngIf="aiRecord(aiRecord(ai).result).suggested_tags as tags">
+
+              <h4>Suggested Tags</h4>
+
+              <div class="ai-tags">
+                <span *ngFor="let tag of asArray(tags)">
+                  {{ tag }}
+                </span>
+              </div>
+            </div>
+
+            <!-- GENERATION DETAILS -->
+
+            <ng-container
+              *ngIf="aiRecord(aiRecord(ai).metadata).generation as generation">
+
+              <div class="ai-info-block">
+                <h4>Generation Details</h4>
+
+                <div class="ai-details-grid">
+
+                  <div>
+                    <small>Provider</small>
+                    <strong>
+                      {{ aiRecord(generation).provider || '—' }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Model</small>
+                    <strong>
+                      {{ aiRecord(generation).model_name || '—' }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Status</small>
+                    <strong>
+                      {{ aiRecord(generation).status || '—' }}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <small>Duration</small>
+                    <strong>
+                      {{ aiRecord(generation).duration_seconds != null
+                        ? (aiRecord(generation).duration_seconds + ' seconds')
+                        : '—' }}
+                    </strong>
+                  </div>
+
+                </div>
+              </div>
+            </ng-container>
+
+            <!-- EVALUATION DETAILS -->
+
+            <ng-container
+              *ngIf="aiRecord(aiRecord(ai).metadata).evaluation as evaluation">
+
+              <div class="ai-info-block">
+                <h4>Evaluation</h4>
+
+                <span class="ai-status"
+                  [attr.data-status]="aiRecord(evaluation).status">
+                  {{ aiRecord(evaluation).status || '—' }}
+                </span>
+
+                <p *ngIf="aiRecord(evaluation).error_message"
+                   class="ai-error-text">
+                  {{ aiRecord(evaluation).error_message }}
+                </p>
+              </div>
+            </ng-container>
+
+            <!-- RESULT INFORMATION -->
+
+            <div class="ai-info-block">
+              <h4>Result Information</h4>
+
+              <div class="ai-details-grid">
+
+                <div>
+                  <small>Review Status</small>
+                  <strong>
+                    {{ aiRecord(ai).review_status || '—' }}
+                  </strong>
+                </div>
+
+                <div>
+                  <small>Retest Count</small>
+                  <strong>
+                    {{ aiRecord(ai).retest_count ?? '—' }}
+                  </strong>
+                </div>
+
+                <div>
+                  <small>Generated Date</small>
+                  <strong>
+                    {{ aiRecord(ai).created_at
+                      ? (aiRecord(ai).created_at | date:'medium')
+                      : '—' }}
+                  </strong>
+                </div>
+
+              </div>
+            </div>
+
+            <p *ngIf="aiRecord(ai).error_message"
+               class="ai-error-text">
+              {{ aiRecord(ai).error_message }}
+            </p>
+
+          </article>
+        </ng-container>
+
+        <ng-template #noAiResults>
+          <p class="empty-state">
+            No AI results available for this ticket.
+          </p>
+        </ng-template>
+
+      </section>
+
+      <!-- ACTIVITY -->
+
+      <section *ngIf="activeTab === 'activity'"
+               class="content-section">
+
+        <p *ngIf="!item.activity.length" class="empty-state">
+          No activity yet.
+        </p>
+
+        <article *ngFor="let event of item.activity"
+                 class="event-card">
+
+          <div class="event-heading">
+            <strong>{{ event.action }}</strong>
+            <time>{{ event.created_at | date:'medium' }}</time>
+          </div>
+
+          <p>{{ event.description }}</p>
+
+          <small *ngIf="event.performed_by">
+            By {{ event.performed_by }}
+          </small>
+
+        </article>
+      </section>
+
+    </div>
+
+    <!-- DETAILS -->
+
+    <aside class="details-card">
+
+      <h2>Details</h2>
+
+      <dl>
+
+        <div>
+          <dt>Requester</dt>
+          <dd>{{ item.requester || '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>Organization</dt>
+          <dd>{{ item.organization_name || '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>Team</dt>
+          <dd>{{ item.team ?? '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>Category</dt>
+          <dd>{{ item.category || '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>Created</dt>
+          <dd>{{ (item.created_at | date:'shortDate') || '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>Updated</dt>
+          <dd>{{ (item.updated_at | date:'shortDate') || '—' }}</dd>
+        </div>
+
+        <div>
+          <dt>SLA Due</dt>
+          <dd>
+            {{ (item.sla_resolution_due_date | date:'medium') || '—' }}
+          </dd>
+        </div>
+
+      </dl>
+
+    </aside>
+
+  </div>
+</main>
