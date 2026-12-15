@@ -87,7 +87,8 @@ export class SessionWebsocketService {
     if (!token) return;
 
     if (!navigator.onLine) {
-      this.endSession();
+      // Offline is not proof that Django stopped. Keep the session token;
+      // the socket will fail/close or the online event will resume monitoring.
       return;
     }
 
@@ -298,10 +299,13 @@ export class SessionWebsocketService {
         response.status === 400 ||
         response.status === 401
       ) {
-        // Do not repeatedly submit an invalid token.
-        // Retain the pending record for investigation.
+        // The refresh token is expired/already blacklisted. Stop retrying it.
+        // The backend heartbeat lease independently revokes stale sessions.
+        localStorage.removeItem(
+          'smartops_pending_session_revocation'
+        );
         console.warn(
-          'Session revocation was rejected:',
+          'Pending session revocation token was rejected and discarded:',
           response.status
         );
       } else {
