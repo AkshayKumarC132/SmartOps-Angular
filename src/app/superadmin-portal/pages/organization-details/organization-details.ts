@@ -1,4 +1,3 @@
-
 import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -59,13 +58,14 @@ export class OrganizationDetails {
   statusFilter = '';
   priorityFilter = '';
   assignmentFilter = '';
-  // USERS PAGINATION
- usersCurrentPage = 1;
- usersPageSize = 10;
 
-// TICKETS PAGINATION
-ticketsCurrentPage = 1;
-ticketsPageSize = 10;
+  // USERS PAGINATION
+  usersCurrentPage = 1;
+  usersPageSize = 10;
+
+  // TICKETS PAGINATION
+  ticketsCurrentPage = 1;
+  ticketsPageSize = 10;
 
   selectedUser: UserDetails | null = null;
 
@@ -234,6 +234,7 @@ ticketsPageSize = 10;
     })
   );
 
+  // USER SEARCH
   filterUsers(users: UserDetails[]): UserDetails[] {
     const search = this.userSearch.trim().toLowerCase();
 
@@ -247,67 +248,68 @@ ticketsPageSize = 10;
       ].join(' ').toLowerCase().includes(search)
     );
   }
+
   // USERS PAGINATION
+  getPaginatedUsers(users: UserDetails[]): UserDetails[] {
+    const filteredUsers = this.filterUsers(users);
 
-getPaginatedUsers(users: UserDetails[]): UserDetails[] {
-  const filteredUsers = this.filterUsers(users);
+    const startIndex =
+      (this.usersCurrentPage - 1) * this.usersPageSize;
 
-  const startIndex =
-    (this.usersCurrentPage - 1) * this.usersPageSize;
-
-  return filteredUsers.slice(
-    startIndex,
-    startIndex + this.usersPageSize
-  );
-}
-
-getUsersTotalPages(users: UserDetails[]): number {
-  return Math.max(
-    1,
-    Math.ceil(this.filterUsers(users).length / this.usersPageSize)
-  );
-}
-
-getUsersPageNumbers(users: UserDetails[]): number[] {
-  return Array.from(
-    { length: this.getUsersTotalPages(users) },
-    (_, index) => index + 1
-  );
-}
-
-getUsersStartItem(users: UserDetails[]): number {
-  const total = this.filterUsers(users).length;
-
-  return total === 0
-    ? 0
-    : (this.usersCurrentPage - 1) * this.usersPageSize + 1;
-}
-
-getUsersEndItem(users: UserDetails[]): number {
-  return Math.min(
-    this.usersCurrentPage * this.usersPageSize,
-    this.filterUsers(users).length
-  );
-}
-
-previousUsersPage(): void {
-  if (this.usersCurrentPage > 1) {
-    this.usersCurrentPage--;
+    return filteredUsers.slice(
+      startIndex,
+      startIndex + this.usersPageSize
+    );
   }
-}
 
-nextUsersPage(users: UserDetails[]): void {
-  if (this.usersCurrentPage < this.getUsersTotalPages(users)) {
-    this.usersCurrentPage++;
+  getUsersTotalPages(users: UserDetails[]): number {
+    return Math.max(
+      1,
+      Math.ceil(this.filterUsers(users).length / this.usersPageSize)
+    );
   }
-}
 
-goToUsersPage(page: number, users: UserDetails[]): void {
-  if (page >= 1 && page <= this.getUsersTotalPages(users)) {
-    this.usersCurrentPage = page;
+  getUsersPageNumbers(users: UserDetails[]): number[] {
+    return Array.from(
+      { length: this.getUsersTotalPages(users) },
+      (_, index) => index + 1
+    );
   }
-}
 
+  getUsersStartItem(users: UserDetails[]): number {
+    const total = this.filterUsers(users).length;
+
+    return total === 0
+      ? 0
+      : (this.usersCurrentPage - 1) * this.usersPageSize + 1;
+  }
+
+  getUsersEndItem(users: UserDetails[]): number {
+    return Math.min(
+      this.usersCurrentPage * this.usersPageSize,
+      this.filterUsers(users).length
+    );
+  }
+
+  previousUsersPage(): void {
+    if (this.usersCurrentPage > 1) {
+      this.usersCurrentPage--;
+    }
+  }
+
+  nextUsersPage(users: UserDetails[]): void {
+    if (this.usersCurrentPage < this.getUsersTotalPages(users)) {
+      this.usersCurrentPage++;
+    }
+  }
+
+  goToUsersPage(page: number, users: UserDetails[]): void {
+    if (page >= 1 && page <= this.getUsersTotalPages(users)) {
+      this.usersCurrentPage = page;
+    }
+  }
+
+  // TICKET FILTERING
   filterTickets(
     tickets: OrganizationTicket[],
     usernames: Record<number, string>
@@ -339,98 +341,107 @@ goToUsersPage(page: number, users: UserDetails[]): void {
         matchesAssignment;
     });
   }
-  // TICKETS PAGINATION
-
-getPaginatedTickets(
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): OrganizationTicket[] {
-
-  const filteredTickets = this.filterTickets(tickets, usernames);
-
-  const startIndex =
-    (this.ticketsCurrentPage - 1) * this.ticketsPageSize;
-
-  return filteredTickets.slice(
-    startIndex,
-    startIndex + this.ticketsPageSize
-  );
-}
-
-getTicketsTotalPages(
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): number {
-  return Math.max(
-    1,
-    Math.ceil(
-      this.filterTickets(tickets, usernames).length / this.ticketsPageSize
+  getTicketStatusOptions(tickets: OrganizationTicket[]): string[] {
+  return [
+    ...new Set(
+      tickets
+        .map(ticket => ticket.status)
+        .filter(status => !!status)
     )
-  );
+  ].sort();
 }
 
-getTicketsPageNumbers(
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): number[] {
-  return Array.from(
-    { length: this.getTicketsTotalPages(tickets, usernames) },
-    (_, index) => index + 1
-  );
-}
+  // TICKETS PAGINATION
+  getPaginatedTickets(
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): OrganizationTicket[] {
+    const filteredTickets = this.filterTickets(tickets, usernames);
 
-getTicketsStartItem(
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): number {
-  const total = this.filterTickets(tickets, usernames).length;
+    const startIndex =
+      (this.ticketsCurrentPage - 1) * this.ticketsPageSize;
 
-  return total === 0
-    ? 0
-    : (this.ticketsCurrentPage - 1) * this.ticketsPageSize + 1;
-}
-
-getTicketsEndItem(
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): number {
-  return Math.min(
-    this.ticketsCurrentPage * this.ticketsPageSize,
-    this.filterTickets(tickets, usernames).length
-  );
-}
-
-previousTicketsPage(): void {
-  if (this.ticketsCurrentPage > 1) {
-    this.ticketsCurrentPage--;
+    return filteredTickets.slice(
+      startIndex,
+      startIndex + this.ticketsPageSize
+    );
   }
-}
 
-nextTicketsPage(
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): void {
-  if (
-    this.ticketsCurrentPage <
-    this.getTicketsTotalPages(tickets, usernames)
-  ) {
-    this.ticketsCurrentPage++;
+  getTicketsTotalPages(
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): number {
+    return Math.max(
+      1,
+      Math.ceil(
+        this.filterTickets(tickets, usernames).length / this.ticketsPageSize
+      )
+    );
   }
-}
 
-goToTicketsPage(
-  page: number,
-  tickets: OrganizationTicket[],
-  usernames: Record<number, string>
-): void {
-  if (
-    page >= 1 &&
-    page <= this.getTicketsTotalPages(tickets, usernames)
-  ) {
-    this.ticketsCurrentPage = page;
+  getTicketsPageNumbers(
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): number[] {
+    return Array.from(
+      { length: this.getTicketsTotalPages(tickets, usernames) },
+      (_, index) => index + 1
+    );
   }
-}
 
+  getTicketsStartItem(
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): number {
+    const total = this.filterTickets(tickets, usernames).length;
+
+    return total === 0
+      ? 0
+      : (this.ticketsCurrentPage - 1) * this.ticketsPageSize + 1;
+  }
+
+  getTicketsEndItem(
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): number {
+    return Math.min(
+      this.ticketsCurrentPage * this.ticketsPageSize,
+      this.filterTickets(tickets, usernames).length
+    );
+  }
+
+  previousTicketsPage(): void {
+    if (this.ticketsCurrentPage > 1) {
+      this.ticketsCurrentPage--;
+    }
+  }
+
+  nextTicketsPage(
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): void {
+    if (
+      this.ticketsCurrentPage <
+      this.getTicketsTotalPages(tickets, usernames)
+    ) {
+      this.ticketsCurrentPage++;
+    }
+  }
+
+  goToTicketsPage(
+    page: number,
+    tickets: OrganizationTicket[],
+    usernames: Record<number, string>
+  ): void {
+    if (
+      page >= 1 &&
+      page <= this.getTicketsTotalPages(tickets, usernames)
+    ) {
+      this.ticketsCurrentPage = page;
+    }
+  }
+
+  // USERNAME
   getUsername(
     id: number | null,
     usernames: Record<number, string>
@@ -446,16 +457,24 @@ goToTicketsPage(
     return users.filter(user => user.role === 'Team Member');
   }
 
-  viewUser(user: UserDetails): void {
-  this.selectedUser = user;
-  console.log('Selected User:', this.selectedUser);
+  // TAB SWITCHING
+  selectTab(tab: 'users' | 'tickets' | 'workload' | 'kb'): void {
+    this.activeTab = tab;
+    this.selectedUser = null;
   }
 
+  // OPEN SELECTED USER DETAILS
+  viewUser(user: UserDetails): void {
+    this.activeTab = 'users';
+    this.selectedUser = user;
+  }
+
+  // CLOSE USER DETAILS
   closeUser(): void {
     this.selectedUser = null;
   }
 
-  // Load KB Articles
+  // LOAD KB ARTICLES
   loadKBArticles(organizationId: number): void {
     this.kbLoading = true;
     this.kbError = '';
@@ -494,7 +513,9 @@ goToTicketsPage(
     });
   }
 
+  // OPEN KB TAB
   openKB(organizationId: number): void {
+    this.selectedUser = null;
     this.activeTab = 'kb';
     this.loadKBArticles(organizationId);
   }
@@ -514,103 +535,102 @@ goToTicketsPage(
       )
     ].sort();
   }
-  // Search and filter KB articles
-get filteredKBArticles(): KBArticle[] {
-  const search = this.kbSearch.trim().toLowerCase();
 
-  return this.kbArticles.filter(article => {
-    const matchesSearch =
-      !search ||
-      (article.title || '').toLowerCase().includes(search) ||
-      (article.summary || '').toLowerCase().includes(search);
+  // SEARCH AND FILTER KB ARTICLES
+  get filteredKBArticles(): KBArticle[] {
+    const search = this.kbSearch.trim().toLowerCase();
 
-    const matchesCategory =
-      !this.kbCategoryFilter ||
-      article.category === this.kbCategoryFilter;
+    return this.kbArticles.filter(article => {
+      const matchesSearch =
+        !search ||
+        (article.title || '').toLowerCase().includes(search) ||
+        (article.summary || '').toLowerCase().includes(search);
 
-    const matchesStatus =
-      !this.kbStatusFilter ||
-      article.status?.toLowerCase() === this.kbStatusFilter;
+      const matchesCategory =
+        !this.kbCategoryFilter ||
+        article.category === this.kbCategoryFilter;
 
-    return matchesSearch && matchesCategory && matchesStatus;
-  });
-}
+      const matchesStatus =
+        !this.kbStatusFilter ||
+        article.status?.toLowerCase() === this.kbStatusFilter;
 
-// Total pages
-get kbTotalPages(): number {
-  return Math.max(
-    1,
-    Math.ceil(this.filteredKBArticles.length / this.kbPageSize)
-  );
-}
-
-// Current page articles
-get paginatedKBArticles(): KBArticle[] {
-  const startIndex =
-    (this.kbCurrentPage - 1) * this.kbPageSize;
-
-  return this.filteredKBArticles.slice(
-    startIndex,
-    startIndex + this.kbPageSize
-  );
-}
-
-// Page numbers
-get kbPageNumbers(): number[] {
-  return Array.from(
-    { length: this.kbTotalPages },
-    (_, index) => index + 1
-  );
-}
-// First article number
-get kbStartItem(): number {
-  return this.filteredKBArticles.length === 0
-    ? 0
-    : (this.kbCurrentPage - 1) * this.kbPageSize + 1;
-}
-
-// Last article number
-get kbEndItem(): number {
-  return Math.min(
-    this.kbCurrentPage * this.kbPageSize,
-    this.filteredKBArticles.length
-  );
-}
-
-// Previous page
-previousKBPage(): void {
-  if (this.kbCurrentPage > 1) {
-    this.kbCurrentPage--;
+      return matchesSearch && matchesCategory && matchesStatus;
+    });
   }
-}
 
-// Next page
-nextKBPage(): void {
-  if (this.kbCurrentPage < this.kbTotalPages) {
-    this.kbCurrentPage++;
+  get kbTotalPages(): number {
+    return Math.max(
+      1,
+      Math.ceil(this.filteredKBArticles.length / this.kbPageSize)
+    );
   }
-}
 
-// Select page
-goToKBPage(page: number): void {
-  if (page >= 1 && page <= this.kbTotalPages) {
-    this.kbCurrentPage = page;
+  get paginatedKBArticles(): KBArticle[] {
+    const startIndex =
+      (this.kbCurrentPage - 1) * this.kbPageSize;
+
+    return this.filteredKBArticles.slice(
+      startIndex,
+      startIndex + this.kbPageSize
+    );
   }
-}
+
+  get kbPageNumbers(): number[] {
+    return Array.from(
+      { length: this.kbTotalPages },
+      (_, index) => index + 1
+    );
+  }
+
+  get kbStartItem(): number {
+    return this.filteredKBArticles.length === 0
+      ? 0
+      : (this.kbCurrentPage - 1) * this.kbPageSize + 1;
+  }
+
+  get kbEndItem(): number {
+    return Math.min(
+      this.kbCurrentPage * this.kbPageSize,
+      this.filteredKBArticles.length
+    );
+  }
+
+  previousKBPage(): void {
+    if (this.kbCurrentPage > 1) {
+      this.kbCurrentPage--;
+    }
+  }
+
+  nextKBPage(): void {
+    if (this.kbCurrentPage < this.kbTotalPages) {
+      this.kbCurrentPage++;
+    }
+  }
+
+  goToKBPage(page: number): void {
+    if (page >= 1 && page <= this.kbTotalPages) {
+      this.kbCurrentPage = page;
+    }
+  }
+
   clearKBFilters(): void {
     this.kbSearch = '';
     this.kbCategoryFilter = '';
     this.kbStatusFilter = '';
   }
 
+  // OPEN TICKETS TAB
   openTickets(assignment = '', status = ''): void {
+    this.selectedUser = null;
     this.activeTab = 'tickets';
     this.assignmentFilter = assignment;
     this.statusFilter = status;
     this.priorityFilter = '';
     this.ticketSearch = '';
+    this.ticketsCurrentPage = 1;
   }
 
+  // TEAM TICKET DETAILS
   getTeamTickets(
     team: OrganizationTeam,
     tickets: OrganizationTicket[]
@@ -675,6 +695,7 @@ goToKBPage(page: number): void {
     ).length;
   }
 
+  // OPEN KB ARTICLE
   openKBArticle(article: KBArticle, organizationId: number): void {
     this.selectedKBArticle = article;
     this.selectedKBVersion = null;
