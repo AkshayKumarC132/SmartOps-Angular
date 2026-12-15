@@ -8,6 +8,8 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../services/auth.service';
+import { OrganizationContextService } from '../../services/organization-context.service';
 import Swal from 'sweetalert2';
 
 interface KBArticle {
@@ -73,11 +75,48 @@ export class KnowledgeBaseDetails implements OnInit {
 
   private apiUrl = `${environment.apiUrl}/kb/articles/`;
 
+  /**
+   * Build article URLs using the selected organization for superusers.
+   *
+   * The backend intentionally scopes superuser KB queries by the
+   * organization_id query parameter. Normal tenant users continue to
+   * use their authenticated organization without an extra parameter.
+   */
+  private articleUrl(articleId: number | string, actionPath = ''): string {
+    const currentUser = this.authService.getUser();
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is Superuser'] === true ||
+      currentUser?.['Is SuperUser'] === true;
+
+    const baseUrl = `${this.apiUrl}${articleId}/${actionPath}`;
+
+    if (!isSuperuser) {
+      return baseUrl;
+    }
+
+    const organizationId =
+      this.organizationContextService.getCurrentOrganizationId();
+
+    if (!organizationId) {
+      throw new Error(
+        'Select an organization context to access this Knowledge Base article.'
+      );
+    }
+
+    const separator = baseUrl.includes('?') ? '&' : '?';
+
+    return `${baseUrl}${separator}organization_id=${encodeURIComponent(organizationId)}`;
+  }
+
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private http: HttpClient,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private authService: AuthService,
+    private organizationContextService: OrganizationContextService
   ) {}
 
   ngOnInit(): void {
@@ -97,7 +136,16 @@ export class KnowledgeBaseDetails implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    const url = `${this.apiUrl}${articleId}/`;
+    let url: string;
+    try {
+      url = this.articleUrl(articleId);
+    } catch (error) {
+      this.loading = false;
+      this.article = null;
+      this.errorMessage = error instanceof Error ? error.message : 'Unable to determine the selected organization.';
+      this.cdr.detectChanges();
+      return;
+    }
 
     this.http.get<KBArticle>(url).subscribe({
       next: (response) => {
@@ -157,7 +205,15 @@ export class KnowledgeBaseDetails implements OnInit {
     this.selectedVersion = null;
     this.versions = [];
 
-    const url = `${this.apiUrl}${this.article.id}/versions/`;
+    let url: string;
+    try {
+      url = this.articleUrl(this.article.id, 'versions/');
+    } catch (error) {
+      this.versionsLoading = false;
+      this.versionsError = error instanceof Error ? error.message : 'Unable to determine the selected organization.';
+      this.cdr.detectChanges();
+      return;
+    }
 
     this.http.get<any>(url).subscribe({
       next: (response) => {
@@ -233,7 +289,15 @@ export class KnowledgeBaseDetails implements OnInit {
 
     this.restoringVersion = true;
 
-    const url = `${this.apiUrl}${this.article.id}/restore/`;
+    let url: string;
+    try {
+      url = this.articleUrl(this.article.id, 'restore/');
+    } catch (error) {
+      this.restoringVersion = false;
+      this.versionsError = error instanceof Error ? error.message : 'Unable to determine the selected organization.';
+      this.cdr.detectChanges();
+      return;
+    }
 
     const payload = {
       version_number: version.version_number
@@ -409,7 +473,15 @@ export class KnowledgeBaseDetails implements OnInit {
     this.unpublishing = true;
 
     const articleId = this.article.id;
-    const url = `${this.apiUrl}${articleId}/`;
+    let url: string;
+    try {
+      url = this.articleUrl(articleId);
+    } catch (error) {
+      this.unpublishing = false;
+      this.cdr.detectChanges();
+      void Swal.fire({ title: 'Unpublish failed', text: error instanceof Error ? error.message : 'Unable to determine the selected organization.', icon: 'error' });
+      return;
+    }
 
     this.http.patch<any>(url, {
       status: 'draft'
@@ -491,7 +563,15 @@ export class KnowledgeBaseDetails implements OnInit {
     this.publishing = true;
 
     const articleId = this.article.id;
-    const url = `${this.apiUrl}${articleId}/`;
+    let url: string;
+    try {
+      url = this.articleUrl(articleId);
+    } catch (error) {
+      this.publishing = false;
+      this.cdr.detectChanges();
+      void Swal.fire({ title: 'Publish failed', text: error instanceof Error ? error.message : 'Unable to determine the selected organization.', icon: 'error' });
+      return;
+    }
 
     this.http.patch<any>(url, {
       status: 'published'
@@ -557,7 +637,15 @@ export class KnowledgeBaseDetails implements OnInit {
     }
 
     const articleId = this.article.id;
-    const url = `${this.apiUrl}${articleId}/feedback/`;
+    let url: string;
+    try {
+      url = this.articleUrl(articleId, 'feedback/');
+    } catch (error) {
+      this.feedbackSubmitting = false;
+      this.cdr.detectChanges();
+      void Swal.fire({ title: 'Feedback Failed', text: error instanceof Error ? error.message : 'Unable to determine the selected organization.', icon: 'error' });
+      return;
+    }
 
     const payload = {
       is_helpful: type === 'like',
