@@ -1,0 +1,306 @@
+.provider-page {
+  padding: 24px;
+  background: #f8fafc;
+  min-height: calc(100vh - 70px);
+  color: #1e293b;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  gap: 16px;
+}
+
+.page-header h2 {
+  font-size: 22px;
+  font-weight: 650;
+  margin: 0 0 6px;
+  color: #172033;
+}
+
+.page-header p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 0;
+}
+
+.refresh-btn {
+  border: 1px solid #dbe2ea;
+  background: #fff;
+  color: #334155;
+  padding: 9px 15px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.summary-card {
+  background: #fff;
+  border: 1px solid #e5eaf1;
+  border-radius: 10px;
+  padding: 17px 19px;
+}
+
+.summary-card span {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.summary-card h3 {
+  margin: 10px 0 0;
+  font-size: 25px;
+  font-weight: 650;
+  color: #1e293b;
+}
+
+.pending-card h3 {
+  color: #d97706;
+}
+
+.approved-card h3 {
+  color: #15803d;
+}
+
+.rejected-card h3 {
+  color: #dc2626;
+}
+
+.filter-section {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.filter-section input,
+.filter-section select {
+  height: 39px;
+  border: 1px solid #dbe2ea;
+  background: #fff;
+  border-radius: 7px;
+  padding: 0 12px;
+  color: #334155;
+  font-size: 13px;
+  outline: none;
+}
+
+.filter-section input {
+  width: 330px;
+  max-width: 100%;
+}
+
+.filter-section select {
+  min-width: 150px;
+}
+
+.filter-section input:focus,
+.filter-section select:focus,
+.notes-cell textarea:focus {
+  border-color: #647fce;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #e5eaf1;
+  border-radius: 10px;
+}
+
+table {
+  width: 100%;
+  min-width: 1150px;
+  border-collapse: collapse;
+}
+
+thead {
+  background: #f8fafc;
+}
+
+th {
+  text-align: left;
+  padding: 14px 12px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #64748b;
+  border-bottom: 1px solid #e5eaf1;
+  white-space: nowrap;
+}
+
+td {
+  padding: 14px 12px;
+  font-size: 12px;
+  color: #334155;
+  border-bottom: 1px solid #edf0f4;
+  vertical-align: top;
+}
+
+tbody tr:hover {
+  background: #fafcff;
+}
+
+.reason-cell {
+  max-width: 220px;
+  min-width: 150px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.status-badge.pending {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.status-badge.approved {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-badge.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.notes-cell {
+  min-width: 170px;
+  max-width: 210px;
+}
+
+.notes-cell textarea {
+  width: 100%;
+  min-height: 55px;
+  resize: vertical;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #dbe2ea;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.notes-cell small {
+  display: block;
+  margin-top: 6px;
+  color: #64748b;
+}
+
+.action-cell {
+  min-width: 125px;
+  white-space: nowrap;
+}
+
+.approve-btn,
+.reject-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  margin: 2px;
+}
+
+.approve-btn {
+  background: #15803d;
+  color: #fff;
+}
+
+.reject-btn {
+  background: #dc2626;
+  color: #fff;
+}
+
+.approve-btn:disabled,
+.reject-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.reviewed-text {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.loading-message,
+.empty-state {
+  text-align: center;
+  padding: 35px 20px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.empty-state h3 {
+  color: #334155;
+  font-size: 16px;
+}
+
+.alert {
+  padding: 11px 14px;
+  border-radius: 7px;
+  margin-bottom: 15px;
+  font-size: 13px;
+}
+
+.success-alert {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.error-alert {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+@media (max-width: 900px) {
+  .summary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .provider-page {
+    padding: 14px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .summary-cards {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .filter-section {
+    flex-direction: column;
+  }
+
+  .filter-section input,
+  .filter-section select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
