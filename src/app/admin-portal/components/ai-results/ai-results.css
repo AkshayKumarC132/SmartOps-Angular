@@ -818,3 +818,15 @@
     display: none;
   }
 }
+
+
+/* Evidence/evaluation panel actions */
+.analysis-panel-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.analysis-comparison-row {
+  border-top: 1px dashed var(--border-color, #dbe1ea);
+}

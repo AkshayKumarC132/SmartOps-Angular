@@ -248,6 +248,21 @@
               <p>{{ row.retested }}</p>
             </div>
           </div>
+
+          <div
+            class="comparison-row analysis-comparison-row"
+            *ngFor="let row of getAnalysisComparisonRows(item, retest)"
+            [class.comparison-changed]="row.changed">
+            <span class="comparison-label">
+              {{ row.label }}
+              <em *ngIf="row.changed">Different / unavailable</em>
+              <em class="unchanged-label" *ngIf="!row.changed">Same status</em>
+            </span>
+            <div class="comparison-values">
+              <p>{{ row.original }}</p>
+              <p>{{ row.retested }}</p>
+            </div>
+          </div>
         </article>
       </section>
 
@@ -281,7 +296,10 @@
             <strong>Evidence Analysis</strong>
             <span>Fresh evidence assessment from the backend</span>
           </div>
-          <button type="button" class="panel-close" (click)="toggleEvidence(item)" aria-label="Hide evidence analysis">Hide</button>
+          <div class="analysis-panel-controls">
+            <button type="button" class="panel-close" (click)="rerunEvidence(item)" [disabled]="evidenceLoading[item.id]">Re-run</button>
+            <button type="button" class="panel-close" (click)="toggleEvidence(item)" aria-label="Hide evidence analysis">Hide</button>
+          </div>
         </header>
         <p class="analysis-error" *ngIf="evidenceError[item.id]">{{ evidenceError[item.id] }}</p>
         <div class="analysis-loading" *ngIf="evidenceLoading[item.id]">Analyzing recommendation evidence…</div>
@@ -294,7 +312,10 @@
             <strong>AI Evaluation</strong>
             <span>Backend evaluation of the generated response</span>
           </div>
-          <button type="button" class="panel-close" (click)="toggleEvaluation(item)" aria-label="Hide AI evaluation">Hide</button>
+          <div class="analysis-panel-controls">
+            <button type="button" class="panel-close" (click)="rerunEvaluation(item)" [disabled]="evaluationLoading[item.id]">Re-run</button>
+            <button type="button" class="panel-close" (click)="toggleEvaluation(item)" aria-label="Hide AI evaluation">Hide</button>
+          </div>
         </header>
         <p class="analysis-error" *ngIf="evaluationError[item.id]">{{ evaluationError[item.id] }}</p>
         <div class="analysis-loading" *ngIf="evaluationLoading[item.id]">Evaluating AI result…</div>

@@ -295,3 +295,36 @@
 .portal-switch a:hover {
   opacity: 1;
 }
+
+
+/* Unexpected server-disconnection notice */
+.connection-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  color: #92400e;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.connection-warning-icon {
+  display: inline-flex;
+  flex: 0 0 19px;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  margin-top: 1px;
+  color: #ffffff;
+  background: #d97706;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+}

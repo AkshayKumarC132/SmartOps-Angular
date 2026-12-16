@@ -9,6 +9,17 @@
 
     <form (ngSubmit)="login()" #loginForm="ngForm" novalidate>
 
+      <!-- Server-disconnection notice -->
+      <div
+        class="connection-warning"
+        *ngIf="serverDisconnectedMessage"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="connection-warning-icon" aria-hidden="true">!</span>
+        <span>{{ serverDisconnectedMessage }}</span>
+      </div>
+
       <!-- Username -->
       <div class="form-group">
         <label for="username">Username</label>

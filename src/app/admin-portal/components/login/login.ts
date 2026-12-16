@@ -65,7 +65,7 @@ export class Login {
   ) {
     const error = this.route.snapshot.queryParamMap.get('error');
     if (error === 'server-disconnected') {
-      this.serverDisconnectedMessage = 'Your session was ended because the server connection was lost. Please sign in again to continue.';
+      this.serverDisconnectedMessage = 'The server is not responding or the connection to SmartOps was interrupted. You have been signed out for security. Please wait until the server is available, then sign in again.';
     }
     const messages: Record<string, string> = {
       'session-expired': 'Your session has expired. Please log in again.',

@@ -406,7 +406,7 @@ export class SessionWebsocketService {
     this.stopSocket();
 
     // Redirect immediately without waiting for Django.
-    window.location.replace('/login');
+    window.location.replace('/login?error=server-disconnected');
   }
 
   // --------------------------------------------------
