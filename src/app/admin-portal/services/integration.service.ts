@@ -15,7 +15,7 @@ export class IntegrationService {
 
   getDeliveryHistory(
     page = 1,
-    pageSize = 50,
+    pageSize = 10,
     filter = 'ALL',
     organizationId?: number | string | null
   ): Observable<any> {
@@ -83,17 +83,15 @@ export class IntegrationService {
   // EMAIL DELIVERIES
   // ================================
 
-  getEmailDeliveries(page = 1, pageSize = 50): Observable<any> {
+  getEmailDeliveries(page = 1, pageSize = 10): Observable<any> {
     return this.http.get<any>(
       `${this.apiUrl}/email-deliveries/?page=${page}&page_size=${pageSize}`
     );
   }
 
   retryEmailDelivery(id: number): Observable<any> {
-    return this.http.post<any>(
-      `${this.apiUrl}/email-deliveries/${id}/retry/`,
-      {}
-    );
+    const retryUrl = `${this.apiUrl}/email-deliveries/${id}/retry/`;
+    return this.http.post<any>(retryUrl, {});
   }
 
   // ================================
@@ -133,17 +131,15 @@ export class IntegrationService {
   // WEBHOOK DELIVERIES
   // ================================
 
-  getWebhookDeliveries(page = 1, pageSize = 50): Observable<any> {
+  getWebhookDeliveries(page = 1, pageSize = 10): Observable<any> {
     return this.http.get<any>(
       `${this.apiUrl}/webhook-deliveries/?page=${page}&page_size=${pageSize}`
     );
   }
 
   retryWebhookDelivery(id: number): Observable<any> {
-    return this.http.post<any>(
-      `${this.apiUrl}/webhook-deliveries/${id}/retry/`,
-      {}
-    );
+    const retryUrl = `${this.apiUrl}/webhook-deliveries/${id}/retry/`;
+    return this.http.post<any>(retryUrl, {});
   }
 
 }

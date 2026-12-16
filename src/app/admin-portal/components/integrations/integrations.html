@@ -196,6 +196,7 @@
               <th>Channel</th>
               <th>from Email</th>
               <th>Endpoint</th>
+              <th>Webhook URL</th>
               <th>Event</th>
               <th>Status</th>
               <th>Attempts</th>
@@ -528,6 +529,7 @@
               <th>Channel</th>
               <th>From Email</th>
               <th>Endpoint</th>
+              <th>Webhook URL</th>
               <th>Event</th>
               <th>Status</th>
               <th>Attempts</th>
@@ -552,6 +554,13 @@
               <td> {{ row.channel === 'EMAIL' ? (row.from_email || '-') : '-' }} </td>
 
               <td>{{ getDeliveryTarget(row) }}</td>
+              <td>
+                <a *ngIf="row.channel === 'WEBHOOK' && row.endpoint_url"
+                   [href]="row.endpoint_url" target="_blank" rel="noopener noreferrer">
+                  {{ row.endpoint_url }}
+                </a>
+                <span *ngIf="row.channel !== 'WEBHOOK' || !row.endpoint_url">-</span>
+              </td>
 
               <td>{{ formatEvent(row.event_type) }}</td>
 
@@ -584,8 +593,9 @@
                     row.status?.toUpperCase() === 'FAILED'
                   "
                   (click)="retryDelivery(row)"
+                  [disabled]="retryingDeliveryIds.has(row.id)"
                 >
-                  Retry
+                  {{ retryingDeliveryIds.has(row.id) ? 'Queuing...' : 'Retry' }}
                 </button>
               </td>
 
@@ -596,7 +606,7 @@
 
       <div class="delivery-pagination" *ngIf="totalDeliveries > 0">
         <span>
-          Page {{ deliveryPage }} · {{ totalDeliveries }} total records
+          Page {{ deliveryPage }} · {{ historyCount }} matching records
           ({{ emailDeliveryCount }} email, {{ webhookDeliveryCount }} webhook)
         </span>
         <div class="delivery-pagination-actions">
@@ -897,6 +907,14 @@
           </strong>
         </div>
 
+        <div *ngIf="selectedDelivery.channel === 'WEBHOOK'">
+          <label>Webhook URL</label>
+          <strong>
+            <a *ngIf="selectedDelivery.endpoint_url" [href]="selectedDelivery.endpoint_url" target="_blank" rel="noopener noreferrer">{{ selectedDelivery.endpoint_url }}</a>
+            <span *ngIf="!selectedDelivery.endpoint_url">-</span>
+          </strong>
+        </div>
+
         <div>
           <label>Event</label>
           <strong>
@@ -996,8 +1014,9 @@
             selectedDelivery.status?.toUpperCase() === 'FAILED'
           "
           (click)="retryDelivery(selectedDelivery)"
+          [disabled]="retryingDeliveryIds.has(selectedDelivery.id)"
         >
-          Retry Delivery
+          {{ retryingDeliveryIds.has(selectedDelivery.id) ? 'Queuing...' : 'Retry Delivery' }}
         </button>
 
       </div>

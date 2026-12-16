@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService, LoginContext } from '../../services/auth.service';
+import { NotificationWebSocketService } from '../../services/notification-websocket.service';
 
 @Component({
   selector: 'app-login',
@@ -58,6 +59,7 @@ export class Login {
 
   constructor(
     private readonly authService: AuthService,
+    private readonly notificationWebSocket: NotificationWebSocketService,
     private readonly router: Router,
     private readonly route: ActivatedRoute,
     private readonly cdr: ChangeDetectorRef,
@@ -131,7 +133,7 @@ export class Login {
             this.loading = false;
             this.password = '';
             this.cdr.detectChanges();
-            this.navigateTo(portal.destination);
+            this.waitForNotificationsThenNavigate(portal.destination);
           }),
           error: (error: unknown) => {
             console.error('Selected portal session confirmation failed:', error);
@@ -156,6 +158,43 @@ export class Login {
       this.cdr.detectChanges();
     });
   }
+  /** Keep the user on Login until the notification WebSocket is OPEN. */
+  private waitForNotificationsThenNavigate(destination: string): void {
+    const token = localStorage.getItem('access_token');
+    if (!token) {
+      this.fail('Login succeeded, but the notification connection could not start. Please sign in again.');
+      return;
+    }
+
+    this.loading = true;
+    this.errorMessage = '';
+    this.cdr.detectChanges();
+
+    console.log('[LOGIN] Waiting for notification WebSocket before opening the portal.');
+    this.notificationWebSocket.connectAndWait(token).then(() => {
+      this.ngZone.run(() => {
+        console.log('[LOGIN] Notification WebSocket connected. Opening portal.');
+        // Start session monitoring only after notifications are ready.
+        window.dispatchEvent(new Event('smartops-session-authenticated'));
+        this.loading = false;
+        this.cdr.detectChanges();
+        void this.router.navigateByUrl(destination).then((navigated) => {
+          if (!navigated) {
+            this.errorMessage = 'Notification connection established, but the dashboard could not be opened.';
+            this.cdr.detectChanges();
+          }
+        });
+      });
+    }).catch((error: unknown) => {
+      console.error('[LOGIN] Notification WebSocket connection failed:', error);
+      this.ngZone.run(() => {
+        this.errorMessage = 'Waiting for the notification connection. Please keep this page open.';
+        this.cdr.detectChanges();
+      });
+    });
+  }
+
+
 
   login(): void {
     if (this.loading) return;
@@ -180,6 +219,10 @@ export class Login {
 
     this.loading = true;
     this.cdr.detectChanges();
+
+    // A previous notification connection must not interfere with this login.
+    // Start a fresh notification WebSocket after credentials are confirmed.
+    this.notificationWebSocket.disconnect();
 
     this.authService.login(this.username.trim(), this.password).subscribe({
       next: (loginResponse: any) => this.ngZone.run(() => {

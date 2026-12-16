@@ -90,7 +90,10 @@ export class AuditLog implements OnInit {
         const rows: AuditActivity[] = Array.isArray(response)
           ? response
           : (Array.isArray(response?.results) ? response.results : []);
-        this.activities = rows;
+        this.activities = [...rows].sort((a, b) => {
+          const dateDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+          return (Number.isFinite(dateDiff) ? dateDiff : 0) || (Number(b.id) - Number(a.id));
+        });
         this.totalActivities = Number(response?.count ?? rows.length);
         this.totalPages = Math.max(1, Math.ceil(this.totalActivities / this.pageSize));
         this.currentPage = Number(response?.page ?? this.currentPage);

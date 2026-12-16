@@ -413,7 +413,6 @@ export class AuthService {
         }
 
         localStorage.setItem('access_token', accessToken);
-        window.dispatchEvent(new Event('smartops-session-authenticated'));
         localStorage.setItem('refresh_token', refreshToken);
         localStorage.setItem(this.sessionExpiryKey, String(expiresAt));
 
@@ -429,6 +428,9 @@ export class AuthService {
             // Keep the switch successful if cached profile JSON is invalid.
           }
         }
+
+        // Notify session monitoring only after all session data is stored.
+        window.dispatchEvent(new Event('smartops-session-authenticated'));
 
         this.scheduleSessionExpiry(expiresAt);
       })
@@ -518,7 +520,7 @@ confirmSession(
         'access_token',
         accessToken
       );
-      window.dispatchEvent(new Event('smartops-session-authenticated'));
+      
 
 
       // Store refresh token when returned by the backend.
@@ -1128,6 +1130,10 @@ confirmSession(
   clearSession(): void {
 
     this.clearSessionTimer();
+
+    // Stop any previous user's session-monitoring socket before clearing
+    // credentials or starting a new login.
+    this.sessionWebsocket.disconnect();
 
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');

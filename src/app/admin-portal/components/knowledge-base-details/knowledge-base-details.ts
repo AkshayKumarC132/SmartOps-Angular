@@ -475,7 +475,7 @@ export class KnowledgeBaseDetails implements OnInit {
     const articleId = this.article.id;
     let url: string;
     try {
-      url = this.articleUrl(articleId);
+      url = this.articleUrl(articleId, 'unpublish/');
     } catch (error) {
       this.unpublishing = false;
       this.cdr.detectChanges();
@@ -483,9 +483,7 @@ export class KnowledgeBaseDetails implements OnInit {
       return;
     }
 
-    this.http.patch<any>(url, {
-      status: 'draft'
-    }).subscribe({
+    this.http.patch<any>(url, {}).subscribe({
       next: (response) => {
         this.unpublishing = false;
 
@@ -565,7 +563,7 @@ export class KnowledgeBaseDetails implements OnInit {
     const articleId = this.article.id;
     let url: string;
     try {
-      url = this.articleUrl(articleId);
+      url = this.articleUrl(articleId, 'publish/');
     } catch (error) {
       this.publishing = false;
       this.cdr.detectChanges();
@@ -573,9 +571,7 @@ export class KnowledgeBaseDetails implements OnInit {
       return;
     }
 
-    this.http.patch<any>(url, {
-      status: 'published'
-    }).subscribe({
+    this.http.post<any>(url, {}).subscribe({
       next: (response) => {
         this.publishing = false;
 
@@ -768,26 +764,4 @@ export class KnowledgeBaseDetails implements OnInit {
     return article.not_helpful_count ?? 0;
   }
 
-  // =======================================================
-  // TAGS
-  // =======================================================
-
-  getTags(article: KBArticle): string[] {
-    if (!article.tags) {
-      return [];
-    }
-
-    if (Array.isArray(article.tags)) {
-      return article.tags;
-    }
-
-    if (typeof article.tags === 'string') {
-      return article.tags
-        .split(',')
-        .map(tag => tag.trim())
-        .filter(tag => !!tag);
-    }
-
-    return [];
-  }
 }

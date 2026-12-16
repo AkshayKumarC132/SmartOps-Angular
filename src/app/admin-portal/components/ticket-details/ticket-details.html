@@ -115,6 +115,9 @@
               </span>
 
             </div>
+            <div class="ticket-header-description">
+              {{ ticket.description || 'No description provided.' }}
+            </div>
           </div>
 
           <div class="header-action">
@@ -149,25 +152,13 @@
 
         <div class="edit-grid">
 
-          <!-- 1. STATUS -->
+          <!-- Status is controlled by the responsible Team Member, not Admin. -->
           <div class="edit-field">
-            <label for="ticket-status">
-              Status
-            </label>
-
-            <select
-              id="ticket-status"
-              class="edit-select"
-              [(ngModel)]="editStatus"
-              [disabled]="saving"
-            >
-              <option
-                *ngFor="let status of statusOptions"
-                [value]="status"
-              >
-                {{ formatStatus(status) }}
-              </option>
-            </select>
+            <label>Ticket Status</label>
+            <div class="status-readonly-value">
+              {{ formatStatus(ticket.status) }}
+              <small>Only the responsible Team Member can update ticket status.</small>
+            </div>
           </div>
 
           <!-- 2. PRIORITY -->
@@ -315,7 +306,7 @@
       </section>
 
       <!-- DESCRIPTION -->
-      <section class="ticket-card content-card">
+      <section *ngIf="isEditing" class="ticket-card content-card">
 
         <div class="section-heading">
           <div class="section-icon">≡</div>
@@ -344,7 +335,7 @@
       </section>
 
       <!-- SUMMARY -->
-      <section class="ticket-card content-card">
+      <section *ngIf="isEditing" class="ticket-card content-card">
 
         <div class="section-heading">
           <div class="section-icon">▤</div>
@@ -373,7 +364,7 @@
       </section>
 
       <!-- TAGS -->
-      <section class="ticket-card content-card">
+      <section *ngIf="isEditing" class="ticket-card content-card">
 
         <div class="section-heading">
           <div class="section-icon">#</div>
@@ -388,35 +379,34 @@
           class="tag-editor"
         >
 
-          <div class="tag-add-row">
-
-            <select
-              class="edit-select"
-              [(ngModel)]="selectedTagToAdd"
-              [disabled]="tagSaving || tagsLoading || getUnassignedTags().length === 0"
-              aria-label="Select a tag to add"
-            >
-              <option value="">
-                Select a tag to add
-              </option>
-
-              <option
-                *ngFor="let tag of getUnassignedTags()"
-                [value]="getTagName(tag)"
-              >
-                {{ getTagName(tag) }}
-              </option>
-            </select>
-
-            <button
-              type="button"
-              class="secondary-action-button"
-              [disabled]="tagSaving || !selectedTagToAdd"
-              (click)="addSelectedTag()"
-            >
-              {{ tagSaving ? 'Saving...' : 'Add Tag' }}
+          <div class="tag-multi-picker">
+            <details class="tag-multiselect-dropdown">
+              <summary class="tag-multiselect-trigger">
+                <span>{{ selectedTagsToAdd.length ? selectedTagsToAdd.length + ' tag(s) selected' : 'Select multiple tags' }}</span>
+                <span class="tag-dropdown-chevron">▾</span>
+              </summary>
+              <div class="tag-multiselect-menu">
+                <label class="tag-choice" *ngFor="let tag of getUnassignedTags()">
+                  <input type="checkbox"
+                    [checked]="selectedTagsToAdd.includes(getTagName(tag))"
+                    (change)="toggleTagToAdd(getTagName(tag), $event)"
+                    [disabled]="tagSaving || tagsLoading" />
+                  <span>{{ getTagName(tag) }}</span>
+                </label>
+                <p *ngIf="!getUnassignedTags().length" class="tag-dropdown-empty">No additional tags available.</p>
+              </div>
+            </details>
+            <div class="selected-tag-chips" *ngIf="selectedTagsToAdd.length">
+              <span class="selected-tag-chip" *ngFor="let tagName of selectedTagsToAdd">
+                {{ tagName }}
+                <button type="button" (click)="removePendingTag(tagName)" [disabled]="tagSaving" aria-label="Remove selected tag">×</button>
+              </span>
+            </div>
+            <button type="button" class="secondary-action-button"
+              [disabled]="tagSaving || !selectedTagsToAdd.length"
+              (click)="addSelectedTags()">
+              {{ tagSaving ? 'Saving...' : 'Add Selected Tags (' + selectedTagsToAdd.length + ')' }}
             </button>
-
           </div>
 
           <small
@@ -490,8 +480,40 @@
 
       </section>
      
+      <!-- TICKET CONTENT TABS -->
+      <nav class="ticket-tabs" aria-label="Ticket sections">
+        <button type="button" class="ticket-tab" [class.active]="activeTab === 'comments'" (click)="setActiveTab('comments')">Comments <span>({{ comments.length }})</span></button>
+        <button type="button" class="ticket-tab" [class.active]="activeTab === 'files'" (click)="setActiveTab('files')">Files <span>({{ ticket.attachments?.length || 0 }})</span></button>
+        <button type="button" class="ticket-tab" [class.active]="activeTab === 'ai'" (click)="setActiveTab('ai')">AI <span>({{ aiResults.length }})</span></button>
+        <button type="button" class="ticket-tab" [class.active]="activeTab === 'activity'" (click)="setActiveTab('activity')">Activity <span>({{ ticketActivities.length }})</span></button>
+      </nav>
+      <section *ngIf="activeTab === 'ai'" class="ticket-card tab-content-card">
+        <div *ngIf="aiResultsLoading" class="ai-empty-state"><strong>Loading AI results...</strong></div>
+        <div *ngIf="!aiResultsLoading && aiResultsError" class="ai-empty-state">
+          <strong>AI results could not be loaded</strong><p>{{ aiResultsError }}</p>
+          <button type="button" class="secondary-action-button" (click)="loadTicketAIResults()">Retry</button>
+        </div>
+        <div *ngIf="!aiResultsLoading && !aiResultsError && !aiResults.length" class="ai-empty-state">
+          <strong>No AI results available</strong>
+          <p>No AI feature was used for this ticket, or no AI result has been generated yet.</p>
+        </div>
+        <article class="ticket-ai-result" *ngFor="let result of aiResults">
+          <div class="ticket-ai-result-header">
+            <strong>AI Result #{{ result.id }}</strong>
+            <span class="ai-result-status">{{ formatAIStatus(result.processing_status) }}</span>
+          </div>
+          <div class="ticket-ai-result-meta">
+            <span>Provider: {{ result.provider || '—' }}</span>
+            <span>Model: {{ result.model_name || '—' }}</span>
+            <span>Created: {{ result.created_at | date:'medium' }}</span>
+          </div>
+          <pre class="ticket-ai-result-content">{{ getAIResultText(result) }}</pre>
+          <p class="ticket-ai-error" *ngIf="result.error_message">{{ result.error_message }}</p>
+        </article>
+      </section>
+
       <!-- ATTACHMENTS -->
-      <section class="ticket-card content-card">
+      <section *ngIf="activeTab === 'files'" class="ticket-card content-card">
 
         <div class="section-heading">
           <div class="section-icon">📎</div>
@@ -751,7 +773,7 @@
       </section>
 
       <!-- COMMENTS SECTION -->
-      <section class="ticket-card content-card comments-section">
+      <section *ngIf="activeTab === 'comments'" class="ticket-card content-card comments-section">
         <div class="section-heading">
           <div class="section-icon">💬</div>
           <div>
@@ -813,7 +835,7 @@
       </section>
 
       <!-- INDIVIDUAL TICKET ACTIVITY TIMELINE -->
-      <section class="ticket-card content-card ticket-activity-section">
+      <section *ngIf="activeTab === 'activity'" class="ticket-card content-card ticket-activity-section">
         <div class="section-heading">
           <div class="section-icon">◷</div>
           <div>
@@ -884,6 +906,19 @@
   </button>
 </div>
     </main>
+
+    <aside class="ticket-sidebar">
+      <section class="sidebar-card ticket-meta-card" *ngIf="ticket">
+        <h2>Details</h2>
+        <div class="meta-row"><span>Requester</span><strong>{{ getRequesterName() }}</strong></div>
+        <div class="meta-row" *ngIf="ticket.team || ticket.team_id"><span>Team</span><strong>{{ getTicketTeamName() }}</strong></div>
+        <div class="meta-row"><span>Assigned To</span><strong>{{ getAssignedUserName() }}</strong></div>
+        <div class="meta-row" *ngIf="ticket.category"><span>Category</span><strong>{{ ticket.category }}</strong></div>
+        <div class="meta-row" *ngIf="ticket.created_at"><span>Created</span><strong>{{ ticket.created_at | date:'M/d/yy' }}</strong></div>
+        <div class="meta-row" *ngIf="ticket.updated_at"><span>Updated</span><strong>{{ ticket.updated_at | date:'M/d/yy' }}</strong></div>
+        <div class="meta-row" *ngIf="ticket.sla_resolution_due_date"><span>SLA Due</span><strong>{{ ticket.sla_resolution_due_date | date:'M/d/yy, h:mm a' }}</strong></div>
+      </section>
+    </aside>
 
   </div>
 </div>

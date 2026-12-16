@@ -73,6 +73,10 @@ export class AiResults implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.evidenceByResult = {};
+    this.evaluationByResult = {};
+    this.evidenceVisible = {};
+    this.evaluationVisible = {};
 
     this.cdr.markForCheck();
 
@@ -106,9 +110,14 @@ export class AiResults implements OnInit {
                 item => this.getResultOrganizationId(item) === organizationId
               );
 
-          // Rehydrate the last successful evidence/evaluation responses saved
-          // by Django in AIResult.metadata, so they remain visible after refresh.
-          this.restoreSavedAnalyses();
+          // Evidence and evaluation are session-only results. Never hydrate
+          // previously saved analysis payloads from AIResult.metadata.
+          this.evidenceByResult = {};
+          this.evaluationByResult = {};
+          this.evidenceVisible = {};
+          this.evaluationVisible = {};
+          this.evidenceError = {};
+          this.evaluationError = {};
 
           if (organizationId === null) {
             this.errorMessage =
@@ -169,42 +178,6 @@ export class AiResults implements OnInit {
   }
 
   // --------------------------------------------------
-  // Restore persisted analysis responses
-  // --------------------------------------------------
-
-  private restoreSavedAnalyses(): void {
-    this.evidenceByResult = {};
-    this.evaluationByResult = {};
-    this.evidenceVisible = {};
-    this.evaluationVisible = {};
-
-    for (const item of this.results) {
-      const metadata = item.metadata && typeof item.metadata === 'object'
-        ? item.metadata as Record<string, unknown>
-        : {};
-      const aiAnalysis = metadata['ai_analysis'] && typeof metadata['ai_analysis'] === 'object'
-        ? metadata['ai_analysis'] as Record<string, unknown>
-        : {};
-
-      const evidenceEntry = aiAnalysis['evidence'] && typeof aiAnalysis['evidence'] === 'object'
-        ? aiAnalysis['evidence'] as Record<string, unknown>
-        : {};
-      const evaluationEntry = aiAnalysis['evaluation'] && typeof aiAnalysis['evaluation'] === 'object'
-        ? aiAnalysis['evaluation'] as Record<string, unknown>
-        : {};
-
-      if (evidenceEntry['response'] !== undefined && evidenceEntry['response'] !== null) {
-        this.evidenceByResult[item.id] = evidenceEntry['response'];
-        this.evidenceVisible[item.id] = true;
-      }
-      if (evaluationEntry['response'] !== undefined && evaluationEntry['response'] !== null) {
-        this.evaluationByResult[item.id] = evaluationEntry['response'];
-        this.evaluationVisible[item.id] = true;
-      }
-    }
-  }
-
-  // --------------------------------------------------
   // Backend Evidence Analysis and Evaluation
   // --------------------------------------------------
 
@@ -212,10 +185,12 @@ export class AiResults implements OnInit {
     if (this.evidenceLoading[item.id]) return;
     this.evidenceLoading[item.id] = true;
     this.evidenceError[item.id] = '';
+    delete this.evidenceByResult[item.id];
     this.evidenceVisible[item.id] = true;
     this.cdr.markForCheck();
 
-    this.aiResultService.getEvidence(item.id).pipe(
+    // Ask the existing endpoint to refresh instead of showing a cached response.
+    this.aiResultService.getEvidence(item.id, true).pipe(
       take(1),
       finalize(() => {
         this.evidenceLoading[item.id] = false;
@@ -242,10 +217,12 @@ export class AiResults implements OnInit {
     if (this.evaluationLoading[item.id]) return;
     this.evaluationLoading[item.id] = true;
     this.evaluationError[item.id] = '';
+    delete this.evaluationByResult[item.id];
     this.evaluationVisible[item.id] = true;
     this.cdr.markForCheck();
 
-    this.aiResultService.evaluateResult(item.id).pipe(
+    // Ask the existing endpoint to refresh instead of showing a cached response.
+    this.aiResultService.evaluateResult(item.id, true).pipe(
       take(1),
       finalize(() => {
         this.evaluationLoading[item.id] = false;
@@ -284,7 +261,6 @@ export class AiResults implements OnInit {
     ).subscribe({
       next: response => {
         this.evidenceByResult[item.id] = response;
-        this.loadResults();
       },
       error: (error: HttpErrorResponse) => {
         this.evidenceError[item.id] = this.getApiErrorMessage(error, 'Unable to refresh evidence analysis.');
@@ -307,7 +283,6 @@ export class AiResults implements OnInit {
     ).subscribe({
       next: response => {
         this.evaluationByResult[item.id] = response;
-        this.loadResults();
       },
       error: (error: HttpErrorResponse) => {
         this.evaluationError[item.id] = this.getApiErrorMessage(error, 'Unable to refresh AI evaluation.');

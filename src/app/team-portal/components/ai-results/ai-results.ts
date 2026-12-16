@@ -71,6 +71,10 @@ export class AiResults implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.evidenceByResult = {};
+    this.evaluationByResult = {};
+    this.evidenceVisible = {};
+    this.evaluationVisible = {};
 
     this.cdr.markForCheck();
 
@@ -152,6 +156,7 @@ export class AiResults implements OnInit {
     if (this.evidenceLoading[item.id]) return;
     this.evidenceLoading[item.id] = true;
     this.evidenceError[item.id] = '';
+    delete this.evidenceByResult[item.id];
     this.evidenceVisible[item.id] = true;
     this.cdr.markForCheck();
 
@@ -182,6 +187,7 @@ export class AiResults implements OnInit {
     if (this.evaluationLoading[item.id]) return;
     this.evaluationLoading[item.id] = true;
     this.evaluationError[item.id] = '';
+    delete this.evaluationByResult[item.id];
     this.evaluationVisible[item.id] = true;
     this.cdr.markForCheck();
 
