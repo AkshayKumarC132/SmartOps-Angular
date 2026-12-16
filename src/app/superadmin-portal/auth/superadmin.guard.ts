@@ -1,3 +1,4 @@
+
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../../admin-portal/services/auth.service';
@@ -11,12 +12,17 @@ export const superadminGuard: CanActivateFn = () => {
   }
 
   const user = auth.getUser() as any;
+
   const isSuperuser =
     user?.is_superuser === true ||
     user?.['Is SuperUser'] === true ||
     user?.['Is Superuser'] === true;
 
-  return isSuperuser && auth.getSessionContext() === 'SUPERUSER'
+  const isSuperAdmin =
+    isSuperuser &&
+    auth.getSessionContext() === 'SUPERUSER';
+
+  return isSuperAdmin
     ? true
     : router.createUrlTree(['/login'], {
         queryParams: { error: 'not-superadmin' }

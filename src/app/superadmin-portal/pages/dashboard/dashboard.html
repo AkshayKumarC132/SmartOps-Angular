@@ -1,10 +1,27 @@
 <div class="dashboard">
-  <header class="welcome-section">
-    <div class="welcome-text">
-      <h1>Super Admin Dashboard</h1>
-      <p>Platform-wide overview across all organizations</p>
-    </div>
-  </header>
+<header class="welcome-section">
+  <div class="welcome-text">
+    <h1>Super Admin Dashboard</h1>
+    <p>Platform-wide overview across all organizations</p>
+  </div>
+
+  <div class="dashboard-actions">
+    <button
+      type="button"
+      class="switch-admin-btn"
+      (click)="switchToAdmin()">
+      Switch to Admin
+    </button>
+
+    <button
+      type="button"
+      class="refresh-dashboard-btn"
+      (click)="refreshDashboard()">
+      {{ loadingStats || organizationsLoading || recentTicketsLoading || pendingRequestsLoading
+          ? 'Refreshing...' : 'Refresh Dashboard' }}
+    </button>
+  </div>
+</header>
 
   <div *ngIf="statsError" class="error-message" role="alert">
     {{ statsError }}
