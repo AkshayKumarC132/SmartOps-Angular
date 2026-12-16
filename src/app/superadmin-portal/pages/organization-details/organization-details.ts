@@ -11,7 +11,8 @@ import {
   OrganizationTicket,
   OrganizationTeam,
   KBArticle,
-  KBArticleVersion
+  KBArticleVersion,
+  KBCategory
 } from '../../services/organization';
 
 interface UserDetails extends OrganizationUser {
@@ -70,6 +71,7 @@ export class OrganizationDetails {
   selectedUser: UserDetails | null = null;
 
   kbArticles: KBArticle[] = [];
+  kbCategories: KBCategory[] = [];
   kbLoading = false;
   kbError = '';
 
@@ -514,28 +516,39 @@ export class OrganizationDetails {
   }
 
   // OPEN KB TAB
-  openKB(organizationId: number): void {
-    this.selectedUser = null;
-    this.activeTab = 'kb';
-    this.loadKBArticles(organizationId);
-  }
+  // OPEN KB TAB
+openKB(organizationId: number): void {
+  this.selectedUser = null;
+  this.activeTab = 'kb';
+
+  this.loadKBCategories();
+  this.loadKBArticles(organizationId);
+}
 
   getKBCount(status: string): number {
     return this.kbArticles.filter(
       article => (article.status || '').toLowerCase() === status.toLowerCase()
     ).length;
   }
+// LOAD KB CATEGORIES FROM BACKEND
+loadKBCategories(): void {
+  this.organizationService.getKBCategories().subscribe({
+    next: categories => {
+      this.kbCategories = Array.isArray(categories)
+        ? categories
+        : [];
 
-  get kbCategories(): string[] {
-    return [
-      ...new Set(
-        this.kbArticles
-          .map(article => article.category)
-          .filter(category => !!category)
-      )
-    ].sort();
-  }
-
+      console.log('KB Categories:', this.kbCategories);
+      this.cdr.detectChanges();
+    },
+    error: error => {
+      console.error('KB Categories API error:', error);
+      this.kbCategories = [];
+      this.cdr.detectChanges();
+    }
+  });
+}
+  
   // SEARCH AND FILTER KB ARTICLES
   get filteredKBArticles(): KBArticle[] {
     const search = this.kbSearch.trim().toLowerCase();
@@ -767,4 +780,42 @@ export class OrganizationDetails {
     return this.selectedKBVersion?.summary ||
       this.selectedKBArticle?.summary || '';
   }
+  get displayedKBCategory(): string {
+  const value =
+    this.selectedKBVersion?.category ||
+    this.selectedKBArticle?.category ||
+    '';
+
+  return this.kbCategories.find(
+    category => category.value === value
+  )?.label || value || '—';
+}
+
+get displayedKBUpdatedAt(): string | null {
+  return this.selectedKBVersion?.created_at ||
+    this.selectedKBArticle?.updated_at ||
+    null;
+}
+
+get displayedKBVersionNumber(): number | null {
+  if (this.selectedKBVersion) {
+    return this.selectedKBVersion.version_number;
+  }
+
+  if (!this.kbVersions.length) {
+    return null;
+  }
+
+  return Math.max(
+    ...this.kbVersions.map(version => version.version_number)
+  );
+}
+
+getKBCategoryLabel(value: string | null | undefined): string {
+  if (!value) return '—';
+
+  return this.kbCategories.find(
+    category => category.value === value
+  )?.label || value;
+}
 }
