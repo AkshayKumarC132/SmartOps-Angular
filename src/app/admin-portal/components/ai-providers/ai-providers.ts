@@ -52,12 +52,8 @@ export class AiProviders implements OnInit {
     private readonly authService: AuthService,
     private readonly cdr: ChangeDetectorRef
   ) {
-    // Admin Portal platform mode is reserved for an Admin account explicitly flagged as superuser.
-    const user: any = this.authService.getUser();
-    const role = String(user?.role ?? user?.Role ?? '').trim().toLowerCase();
-    const rawSuperuser = user?.is_superuser ?? user?.Is_Superuser ?? user?.['Is Superuser'] ?? user?.['Is SuperUser'] ?? user?.isSuperuser;
-    const isSuperuser = rawSuperuser === true || String(rawSuperuser).trim().toLowerCase() === 'true';
-    this.isPlatformSuperuser = role === 'admin' && isSuperuser;
+    // Every Admin Portal account remains organization-scoped, including is_superuser=true.
+    this.isPlatformSuperuser = false;
   }
 
   ngOnInit(): void {
@@ -81,7 +77,7 @@ export class AiProviders implements OnInit {
           ...(Array.isArray(response?.organization_providers) ? response.organization_providers : []),
           ...(Array.isArray((response as any)?.available_providers) ? (response as any).available_providers : [])
         ];
-        this.availableProviders = combined.filter((item, index, all) => item.is_active !== false && all.findIndex(other => other.id === item.id) === index);
+        this.availableProviders = combined.filter((item, index, all) => all.findIndex(other => other.id === item.id) === index);
         this.providerRequests = Array.isArray(response?.provider_requests)
           ? response.provider_requests
           : [];
@@ -214,11 +210,46 @@ export class AiProviders implements OnInit {
   }
 
   requestConfigurationLabel(request: AIProviderRequest): string {
-    if (request.configuration_status === 'CONFIGURED') return 'Configured';
-    if (request.configuration_status === 'AWAITING_CONFIGURATION') return 'Awaiting Super Admin configuration';
-    if (request.configuration_status === 'APPROVAL_PENDING') return 'Awaiting review';
-    if (request.configuration_status === 'CONFIGURATION_NOT_APPLICABLE') return 'Configuration not applicable';
-    return request.status === 'APPROVED' ? 'Approved' : 'Awaiting review';
+    if (request.configuration_status === 'CONFIGURED') return 'Configuration received';
+    if (request.configuration_status === 'REQUESTED') return 'Waiting for config from Super Admin';
+    if (request.configuration_status === 'NOT_REQUESTED') return 'Approved — configuration not requested';
+    return request.status === 'APPROVED' ? 'Approved — configuration not requested' : 'Awaiting review';
+  }
+
+  canRequestConfiguration(request: AIProviderRequest): boolean {
+    return request.status === 'APPROVED' &&
+      (request.configuration_status === 'NOT_REQUESTED' || !request.configuration_status);
+  }
+
+  requestConfiguration(request: AIProviderRequest): void {
+    if (!this.canRequestConfiguration(request) || this.configuringRequestId !== null) return;
+    this.configuringRequestId = request.id;
+    this.providerService.requestProviderConfiguration(request.id).pipe(finalize(() => {
+      this.configuringRequestId = null;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: response => {
+        const updated = response?.provider_request as AIProviderRequest | undefined;
+        this.providerRequests = this.providerRequests.map(item =>
+          item.id === request.id
+            ? (updated || { ...item, configuration_status: 'REQUESTED' as any })
+            : item
+        );
+        void Swal.fire({
+          icon: 'success',
+          title: 'Configuration requested',
+          text: 'Waiting for config from Super Admin.',
+          timer: 1800,
+          showConfirmButton: false
+        });
+        this.loadOrganizationRequests();
+      },
+      error: error => void Swal.fire(
+        'Unable to request configuration',
+        this.errorMessage(error, 'The configuration request could not be submitted.'),
+        'error'
+      )
+    });
   }
 
   openProviderDetails(provider: AvailableAIProvider): void {
@@ -246,7 +277,7 @@ export class AiProviders implements OnInit {
   }
 
   selectProvider(provider: AvailableAIProvider): void {
-    if (this.isSelected(provider) || this.selectingProviderId !== null) return;
+    if (provider.is_active === false || this.isSelected(provider) || this.selectingProviderId !== null) return;
 
     void Swal.fire({
       title: 'Change organization AI provider?',

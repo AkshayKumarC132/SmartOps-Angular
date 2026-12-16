@@ -94,7 +94,7 @@
             <p>{{ provider.provider === 'OLLAMA' ? 'Self-hosted local AI model' : provider.provider === 'OPENAI' ? 'Cloud-hosted AI model' : 'Approved external AI provider' }}</p>
           </div>
         </div>
-        <span class="status-pill status-active">Available</span>
+        <span class="status-pill" [class.status-active]="provider.is_active !== false" [class.status-inactive]="provider.is_active === false">{{ provider.is_active === false ? 'Inactive' : 'Available' }}</span>
       </div>
 
       <div class="model-detail">
@@ -108,7 +108,7 @@
         </div>
         <div class="configuration-detail">
           <span class="detail-label">AVAILABILITY</span>
-          <strong>Active and available to this organization</strong>
+          <strong>{{ provider.is_active === false ? 'Inactive — selection disabled' : 'Active and available to this organization' }}</strong>
         </div>
       </div>
 
@@ -119,10 +119,10 @@
       </div>
 
       <button class="select-provider-button" type="button" (click)="$event.stopPropagation(); selectProvider(provider)"
-        [disabled]="isSelected(provider) || selectingProviderId !== null">
+        [disabled]="provider.is_active === false || isSelected(provider) || selectingProviderId !== null">
         <span *ngIf="selectingProviderId === provider.id">Updating…</span>
         <span *ngIf="selectingProviderId !== provider.id">
-          {{ isSelected(provider) ? 'Selected' : 'Use this provider' }}
+          {{ provider.is_active === false ? 'Inactive' : isSelected(provider) ? 'Selected' : 'Use this provider' }}
         </span>
       </button>
     </article>
@@ -131,7 +131,7 @@
 
 
   <!-- Organization Admin request tracking only. No review/configuration actions are exposed here. -->
-  <section class="org-provider-requests" *ngIf="!isPlatformSuperuser && !loading">
+  <section class="org-provider-requests" *ngIf="!loading">
     <div class="org-requests-heading">
       <div>
         <div class="eyebrow">ORGANIZATION REQUEST TRACKING</div>
@@ -181,8 +181,15 @@
       <div class="org-request-next-step" *ngIf="request.status === 'PENDING'">
         Waiting for the platform Super Admin to review your request.
       </div>
-      <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED'">
-        Your request was approved. The provider will become available after platform configuration is completed.
+      <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED' && canRequestConfiguration(request)">
+        <span>Your request was approved. Request configuration to make this provider available.</span>
+        <button type="button" class="submit-request-button" [disabled]="configuringRequestId !== null" (click)="requestConfiguration(request)">{{ configuringRequestId === request.id ? 'Requesting…' : 'Request Config' }}</button>
+      </div>
+      <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED' && request.configuration_status === 'REQUESTED'">
+        Waiting for config from Super Admin.
+      </div>
+      <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED' && request.configuration_status === 'CONFIGURED'">
+        Configuration received. This provider will appear in the available providers list when the backend makes it available.
       </div>
       <div class="org-request-next-step rejected-next" *ngIf="request.status === 'REJECTED'">
         This request was rejected. Review the Super Admin notes, if provided.

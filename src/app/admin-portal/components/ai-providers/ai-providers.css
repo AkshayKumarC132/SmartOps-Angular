@@ -139,3 +139,7 @@ h1{margin:0;color:#172033;font-size:28px;line-height:1.2;font-weight:750}
 .org-request-next-step.approved-next{color:#047857;background:#ecfdf5}
 .org-request-next-step.rejected-next{color:#b42318;background:#fef2f2}
 @media(max-width:760px){.org-provider-requests{padding:15px}.org-request-card{flex-direction:column;gap:10px}.org-request-next-step{width:auto;align-self:stretch}.org-requests-heading{flex-direction:column}}
+
+/* Inactive platform providers remain visible but cannot be selected. */
+.status-pill.status-inactive { background: #f2f4f7; color: #667085; border: 1px solid #d0d5dd; }
+.select-provider-button:disabled { cursor: not-allowed; opacity: .55; }

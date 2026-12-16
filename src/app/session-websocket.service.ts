@@ -12,6 +12,14 @@ export class SessionWebsocketService {
   private revocationTimer: ReturnType<typeof setTimeout> | null = null;
   private revocationRetryAttempt = 0;
 
+  // A short interruption of either WebSocket must not immediately log out.
+  // Reconnect session monitoring first; log out only if it stays unavailable.
+  private sessionReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private sessionFailureTimer: ReturnType<typeof setTimeout> | null = null;
+  private sessionReconnectAttempts = 0;
+  private readonly sessionReconnectGraceMs = 30000;
+  private readonly sessionReconnectMaxDelayMs = 5000;
+
   private intentionallyStopped = false;
   private handlingDisconnect = false;
   private connecting = false;
@@ -178,6 +186,8 @@ export class SessionWebsocketService {
 
       console.log('[SESSION] WebSocket connected.');
 
+      // A successful reconnect within the grace period preserves the login.
+      this.clearSessionReconnectState();
       this.clearHeartbeat();
 
       this.heartbeat = setInterval(() => {
@@ -277,13 +287,14 @@ export class SessionWebsocketService {
         wasClean: event.wasClean
       });
 
-      // Authentication/session rejection.
+      // Explicit authentication/session rejection remains an immediate logout.
       if (event.code === 4401 || event.code === 4403) {
         this.endSession();
         return;
       }
 
-      // Unexpected server failure or WebSocket disconnection.
+      // A transient close (including one caused by a brief network interruption)
+      // is not proof that the user's session is invalid. Reconnect monitoring.
       this.handleConnectionFailure();
     };
   }
@@ -301,11 +312,66 @@ export class SessionWebsocketService {
       return;
     }
 
-    console.error(
-      '[SESSION] Unexpected connection failure. Ending session.'
+    console.warn(
+      '[SESSION] Connection interrupted. Attempting to restore session monitoring.'
     );
 
-    this.endSession();
+    // Start one overall grace window. If the session socket reconnects before
+    // it expires, the user stays logged in. A sustained outage still logs out.
+    if (!this.sessionFailureTimer) {
+      this.sessionFailureTimer = setTimeout(() => {
+        this.sessionFailureTimer = null;
+
+        if (
+          !this.socket ||
+          this.socket.readyState !== WebSocket.OPEN
+        ) {
+          console.error(
+            '[SESSION] Session monitoring did not recover within the grace period.'
+          );
+          this.endSession();
+        }
+      }, this.sessionReconnectGraceMs);
+    }
+
+    if (!this.sessionReconnectTimer && !this.connecting) {
+      const delay = Math.min(
+        1000 * Math.pow(2, this.sessionReconnectAttempts),
+        this.sessionReconnectMaxDelayMs
+      );
+      this.sessionReconnectAttempts += 1;
+
+      this.sessionReconnectTimer = setTimeout(() => {
+        this.sessionReconnectTimer = null;
+
+        if (
+          !this.handlingDisconnect &&
+          !this.intentionallyStopped &&
+          !this.pageLeaving &&
+          localStorage.getItem('access_token')
+        ) {
+          this.connect();
+        }
+      }, delay);
+    }
+  }
+
+  // --------------------------------------------------
+  // SESSION RECONNECT CLEANUP
+  // --------------------------------------------------
+
+  private clearSessionReconnectState(): void {
+    if (this.sessionReconnectTimer) {
+      clearTimeout(this.sessionReconnectTimer);
+      this.sessionReconnectTimer = null;
+    }
+
+    if (this.sessionFailureTimer) {
+      clearTimeout(this.sessionFailureTimer);
+      this.sessionFailureTimer = null;
+    }
+
+    this.sessionReconnectAttempts = 0;
   }
 
   // --------------------------------------------------
@@ -403,6 +469,7 @@ export class SessionWebsocketService {
     localStorage.removeItem('session_expires_at');
 
     this.clearHeartbeat();
+    this.clearSessionReconnectState();
     this.stopSocket();
 
     // Redirect immediately without waiting for Django.
@@ -537,6 +604,7 @@ export class SessionWebsocketService {
   disconnect(): void {
     this.intentionallyStopped = true;
 
+    this.clearSessionReconnectState();
     this.clearHeartbeat();
 
     this.stopSocket();

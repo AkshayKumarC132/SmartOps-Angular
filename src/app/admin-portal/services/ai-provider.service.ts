@@ -29,7 +29,7 @@ export interface AIProviderRequest {
   requested_model: string;
   reason: string;
   status: ProviderRequestStatus;
-  configuration_status?: 'APPROVAL_PENDING' | 'CONFIGURATION_NOT_APPLICABLE' | 'CONFIGURED' | 'AWAITING_CONFIGURATION' | 'UNKNOWN';
+  configuration_status?: 'NOT_REQUESTED' | 'REQUESTED' | 'CONFIGURED' | string;
   requested_by: number | null;
   requested_by_username: string | null;
   reviewed_by: number | null;
@@ -113,6 +113,10 @@ export class AIProviderService {
     return this.http.post<any>(this.selectionEndpoint, {
       provider_config: providerConfigId
     });
+  }
+
+  requestProviderConfiguration(id: number): Observable<any> {
+    return this.http.post(`${this.api}/ai/provider-requests/${id}/request-configuration/`, {});
   }
 
   getProviderRequests(): Observable<AIProviderRequest[]> {
