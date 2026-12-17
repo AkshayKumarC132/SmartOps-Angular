@@ -19,6 +19,7 @@ import {
 
 import { environment } from '../../../environments/environment';
 import { SessionWebsocketService } from '../../session-websocket.service';
+import Swal from 'sweetalert2';
 
 export interface SmartOpsUser {
   id?: number | string;
@@ -339,6 +340,7 @@ export class AuthService {
       }
     ).pipe(
       tap((response: any) => {
+        if (Swal.isVisible()) { void Swal.close(); }
         const newAccessToken = response?.access;
 
         if (

@@ -1,0 +1,43 @@
+<div class="register-page">
+  <section class="register-card">
+    <header class="register-header">
+      <h1>SmartOps</h1>
+      <p>Create your account and organization</p>
+      <div class="step-indicator">
+        <span [class.active-step]="step === 1" [class.completed-step]="step === 2">1</span>
+        <i></i>
+        <span [class.active-step]="step === 2">2</span>
+      </div>
+      <div class="step-labels"><span>User details</span><span>Organization</span></div>
+    </header>
+
+    <div *ngIf="errorMessage" class="register-error" role="alert">{{ errorMessage }}</div>
+
+    <form *ngIf="step === 1" (ngSubmit)="submitUserDetails()" #userForm="ngForm">
+      <div class="form-grid">
+        <label>First name<input name="first_name" [(ngModel)]="first_name" required autocomplete="given-name" /></label>
+        <label>Last name<input name="last_name" [(ngModel)]="last_name" required autocomplete="family-name" /></label>
+      </div>
+      <label>Username<input name="username" [(ngModel)]="username" required autocomplete="username" /></label>
+      <label>Email address<input type="email" name="email" [(ngModel)]="email" required email autocomplete="email" /></label>
+      <label>Password<input type="password" name="password" [(ngModel)]="password" required minlength="7" autocomplete="new-password" /></label>
+      <label>Confirm password<input type="password" name="confirm_password" [(ngModel)]="confirm_password" required autocomplete="new-password" /></label>
+      <button class="primary-button" type="submit" [disabled]="loading || userForm.invalid">
+        {{ loading ? 'Validating...' : 'Next: Organization' }}
+      </button>
+    </form>
+
+    <form *ngIf="step === 2" (ngSubmit)="submitOrganization()" #organizationForm="ngForm">
+      <p class="step-description">Tell us about the organization you want to register. Your account will become its Admin.</p>
+      <label>Organization name<input name="organization_name" [(ngModel)]="organization_name" required maxlength="150" placeholder="Enter organization name" /></label>
+      <div class="button-row">
+        <button class="secondary-button" type="button" (click)="backToUserDetails()" [disabled]="loading">Back</button>
+        <button class="primary-button" type="submit" [disabled]="loading || organizationForm.invalid">
+          {{ loading ? 'Registering...' : 'Complete Registration' }}
+        </button>
+      </div>
+    </form>
+
+    <footer>Already have an account? <a href="/login">Sign in</a></footer>
+  </section>
+</div>

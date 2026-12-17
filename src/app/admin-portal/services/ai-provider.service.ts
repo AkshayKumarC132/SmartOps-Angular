@@ -61,8 +61,8 @@ export interface OrganizationProviderState {
   effective_provider: AvailableAIProvider | null;
   uses_platform_default: boolean;
   effective_provider_available: boolean;
-  fallback_applied: boolean;
-  fallback_reason: string | null;
+  // Matches OrganizationAIProviderSelectionView response.
+  fallback_status: string;
   Message?: string;
 }
 

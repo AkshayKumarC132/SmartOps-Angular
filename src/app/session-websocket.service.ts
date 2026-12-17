@@ -1,6 +1,7 @@
 
 import { Injectable } from '@angular/core';
 import { environment } from '../environments/environment';
+import Swal from 'sweetalert2';
 
 @Injectable({
   providedIn: 'root'
@@ -15,9 +16,7 @@ export class SessionWebsocketService {
   // A short interruption of either WebSocket must not immediately log out.
   // Reconnect session monitoring first; log out only if it stays unavailable.
   private sessionReconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  private sessionFailureTimer: ReturnType<typeof setTimeout> | null = null;
   private sessionReconnectAttempts = 0;
-  private readonly sessionReconnectGraceMs = 30000;
   private readonly sessionReconnectMaxDelayMs = 5000;
 
   private intentionallyStopped = false;
@@ -27,6 +26,14 @@ export class SessionWebsocketService {
   private pageLeaving = false;
 
   private readonly heartbeatInterval = 15000;
+
+  // HTTP health monitoring distinguishes Django/network outages from Redis-only
+  // WebSocket interruptions. The endpoint does not use Redis or require a token.
+  private healthCheckTimer: ReturnType<typeof setInterval> | null = null;
+  private healthCheckInProgress = false;
+  private outagePopupVisible = false;
+  private readonly healthCheckIntervalMs = 5000;
+
 
   // Retry pending revocation with bounded exponential backoff:
   // 5s, 10s, 20s, 40s, then at most every 60s.
@@ -78,6 +85,7 @@ export class SessionWebsocketService {
         this.handlingDisconnect = false;
         this.intentionallyStopped = false;
 
+        this.stopHealthMonitoring();
         this.connect();
       }
     );
@@ -90,7 +98,15 @@ export class SessionWebsocketService {
       const token = localStorage.getItem('access_token');
 
       if (token && !this.handlingDisconnect) {
+        this.stopHealthMonitoring();
         this.connect();
+      }
+    });
+
+    window.addEventListener('offline', () => {
+      if (localStorage.getItem('access_token') && !this.handlingDisconnect) {
+        this.showBackendUnavailablePopup();
+        this.startHealthMonitoring();
       }
     });
 
@@ -111,6 +127,79 @@ export class SessionWebsocketService {
 
     // Process a pending revocation from an earlier server failure.
     this.flushPendingRevocation();
+  }
+
+  // --------------------------------------------------
+  // DJANGO/API HEALTH MONITORING
+  // --------------------------------------------------
+
+  private startHealthMonitoring(): void {
+    if (this.healthCheckTimer) {
+      return;
+    }
+
+    void this.checkBackendHealth();
+    this.healthCheckTimer = setInterval(() => {
+      if (localStorage.getItem('access_token') && !this.handlingDisconnect) {
+        void this.checkBackendHealth();
+      } else {
+        this.stopHealthMonitoring();
+      }
+    }, this.healthCheckIntervalMs);
+  }
+
+  private stopHealthMonitoring(): void {
+    if (this.healthCheckTimer) {
+      clearInterval(this.healthCheckTimer);
+      this.healthCheckTimer = null;
+    }
+  }
+
+  private async checkBackendHealth(): Promise<void> {
+    if (this.healthCheckInProgress || this.handlingDisconnect) {
+      return;
+    }
+
+    this.healthCheckInProgress = true;
+
+    try {
+      const healthUrl =
+        environment.apiUrl.replace(/\/$/, '') + '/auth/health/';
+
+      const response = await fetch(healthUrl, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!response.ok) {
+        this.showBackendUnavailablePopup();
+        return;
+      }
+
+      // Do not close the outage popup here. Django may be healthy while
+      // Redis/WebSocket is still disconnected. The popup closes on WS onopen.
+    } catch {
+      this.showBackendUnavailablePopup();
+    } finally {
+      this.healthCheckInProgress = false;
+    }
+  }
+
+  private showBackendUnavailablePopup(): void {
+    if (this.outagePopupVisible || this.handlingDisconnect) {
+      return;
+    }
+
+    this.outagePopupVisible = true;
+    void Swal.fire({
+      icon: 'error',
+      title: 'Page Not Found',
+      text: 'The server connection is unavailable. The application will reconnect automatically.',
+      showConfirmButton: false,
+      allowOutsideClick: false,
+      allowEscapeKey: false
+    });
   }
 
   // --------------------------------------------------
@@ -141,6 +230,7 @@ export class SessionWebsocketService {
 
     // Do not log out just because the device is offline.
     if (!navigator.onLine) {
+      this.handleConnectionFailure();
       return;
     }
 
@@ -185,6 +275,15 @@ export class SessionWebsocketService {
       }
 
       console.log('[SESSION] WebSocket connected.');
+
+      this.stopHealthMonitoring();
+
+      if (this.outagePopupVisible) {
+        this.outagePopupVisible = false;
+        if (Swal.isVisible()) {
+          Swal.close();
+        }
+      }
 
       // A successful reconnect within the grace period preserves the login.
       this.clearSessionReconnectState();
@@ -312,27 +411,10 @@ export class SessionWebsocketService {
       return;
     }
 
-    console.warn(
-      '[SESSION] Connection interrupted. Attempting to restore session monitoring.'
-    );
-
-    // Start one overall grace window. If the session socket reconnects before
-    // it expires, the user stays logged in. A sustained outage still logs out.
-    if (!this.sessionFailureTimer) {
-      this.sessionFailureTimer = setTimeout(() => {
-        this.sessionFailureTimer = null;
-
-        if (
-          !this.socket ||
-          this.socket.readyState !== WebSocket.OPEN
-        ) {
-          console.error(
-            '[SESSION] Session monitoring did not recover within the grace period.'
-          );
-          this.endSession();
-        }
-      }, this.sessionReconnectGraceMs);
-    }
+    // Start HTTP health polling only while the WebSocket is unavailable.
+    // This distinguishes a Django/network outage from a Redis-only interruption.
+    this.showBackendUnavailablePopup();
+    this.startHealthMonitoring();
 
     if (!this.sessionReconnectTimer && !this.connecting) {
       const delay = Math.min(
@@ -365,13 +447,7 @@ export class SessionWebsocketService {
       clearTimeout(this.sessionReconnectTimer);
       this.sessionReconnectTimer = null;
     }
-
-    if (this.sessionFailureTimer) {
-      clearTimeout(this.sessionFailureTimer);
-      this.sessionFailureTimer = null;
-    }
-
-    this.sessionReconnectAttempts = 0;
+this.sessionReconnectAttempts = 0;
   }
 
   // --------------------------------------------------
@@ -470,6 +546,7 @@ export class SessionWebsocketService {
 
     this.clearHeartbeat();
     this.clearSessionReconnectState();
+    this.stopHealthMonitoring();
     this.stopSocket();
 
     // Redirect immediately without waiting for Django.
@@ -606,6 +683,7 @@ export class SessionWebsocketService {
 
     this.clearSessionReconnectState();
     this.clearHeartbeat();
+    this.stopHealthMonitoring();
 
     this.stopSocket();
   }

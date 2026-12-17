@@ -1,10 +1,11 @@
 
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, finalize, map, throwError, Subject, shareReplay } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SessionWebsocketService } from '../../session-websocket.service';
+import Swal from 'sweetalert2';
 
 export type LoginContext = 'SUPERUSER' | 'ADMIN' | 'TEAM_MEMBER' | 'REQUESTER';
 
@@ -602,6 +603,37 @@ confirmSession(
         },
         error: error => {
           console.warn('[SmartOps Auth] Automatic token refresh failed.', error);
+          const statusCode = error instanceof HttpErrorResponse ? error.status : -1;
+
+          if (statusCode === 0 || statusCode >= 500 || statusCode === -1) {
+            if (!Swal.isVisible()) {
+              void Swal.fire({
+                icon: 'error',
+                title: 'Page Not Found',
+                text: 'Server is currently unavailable. Please try again later.',
+                showConfirmButton: false,
+                allowOutsideClick: false,
+                allowEscapeKey: false
+              });
+            }
+            this.sessionTimer = setTimeout(
+              () => this.refreshAccessToken().subscribe({
+                error: retryError => {
+                  const retryStatus = retryError instanceof HttpErrorResponse
+                    ? retryError.status
+                    : -1;
+                  if (retryStatus === 0 || retryStatus >= 500 || retryStatus === -1) {
+                    this.scheduleSessionExpiry(Date.now() + 10000);
+                  } else {
+                    this.expireSession();
+                  }
+                }
+              }),
+              10000
+            );
+            return;
+          }
+
           this.expireSession();
         }
       });
@@ -644,6 +676,21 @@ confirmSession(
     this.refreshAccessToken().subscribe({
       error: error => {
         console.warn('[SmartOps Auth] Could not restore session.', error);
+        const statusCode = error instanceof HttpErrorResponse ? error.status : -1;
+        if (statusCode === 0 || statusCode >= 500 || statusCode === -1) {
+          if (!Swal.isVisible()) {
+            void Swal.fire({
+              icon: 'error',
+              title: 'Page Not Found',
+              text: 'Server is currently unavailable. Please try again later.',
+              showConfirmButton: false,
+              allowOutsideClick: false,
+              allowEscapeKey: false
+            });
+          }
+          this.sessionTimer = setTimeout(() => this.restoreSessionTimer(), 10000);
+          return;
+        }
         this.expireSession();
       }
     });
@@ -801,6 +848,7 @@ confirmSession(
       { refresh: refreshToken }
     ).pipe(
       tap(response => {
+        if (Swal.isVisible()) { void Swal.close(); }
         const newAccessToken = response?.access;
 
         if (typeof newAccessToken !== 'string' || !newAccessToken.trim()) {

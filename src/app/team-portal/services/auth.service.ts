@@ -1,10 +1,11 @@
 
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap, finalize, map, throwError, Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SessionWebsocketService } from '../../session-websocket.service';
+import Swal from 'sweetalert2';
 
 
 
@@ -500,69 +501,48 @@ confirmSession(
   private scheduleSessionExpiry(
     expiresAt: number
   ): void {
-
-
-
-
     this.clearSessionTimer();
 
-
-
-
-    const remainingTime =
-      expiresAt - Date.now();
-
-
-
-
-    if (remainingTime <= 0) {
-
-
-
-
-      this.expireSession();
-      return;
-
-
-
-
-    }
-
-
-
-
-    // console.log(
-    //   `Automatic logout scheduled in ${Math.ceil(remainingTime / 60000)} minutes.`
-    // );
-
-
-
+    // Refresh shortly before access-token expiry. A temporary server outage
+    // must not clear the user's session or redirect away from the dashboard.
+    const remainingTime = expiresAt - Date.now();
+    const refreshDelay = Math.max(1000, remainingTime - 60000);
 
     this.sessionTimer = setTimeout(() => {
+      this.refreshAccessToken().subscribe({
+        next: () => {
+          if (Swal.isVisible()) {
+            void Swal.close();
+          }
+        },
+        error: error => {
+          const statusCode = error instanceof HttpErrorResponse ? error.status : -1;
 
+          if (statusCode === 0 || statusCode >= 500 || statusCode === -1) {
+            if (!Swal.isVisible()) {
+              void Swal.fire({
+                icon: 'error',
+                title: 'Page Not Found',
+                text: 'Server is currently unavailable. Please try again later.',
+                showConfirmButton: false,
+                allowOutsideClick: false,
+                allowEscapeKey: false
+              });
+            }
+            this.sessionTimer = setTimeout(
+              () => this.scheduleSessionExpiry(Date.now() + 10000),
+              10000
+            );
+            return;
+          }
 
-
-
-      this.expireSession();
-
-
-
-
-    }, remainingTime);
-
-
-
-
+          this.expireSession();
+        }
+      });
+    }, refreshDelay);
   }
 
 
-
-
-
-
-
-
-  // ==========================================================
   // RESTORE SESSION TIMER AFTER PAGE REFRESH
   // ==========================================================
 
@@ -593,20 +573,28 @@ confirmSession(
 
 
 
-    if (
-      !expiresAt ||
-      expiresAt <= Date.now()
-    ) {
-
-
-
-
-      this.expireSession();
+    if (!expiresAt || expiresAt <= Date.now()) {
+      this.refreshAccessToken().subscribe({
+        error: error => {
+          const statusCode = error instanceof HttpErrorResponse ? error.status : -1;
+          if (statusCode === 0 || statusCode >= 500 || statusCode === -1) {
+            if (!Swal.isVisible()) {
+              void Swal.fire({
+                icon: 'error',
+                title: 'Page Not Found',
+                text: 'Server is currently unavailable. Please try again later.',
+                showConfirmButton: false,
+                allowOutsideClick: false,
+                allowEscapeKey: false
+              });
+            }
+            this.sessionTimer = setTimeout(() => this.restoreSessionTimer(), 10000);
+            return;
+          }
+          this.expireSession();
+        }
+      });
       return;
-
-
-
-
     }
 
 
@@ -749,60 +737,10 @@ confirmSession(
 
 
   getAccessToken(): string | null {
-
-
-
-
-    const token =
-      localStorage.getItem('access_token');
-
-
-
-
-    if (!token) {
-      return null;
-    }
-
-
-
-
-    const expiresAt =
-      this.getJwtExpiration(token);
-
-
-
-
-    if (
-      !expiresAt ||
-      Date.now() >= expiresAt
-    ) {
-
-
-
-
-      this.expireSession();
-      return null;
-
-
-
-
-    }
-
-
-
-
-    return token;
-
-
-
-
+    // Return even an expired access token so the interceptor can use the
+    // refresh token instead of clearing the session during a server outage.
+    return localStorage.getItem('access_token');
   }
-
-
-
-
-
-
 
 
   // ==========================================================
@@ -813,32 +751,8 @@ confirmSession(
 
 
   getRefreshToken(): string | null {
-
-
-
-
-    // Do not use refresh tokens after local session expiry.
-    if (!this.getAccessToken()) {
-      return null;
-    }
-
-
-
-
-    return localStorage.getItem(
-      'refresh_token'
-    );
-
-
-
-
+    return localStorage.getItem('refresh_token');
   }
-
-
-
-
-
-
 
 
   // ==========================================================
@@ -858,6 +772,7 @@ confirmSession(
       { refresh: refreshToken }
     ).pipe(
       tap((response) => {
+        if (Swal.isVisible()) { void Swal.close(); }
         const newAccessToken = response?.access;
 
         if (typeof newAccessToken !== 'string' || !newAccessToken.trim()) {

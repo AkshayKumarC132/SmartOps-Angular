@@ -13,6 +13,7 @@ import {
 
 import { AuthService } from '../services/auth.service';
 import { environment } from '../../../environments/environment';
+import Swal from 'sweetalert2';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -42,6 +43,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const refreshAndRetry = () => {
     return authService.refreshAccessToken().pipe(
       switchMap((newToken: string) => {
+            if (Swal.isVisible()) { void Swal.close(); }
         const retryRequest = req.clone({
           setHeaders: {
             Authorization: `Bearer ${newToken}`
@@ -52,15 +54,33 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         return next(retryRequest);
       }),
 
-      catchError((refreshError: unknown) => {
+      catchError(refreshError => {
+        const statusCode = refreshError instanceof HttpErrorResponse
+          ? refreshError.status
+          : -1;
+
+        // A network error or 5xx response means the server is unavailable.
+        // Preserve local credentials and keep the current dashboard open.
+        if (statusCode === 0 || statusCode >= 500 || statusCode === -1) {
+          if (!Swal.isVisible()) {
+            void Swal.fire({
+              icon: 'error',
+              title: 'Page Not Found',
+              text: 'Server is currently unavailable. Please try again later.',
+              showConfirmButton: false,
+              allowOutsideClick: false,
+              allowEscapeKey: false
+            });
+          }
+          return throwError(() => refreshError);
+        }
+
         authService.clearSession();
 
         if (!router.url.startsWith('/login')) {
           void router.navigate(['/login'], {
             replaceUrl: true,
-            queryParams: {
-              error: 'session-expired'
-            }
+            queryParams: { error: 'session-expired' }
           });
         }
 

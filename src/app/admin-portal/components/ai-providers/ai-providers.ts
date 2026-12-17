@@ -191,6 +191,15 @@ export class AiProviders implements OnInit {
     return this.selectionState?.uses_platform_default ?? true;
   }
 
+  // The backend returns fallback_status rather than fallback_applied/fallback_reason.
+  get hasProviderFallback(): boolean {
+    return !!this.selectionState?.fallback_status?.startsWith('FALLBACK_APPLIED');
+  }
+
+  get providerFallbackMessage(): string {
+    return this.selectionState?.fallback_status || '';
+  }
+
   get pendingRequestCount(): number {
     return this.providerRequests.filter(request => request.status === 'PENDING').length;
   }

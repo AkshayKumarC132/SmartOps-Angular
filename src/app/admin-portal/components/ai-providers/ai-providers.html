@@ -57,9 +57,8 @@
     </div>
   </section>
 
-  <div class="fallback-warning" *ngIf="!isPlatformSuperuser && selectionState?.fallback_applied">
-    Your saved provider selection is no longer available. The system has applied the platform default.
-    <span *ngIf="selectionState?.fallback_reason"> ({{ selectionState?.fallback_reason }})</span>
+  <div class="fallback-warning" *ngIf="!isPlatformSuperuser && usesPlatformDefault">
+    Your selected provider is unavailable. The platform default provider is being used instead.
   </div>
 
   <section class="section-heading" *ngIf="!isPlatformSuperuser">
