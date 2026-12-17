@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import Swal from 'sweetalert2';
@@ -37,7 +37,12 @@ export class Register {
   private readonly registrationUrl =
     `${environment.apiUrl.replace(/\/+$/, '')}/auth/registration/user-organization/`;
 
-  constructor(private readonly http: HttpClient, private readonly router: Router) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly router: Router,
+    private readonly cdr: ChangeDetectorRef,
+    private readonly ngZone: NgZone
+  ) {}
 
   submitUserDetails(): void {
     this.errorMessage = '';
@@ -63,17 +68,33 @@ export class Register {
       confirm_password: this.confirm_password
     }).subscribe({
       next: response => {
-        this.loading = false;
-        if (!response.registration_token) {
-          this.errorMessage = response.Message || 'Unable to validate user details.';
-          return;
-        }
-        this.registrationToken = response.registration_token;
-        this.step = 2;
+        // Explicitly enter Angular's zone so the view always moves to Step 2,
+        // including when the app is running with custom async/change-detection setup.
+        this.ngZone.run(() => {
+          this.loading = false;
+
+          const token = response?.registration_token ||
+            (response as any)?.['Registration Token'] ||
+            (response as any)?.['registrationToken'];
+
+          if (typeof token !== 'string' || !token.trim()) {
+            this.errorMessage = response?.Message || 'User details were validated, but the registration token was not returned. Please try again.';
+            this.cdr.detectChanges();
+            return;
+          }
+
+          this.registrationToken = token.trim();
+          this.errorMessage = '';
+          this.step = 2;
+          this.cdr.detectChanges();
+        });
       },
       error: error => {
-        this.loading = false;
-        this.errorMessage = this.getErrorMessage(error, 'Unable to validate user details.');
+        this.ngZone.run(() => {
+          this.loading = false;
+          this.errorMessage = this.getErrorMessage(error, 'Unable to validate user details.');
+          this.cdr.detectChanges();
+        });
       }
     });
   }

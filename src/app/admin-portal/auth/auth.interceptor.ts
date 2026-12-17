@@ -31,7 +31,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const isPublicAuthRequest =
-    /\/auth\/(?:login|login\/select-context|session\/confirm|token\/refresh|logout)\/?(?:\?.*)?$/.test(req.url);
+    /\/auth\/(?:login|login\/select-context|session\/confirm|token\/refresh|logout|registration\/user-organization)\/?(?:\?.*)?$/.test(req.url);
 
   if (isPublicAuthRequest) {
     return next(req);

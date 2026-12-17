@@ -12,6 +12,7 @@ import { requesterPortalRoutes } from './requester-portal.routes';
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', loadComponent: () => import('./admin-portal/components/login/login').then(m => m.Login) },
+  { path: 'register', loadComponent: () => import('./admin-portal/components/register/register').then(m => m.Register) },
   // Backward-compatible old login URLs all lead to the single shared login page.
   { path: 'admin-login', redirectTo: 'login' },
   { path: 'teammember-login', redirectTo: 'login' },

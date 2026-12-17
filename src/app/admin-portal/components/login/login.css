@@ -347,3 +347,17 @@
 @keyframes portal-modal-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:520px){.portal-choice-modal{padding:24px 18px}.portal-choice-actions{grid-template-columns:1fr}.portal-choice-button{min-height:88px}}
 @media(prefers-reduced-motion:reduce){.portal-choice-modal,.portal-choice-button{animation:none;transition:none}}
+
+
+.register-prompt {
+  margin: 18px 0 0;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+.register-prompt a {
+  color: #2563eb;
+  font-weight: 700;
+  text-decoration: none;
+}
+.register-prompt a:hover { text-decoration: underline; }
