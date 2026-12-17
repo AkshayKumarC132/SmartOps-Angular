@@ -13,6 +13,7 @@ import {
   AIResult,
   AIResultService
 } from '../../services/ai-result.service';
+import { OrganizationContextService } from '../../services/organization-context.service';
 interface StructuredAIResult {
   summary: string;
   suggested_tags: string[];
@@ -49,14 +50,36 @@ export class AiResults implements OnInit {
   evaluationError: Record<number, string> = {};
   evidenceVisible: Record<number, boolean> = {};
   evaluationVisible: Record<number, boolean> = {};
-
-  constructor(
+  showRetests: Record<number, boolean> = {};
+constructor(
     private readonly aiResultService: AIResultService,
+    private readonly organizationContextService: OrganizationContextService,
     private readonly cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadResults();
+  }
+
+  /** Returns the evidence score for a specific original or retested AI result. */
+  getEvidenceScoreLabel(item: AIResult): string {
+    const value = this.evidenceByResult[item.id];
+    if (!value || typeof value !== 'object') return 'Not run';
+    const data = value as Record<string, unknown>;
+    const score = data['overall_evidence_score'] ?? data['evidence_score'] ?? data['score'];
+    return score === null || score === undefined ? 'Score unavailable' : String(score);
+  }
+
+  /** Returns the evaluation score for a specific original or retested AI result. */
+  getEvaluationScoreLabel(item: AIResult): string {
+    const value = this.evaluationByResult[item.id];
+    if (!value || typeof value !== 'object') return 'Not run';
+    const data = value as Record<string, unknown>;
+    const evaluation = data['evaluation'] && typeof data['evaluation'] === 'object'
+      ? data['evaluation'] as Record<string, unknown>
+      : data;
+    const score = evaluation['overall_score'] ?? evaluation['overall_evaluation_score'] ?? evaluation['score'];
+    return score === null || score === undefined ? 'Score unavailable' : String(score);
   }
 
   // --------------------------------------------------
@@ -71,6 +94,10 @@ export class AiResults implements OnInit {
     this.loading = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.evidenceByResult = {};
+    this.evaluationByResult = {};
+    this.evidenceVisible = {};
+    this.evaluationVisible = {};
 
     this.cdr.markForCheck();
 
@@ -93,9 +120,36 @@ export class AiResults implements OnInit {
       )
       .subscribe({
         next: (response: AIResult[]) => {
-          this.results = Array.isArray(response)
-            ? [...response]
-            : [];
+          const organizationId =
+            this.organizationContextService.getCurrentOrganizationId();
+
+          // Fail closed: Admin Portal only displays records explicitly tied
+          // to the currently authenticated user's organization.
+          this.results = organizationId === null
+            ? []
+            : (Array.isArray(response) ? response : []).filter(
+                item => this.getResultOrganizationId(item) === organizationId
+              );
+
+          // Evidence and evaluation are session-only results. Never hydrate
+          // previously saved analysis payloads from AIResult.metadata.
+          this.evidenceByResult = {};
+          this.evaluationByResult = {};
+          this.evidenceVisible = {};
+          this.evaluationVisible = {};
+          this.evidenceError = {};
+          this.evaluationError = {};
+
+          if (organizationId === null) {
+            this.errorMessage =
+              'Unable to identify your organization. Please sign out and sign in again.';
+          }
+
+          console.log('[AI Results] Organization-scoped records:', {
+            organizationId,
+            receivedRecords: Array.isArray(response) ? response.length : 0,
+            displayedRecords: this.results.length
+          });
 
           console.log('[AI Results] Component state updated:', {
             totalResults: this.results.length,
@@ -152,10 +206,12 @@ export class AiResults implements OnInit {
     if (this.evidenceLoading[item.id]) return;
     this.evidenceLoading[item.id] = true;
     this.evidenceError[item.id] = '';
+    delete this.evidenceByResult[item.id];
     this.evidenceVisible[item.id] = true;
     this.cdr.markForCheck();
 
-    this.aiResultService.getEvidence(item.id).pipe(
+    // Ask the existing endpoint to refresh instead of showing a cached response.
+    this.aiResultService.getEvidence(item.id, true).pipe(
       take(1),
       finalize(() => {
         this.evidenceLoading[item.id] = false;
@@ -164,6 +220,7 @@ export class AiResults implements OnInit {
     ).subscribe({
       next: response => {
         this.evidenceByResult[item.id] = response;
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.evidenceError[item.id] = this.getApiErrorMessage(
@@ -182,10 +239,12 @@ export class AiResults implements OnInit {
     if (this.evaluationLoading[item.id]) return;
     this.evaluationLoading[item.id] = true;
     this.evaluationError[item.id] = '';
+    delete this.evaluationByResult[item.id];
     this.evaluationVisible[item.id] = true;
     this.cdr.markForCheck();
 
-    this.aiResultService.evaluateResult(item.id).pipe(
+    // Ask the existing endpoint to refresh instead of showing a cached response.
+    this.aiResultService.evaluateResult(item.id, true).pipe(
       take(1),
       finalize(() => {
         this.evaluationLoading[item.id] = false;
@@ -194,6 +253,7 @@ export class AiResults implements OnInit {
     ).subscribe({
       next: response => {
         this.evaluationByResult[item.id] = response;
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.evaluationError[item.id] = this.getApiErrorMessage(
@@ -205,6 +265,52 @@ export class AiResults implements OnInit {
               : 'AI evaluation failed. Please try again.'
         );
         console.error('[AI Results] AI evaluation failed:', error);
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  rerunEvidence(item: AIResult): void {
+    if (this.evidenceLoading[item.id]) return;
+    this.evidenceLoading[item.id] = true;
+    this.evidenceError[item.id] = '';
+    this.evidenceVisible[item.id] = true;
+    this.aiResultService.getEvidence(item.id, true).pipe(
+      take(1),
+      finalize(() => {
+        this.evidenceLoading[item.id] = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.evidenceByResult[item.id] = response;
+        this.cdr.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.evidenceError[item.id] = this.getApiErrorMessage(error, 'Unable to refresh evidence analysis.');
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  rerunEvaluation(item: AIResult): void {
+    if (this.evaluationLoading[item.id]) return;
+    this.evaluationLoading[item.id] = true;
+    this.evaluationError[item.id] = '';
+    this.evaluationVisible[item.id] = true;
+    this.aiResultService.evaluateResult(item.id, true).pipe(
+      take(1),
+      finalize(() => {
+        this.evaluationLoading[item.id] = false;
+        this.cdr.markForCheck();
+      })
+    ).subscribe({
+      next: response => {
+        this.evaluationByResult[item.id] = response;
+        this.cdr.markForCheck();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.evaluationError[item.id] = this.getApiErrorMessage(error, 'Unable to refresh AI evaluation.');
         this.cdr.markForCheck();
       }
     });
@@ -282,6 +388,196 @@ export class AiResults implements OnInit {
     return Math.round(
       (this.completedResults / this.totalResults) * 100
     );
+  }
+
+  // --------------------------------------------------
+  // Original and Retested AI Result Comparison
+  // --------------------------------------------------
+
+  isOriginalResult(item: AIResult): boolean {
+    return !item.is_retested && item.original_ai_result_id == null;
+  }
+
+  getRetests(original: AIResult): AIResult[] {
+    return this.results
+      .filter(item =>
+        item.is_retested === true &&
+        Number(item.original_ai_result_id) === Number(original.id)
+      )
+      .sort((a, b) => {
+        const dateDifference =
+          new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        return dateDifference || a.id - b.id;
+      });
+  }
+
+  getRetestLabel(item: AIResult): string {
+    if (!item.is_retested || item.original_ai_result_id == null) {
+      return 'Original Test';
+    }
+
+    const original = this.results.find(
+      result => result.id === Number(item.original_ai_result_id)
+    );
+
+    if (!original) {
+      return 'Retested Result';
+    }
+
+    const index = this.getRetests(original).findIndex(
+      result => result.id === item.id
+    );
+
+    return index >= 0 ? `Retest #${index + 1}` : 'Retested Result';
+  }
+
+  getComparisonRows(original: AIResult, retest: AIResult): Array<{
+    label: string;
+    original: string;
+    retested: string;
+    changed: boolean;
+  }> {
+    const originalData = this.getStructuredResult(original);
+    const retestData = this.getStructuredResult(retest);
+
+    const rows = [
+      {
+        label: 'Summary',
+        original: originalData.summary || this.getResultSummary(original),
+        retested: retestData.summary || this.getResultSummary(retest)
+      },
+      {
+        label: 'Suggested team',
+        original: originalData.suggested_team || 'Not suggested',
+        retested: retestData.suggested_team || 'Not suggested'
+      },
+      {
+        label: 'Suggested tags',
+        original: originalData.suggested_tags.join(', ') || 'None',
+        retested: retestData.suggested_tags.join(', ') || 'None'
+      },
+      {
+        label: 'Knowledge base suggestions',
+        original: originalData.knowledge_base_suggestions.join('; ') || 'None',
+        retested: retestData.knowledge_base_suggestions.join('; ') || 'None'
+      },
+      {
+        label: 'Processing status',
+        original: this.formatStatus(original.processing_status),
+        retested: this.formatStatus(retest.processing_status)
+      },
+      {
+        label: 'AI model',
+        original: `${this.formatProvider(original.provider)}${original.model_name ? ' · ' + original.model_name : ''}`,
+        retested: `${this.formatProvider(retest.provider)}${retest.model_name ? ' · ' + retest.model_name : ''}`
+      }
+    ];
+
+    return rows.map(row => ({
+      ...row,
+      changed: row.original.trim() !== row.retested.trim()
+    }));
+  }
+
+  getAnalysisComparisonRows(original: AIResult, retest: AIResult): Array<{
+    label: string;
+    original: string;
+    retested: string;
+    changed: boolean;
+  }> {
+    const evidenceSummary = (value: unknown): string => {
+      if (!value || typeof value !== 'object') return 'Not analyzed';
+      const data = value as Record<string, unknown>;
+      const score = data['overall_evidence_score'];
+      return score === null || score === undefined
+        ? 'Evidence analysis saved'
+        : `Overall evidence score: ${String(score)}`;
+    };
+    const evaluationSummary = (value: unknown): string => {
+      if (!value || typeof value !== 'object') return 'Not evaluated';
+      const data = value as Record<string, unknown>;
+      const evaluation = data['evaluation'] && typeof data['evaluation'] === 'object'
+        ? data['evaluation'] as Record<string, unknown>
+        : data;
+      const score = evaluation['overall_score'] ?? evaluation['overall_evaluation_score'] ?? evaluation['score'];
+      return score === null || score === undefined
+        ? 'Evaluation saved'
+        : `Overall evaluation score: ${String(score)}`;
+    };
+    const originalEvidence = this.evidenceByResult[original.id];
+    const retestEvidence = this.evidenceByResult[retest.id];
+    const originalEvaluation = this.evaluationByResult[original.id];
+    const retestEvaluation = this.evaluationByResult[retest.id];
+    const rows = [
+      {
+        label: 'Evidence analysis',
+        original: evidenceSummary(originalEvidence),
+        retested: evidenceSummary(retestEvidence)
+      },
+      {
+        label: 'AI evaluation',
+        original: evaluationSummary(originalEvaluation),
+        retested: evaluationSummary(retestEvaluation)
+      }
+    ];
+    return rows.map(row => ({
+      ...row,
+      changed: row.original !== row.retested
+    }));
+  }
+
+  private getResultOrganizationId(item: AIResult): string | null {
+    const record = item as AIResult & Record<string, unknown>;
+    const raw =
+      record['organization_id'] ??
+      record['organization'] ??
+      record['tenant_id'] ??
+      record['tenantId'];
+
+    if (raw === null || raw === undefined || raw === '') {
+      return null;
+    }
+
+    if (typeof raw === 'object') {
+      const organization = raw as Record<string, unknown>;
+      const id =
+        organization['id'] ??
+        organization['pk'] ??
+        organization['organization_id'] ??
+        organization['organizationId'];
+      return id === null || id === undefined ? null : String(id).trim();
+    }
+
+    return String(raw).trim();
+  }
+
+  // Show only successfully generated original results in the main list.
+  getDisplayableOriginalResults(): AIResult[] {
+    return this.results.filter(item =>
+      !item.is_retested && item.original_ai_result_id == null &&
+      this.isSuccessfulAIResult(item)
+    );
+  }
+
+  isSuccessfulAIResult(item: AIResult): boolean {
+    const status = this.normalizeStatus(item.processing_status);
+    if (status !== 'COMPLETED' || item.result === null || item.result === undefined) return false;
+    if (typeof item.result === 'string') return item.result.trim().length > 0;
+    if (typeof item.result === 'object') return Object.keys(item.result as Record<string, unknown>).length > 0;
+    return true;
+  }
+
+  getCompletedRetests(original: AIResult): AIResult[] {
+    return this.results.filter(item =>
+      item.is_retested === true &&
+      Number(item.original_ai_result_id) === Number(original.id) &&
+      this.isSuccessfulAIResult(item)
+    ).sort((a, b) => a.id - b.id);
+  }
+
+  toggleRetests(item: AIResult): void {
+    this.showRetests[item.id] = !this.showRetests[item.id];
+    this.cdr.markForCheck();
   }
 
   // --------------------------------------------------

@@ -20,7 +20,8 @@ import { environment } from '../../../environments/environment';
 export interface AIResult {
   id: number;
 
-  organization?: number;
+  organization?: number | string | Record<string, unknown> | null;
+  organization_id?: number | string | null;
 
   ticket: number | string;
   ticket_id?: string;
@@ -181,7 +182,7 @@ export class AIResultService {
      GET /api/v1/ai/ai-results/<id>/evidence/
   ========================================================= */
 
-  getEvidence(id: number): Observable<unknown> {
+  getEvidence(id: number, refresh = false): Observable<unknown> {
 
     console.log(
       '[AI Results] Loading evidence for result:',
@@ -189,7 +190,7 @@ export class AIResultService {
     );
 
     return this.http.get<unknown>(
-      `${this.baseUrl}${id}/evidence/`
+      `${this.baseUrl}${id}/evidence/${refresh ? '?refresh=true' : ''}`
     ).pipe(
 
       timeout(60000),
@@ -218,7 +219,7 @@ export class AIResultService {
      Allow up to 3 minutes before timing out.
   ========================================================= */
 
-  evaluateResult(id: number): Observable<unknown> {
+  evaluateResult(id: number, refresh = false): Observable<unknown> {
 
     console.log(
       '[AI Results] Starting evaluation for result:',
@@ -226,7 +227,7 @@ export class AIResultService {
     );
 
     return this.http.get<unknown>(
-      `${this.baseUrl}${id}/evaluation/`
+      `${this.baseUrl}${id}/evaluation/${refresh ? '?refresh=true' : ''}`
     ).pipe(
 
       timeout(180000),

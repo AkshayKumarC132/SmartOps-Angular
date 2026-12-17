@@ -26,6 +26,7 @@ import {
   OrganizationContextService
 } from '../../services/organization-context.service';
 import Swal from 'sweetalert2';
+import { AIResult, AIResultService } from '../../services/ai-result.service';
 @Component({
   selector: 'app-ticket-details',
   standalone: true,
@@ -38,6 +39,23 @@ import Swal from 'sweetalert2';
 })
 export class TicketDetails implements OnInit, OnDestroy {
   ticket: any = null;
+  activeTab: 'comments' | 'files' | 'ai' | 'activity' = 'comments';
+  aiResults: AIResult[] = [];
+  aiResultsLoading = false;
+  aiResultsError = '';
+  tagDropdownOpen = false;
+
+  setActiveTab(tab: 'comments' | 'files' | 'ai' | 'activity'): void {
+    this.activeTab = tab;
+    if (tab === 'activity' && !this.ticketActivities.length) {
+      this.loadTicketActivities();
+    }
+    if (tab === 'ai' && !this.aiResults.length && !this.aiResultsLoading) {
+      this.loadTicketAIResults();
+    }
+    this.cdr.detectChanges();
+  }
+
   ticketId: number | null = null;
 
   // Ticket comments
@@ -53,6 +71,7 @@ export class TicketDetails implements OnInit, OnDestroy {
   ticketActivitiesError = '';
 
   users: User[] = [];
+  allOrganizationUsers: User[] = [];
   teams: any[] = [];
   teamsLoading = false;
   teamsLoadError = '';
@@ -60,7 +79,7 @@ export class TicketDetails implements OnInit, OnDestroy {
   availableTags: any[] = [];
   tagsLoading = false;
   tagsLoadError = '';
-  selectedTagToAdd = '';
+  selectedTagsToAdd: string[] = [];
   tagSaving = false;
   tagMessage = '';
   tagError = false;
@@ -131,6 +150,7 @@ export class TicketDetails implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private ticketService: TicketService,
+    private aiResultService: AIResultService,
     private apiErrorService: ApiErrorService,
     private userService: UserService,
     private organizationContext: OrganizationContextService,
@@ -193,6 +213,9 @@ export class TicketDetails implements OnInit, OnDestroy {
         const organizationUsers =
           this.organizationContext.filterRecords(activeUsers);
 
+        // Keep all organization users for resolving requester names in the
+        // Details panel. The assignable dropdown remains Team-Member-only.
+        this.allOrganizationUsers = organizationUsers;
         this.users = organizationUsers.filter(
           (user: User) =>
             String(user.role || '')
@@ -343,19 +366,33 @@ export class TicketDetails implements OnInit, OnDestroy {
   // ADD TAG
   // ============================================
 
-  addSelectedTag(): void {
-    if (
-      !this.ticketId ||
-      !this.selectedTagToAdd ||
-      this.tagSaving
-    ) {
+  toggleTagToAdd(tagName: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    if (checked) {
+      if (!this.selectedTagsToAdd.includes(tagName)) {
+        this.selectedTagsToAdd = [...this.selectedTagsToAdd, tagName];
+      }
+    } else {
+      this.selectedTagsToAdd = this.selectedTagsToAdd.filter(name => name !== tagName);
+    }
+  }
+
+  removePendingTag(tagName: string): void {
+    this.selectedTagsToAdd = this.selectedTagsToAdd.filter(name => name !== tagName);
+  }
+
+  addSelectedTags(): void {
+    if (!this.ticketId || this.tagSaving || !this.selectedTagsToAdd.length) {
       return;
     }
 
-    if (this.isTagAssigned(this.selectedTagToAdd)) {
+    const validNames = this.selectedTagsToAdd.filter(name =>
+      this.getUnassignedTags().some((tag: any) => this.getTagName(tag) === name)
+    );
+
+    if (!validNames.length) {
       this.tagError = true;
-      this.tagMessage =
-        'This tag is already assigned to the ticket.';
+      this.tagMessage = 'Select available tags that are not already assigned.';
       return;
     }
 
@@ -363,30 +400,19 @@ export class TicketDetails implements OnInit, OnDestroy {
     this.tagError = false;
     this.tagMessage = '';
 
-    this.ticketService.addTicketTags(
-      this.ticketId,
-      [this.selectedTagToAdd]
-    ).subscribe({
+    this.ticketService.addTicketTags(this.ticketId, validNames).subscribe({
       next: () => {
         this.tagSaving = false;
-        this.selectedTagToAdd = '';
-        this.tagMessage = 'Tag added successfully.';
-
+        this.selectedTagsToAdd = [];
+        this.tagMessage = `${validNames.length} tag(s) added successfully.`;
         this.loadTicket(this.ticketId!);
         this.cdr.detectChanges();
       },
-
       error: (error: any) => {
-        console.error('Failed to add ticket tag:', error);
-
+        console.error('Failed to add ticket tags:', error);
         this.tagSaving = false;
         this.tagError = true;
-
-        this.tagMessage = this.readApiError(
-          error,
-          'Unable to add this tag.'
-        );
-
+        this.tagMessage = this.readApiError(error, 'Unable to add selected tags.');
         this.cdr.detectChanges();
       }
     });
@@ -1244,6 +1270,39 @@ onEscapeKey(event: Event): void {
     return Number(value) > 0;
   }
 
+  // Resolve requester from fields exposed by the existing ticket API.
+  // TicketSerializer exposes created_by_id; user details come from the
+  // existing organization-scoped users endpoint.
+  getRequesterName(): string {
+    const direct = this.ticket?.requester_name ||
+      this.ticket?.requester?.username ||
+      (typeof this.ticket?.requester === 'string' ? this.ticket.requester : '') ||
+      this.ticket?.created_by_name ||
+      this.ticket?.created_by?.username;
+    if (direct) return String(direct);
+
+    const requesterId = this.ticket?.created_by_id ??
+      this.ticket?.created_by ?? this.ticket?.requester_id;
+    if (requesterId !== null && requesterId !== undefined) {
+      const user = this.allOrganizationUsers.find(
+        (item: any) => Number(item.id) === Number(requesterId)
+      );
+      if (user) {
+        const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ').trim();
+        return fullName || user.username || user.email || '—';
+      }
+    }
+    return '—';
+  }
+
+  getTicketTeamName(): string {
+    const team = this.ticket?.team ?? this.ticket?.team_id;
+    if (team === null || team === undefined || team === '') return '—';
+    if (typeof team === 'object') return this.getTeamName(team);
+    const match = this.teams.find((item: any) => Number(item.id) === Number(team));
+    return match ? this.getTeamName(match) : String(team);
+  }
+
   // ============================================
   // GET ASSIGNED USER NAME
   // ============================================
@@ -1353,6 +1412,7 @@ onEscapeKey(event: Event): void {
         // console.log('FULL TICKET RESPONSE:', response);
 
         this.ticket = response;
+        this.loadTicketAIResults();
         this.loadComments();
         this.loadTicketActivities();
 
@@ -1394,6 +1454,60 @@ onEscapeKey(event: Event): void {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  // ============================================
+  // LOAD AI RESULTS ASSOCIATED WITH THIS TICKET
+  // Uses the existing AI results list endpoint; no backend change required.
+  // ============================================
+
+  loadTicketAIResults(): void {
+    if (this.ticketId === null) return;
+
+    this.aiResultsLoading = true;
+    this.aiResultsError = '';
+
+    this.aiResultService.getResults().subscribe({
+      next: (results: AIResult[]) => {
+        const ticketNumericId = Number(this.ticketId);
+        const ticketLabel = String(this.ticket?.ticket_id || '').trim().toLowerCase();
+
+        this.aiResults = (results || []).filter((item: AIResult) => {
+          const linkedTicket = item.ticket;
+          const linkedNumericId = Number(linkedTicket);
+          const linkedLabel = String(item.ticket_id || '').trim().toLowerCase();
+          return linkedNumericId === ticketNumericId ||
+            (!!ticketLabel && linkedLabel === ticketLabel);
+        }).sort((a, b) =>
+          new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
+        );
+
+        this.aiResultsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Unable to load ticket AI results:', error);
+        this.aiResults = [];
+        this.aiResultsLoading = false;
+        this.aiResultsError = 'Unable to retrieve AI results. Please check your access or try again.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  getAIResultText(result: AIResult): string {
+    const value: any = result?.result;
+    if (value === null || value === undefined || value === '') {
+      return result?.error_message || 'The AI result has no generated content yet.';
+    }
+    if (typeof value === 'string') return value;
+    try { return JSON.stringify(value, null, 2); }
+    catch { return String(value); }
+  }
+
+  formatAIStatus(value: string | null | undefined): string {
+    return String(value || 'UNKNOWN').replace(/_/g, ' ').toLowerCase()
+      .replace(/\b\w/g, char => char.toUpperCase());
   }
 
   // ============================================
@@ -1561,9 +1675,8 @@ onEscapeKey(event: Event): void {
       return;
     }
 
-    if (!this.editStatus || !this.editPriority) {
-      this.errorMessage =
-        'Please select both status and priority.';
+    if (!this.editPriority) {
+      this.errorMessage = 'Please select a priority.';
       return;
     }
 
@@ -1617,7 +1730,6 @@ onEscapeKey(event: Event): void {
       description: this.editDescription,
       summary: this.editSummary,
       category: this.editCategory.trim(),
-      status: this.editStatus,
       priority: this.editPriority,
       assigned_to: this.selectedAssigneeId,
       team: this.selectedTeamId

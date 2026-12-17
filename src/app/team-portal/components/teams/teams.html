@@ -21,6 +21,14 @@
     </button>
   </div>
 
+  <div class="team-search-row" *ngIf="!loading && !error && teams.length > 0">
+    <div class="team-search-box">
+      <span aria-hidden="true">⌕</span>
+      <input type="search" [(ngModel)]="searchText" placeholder="Search teams..." aria-label="Search teams" />
+    </div>
+    <button type="button" class="team-clear-button" (click)="clearSearch()" [disabled]="!searchText">Clear</button>
+  </div>
+
   <!-- Loading -->
   <div
     class="loading-state"
@@ -51,11 +59,11 @@
   <!-- Team cards -->
   <div
     class="teams-grid"
-    *ngIf="!loading && !error && teams.length > 0">
+    *ngIf="!loading && !error && filteredTeams.length > 0">
 
     <article
       class="team-card"
-      *ngFor="let team of teams; trackBy: trackByTeamId"
+      *ngFor="let team of filteredTeams; trackBy: trackByTeamId"
       role="button"
       tabindex="0"
       [attr.aria-label]="'View members of ' + team.team_name"
@@ -123,7 +131,7 @@
   <!-- Empty state -->
   <div
     class="empty-state"
-    *ngIf="!loading && !error && teams.length === 0">
+    *ngIf="!loading && !error && filteredTeams.length === 0">
 
     <div class="empty-icon" aria-hidden="true">
       <svg
@@ -142,10 +150,10 @@
       </svg>
     </div>
 
-    <h2>No teams found</h2>
+    <h2>{{ teams.length && searchText ? 'No matching teams' : 'No teams found' }}</h2>
 
     <p>
-      You are not currently a member of any teams.
+      {{ teams.length && searchText ? 'Try another team name, description, or member.' : 'You are not currently a member of any teams.' }}
     </p>
 
   </div>

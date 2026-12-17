@@ -71,6 +71,15 @@ organizationPlan = 'Not configured';
   // ========================================
 
   teams: SlaTeam[] = [];
+  searchText = '';
+
+  get filteredTeams(): SlaTeam[] {
+    const query = this.searchText.trim().toLowerCase();
+    if (!query) return this.teams;
+    return this.teams.filter(team => String(team.name || '').toLowerCase().includes(query) || String(team.description || '').toLowerCase().includes(query));
+  }
+
+  clearFilters(): void { this.searchText = ''; }
 
   loadingTeams = true;
 
@@ -97,6 +106,33 @@ organizationPlan = 'Not configured';
     responseTime: '',
     resolutionTime: ''
   };
+
+  // SLA durations are elapsed time, not a time-of-day.
+  responseHours = 0;
+  responseMinutes = 0;
+  resolutionHours = 0;
+  resolutionMinutes = 0;
+  readonly hourOptions = Array.from({ length: 721 }, (_, i) => i);
+  readonly minuteOptions = Array.from({ length: 60 }, (_, i) => i);
+
+  private setDurationPicker(value: string, field: 'response' | 'resolution'): void {
+    const text = String(value || '').toLowerCase();
+    const days = Number(text.match(/(\\d+)\\s*d/)?.[1] || 0);
+    const hours = Number(text.match(/(\\d+)\\s*h/)?.[1] || 0);
+    const minutes = Number(text.match(/(\\d+)\\s*m/)?.[1] || 0);
+    if (field === 'response') {
+      this.responseHours = days * 24 + hours;
+      this.responseMinutes = minutes;
+    } else {
+      this.resolutionHours = days * 24 + hours;
+      this.resolutionMinutes = minutes;
+    }
+  }
+
+  private buildDuration(hours: number, minutes: number): string {
+    return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '']
+      .filter(Boolean).join(' ');
+  }
 
   // ========================================
   // UI STATE
@@ -447,6 +483,8 @@ loadOrganizationInfo(): void {
       resolutionTime: ''
     };
 
+    this.responseHours = this.responseMinutes = 0;
+    this.resolutionHours = this.resolutionMinutes = 0;
     this.successMessage = '';
     this.errorMessage = '';
 
@@ -480,6 +518,8 @@ loadOrganizationInfo(): void {
       resolutionTime: ''
     };
 
+    this.responseHours = this.responseMinutes = 0;
+    this.resolutionHours = this.resolutionMinutes = 0;
     this.successMessage = '';
     this.errorMessage = '';
 
@@ -499,15 +539,13 @@ loadOrganizationInfo(): void {
     this.editingRule = rule;
 
     this.ruleForm = {
-
       teamId: team.id,
-
       priority: rule.priority,
-
       responseTime: rule.responseTime,
-
       resolutionTime: rule.resolutionTime
     };
+    this.setDurationPicker(rule.responseTime, 'response');
+    this.setDurationPicker(rule.resolutionTime, 'resolution');
 
     this.successMessage = '';
     this.errorMessage = '';
@@ -561,21 +599,16 @@ loadOrganizationInfo(): void {
       return;
     }
 
-    // Validate response time.
+    // Validate selected elapsed-time durations.
+    const responseDuration = this.buildDuration(this.responseHours, this.responseMinutes);
+    const resolutionDuration = this.buildDuration(this.resolutionHours, this.resolutionMinutes);
 
-    if (!this.ruleForm.responseTime.trim()) {
-
-      this.errorMessage = 'Response time is required.';
-
+    if (!responseDuration) {
+      this.errorMessage = 'Select a response time greater than zero.';
       return;
     }
-
-    // Validate resolution time.
-
-    if (!this.ruleForm.resolutionTime.trim()) {
-
-      this.errorMessage = 'Resolution time is required.';
-
+    if (!resolutionDuration) {
+      this.errorMessage = 'Select a resolution time greater than zero.';
       return;
     }
 
@@ -628,11 +661,11 @@ loadOrganizationInfo(): void {
     try {
 
       responseTime = this.slaService.toApiDuration(
-        this.ruleForm.responseTime
+        responseDuration
       );
 
       resolutionTime = this.slaService.toApiDuration(
-        this.ruleForm.resolutionTime
+        resolutionDuration
       );
 
     } catch (error) {

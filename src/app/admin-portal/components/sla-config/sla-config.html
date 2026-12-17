@@ -152,6 +152,19 @@
     <p>Create a team first to configure SLA rules.</p>
   </div>
 
+  <div class="page-filter-row" *ngIf="!loadingTeams && !teamError && teams.length > 0">
+    <div class="page-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+      <input type="text" [(ngModel)]="searchText" placeholder="Search teams..." aria-label="Search SLA teams" />
+    </div>
+    <button type="button" class="clear-filter-btn" (click)="clearFilters()">Clear</button>
+  </div>
+
+  <div class="no-teams" *ngIf="!loadingTeams && !teamError && teams.length > 0 && filteredTeams.length === 0">
+    <h3>No matching teams</h3>
+    <p>Try another team name or clear the search.</p>
+  </div>
+
   <!-- TEAM SLA CONFIGURATIONS -->
   <div
     class="teams-container"
@@ -159,7 +172,7 @@
 
     <section
       class="sla-card"
-      *ngFor="let team of teams">
+      *ngFor="let team of filteredTeams">
 
       <!-- TEAM HEADER -->
       <div class="team-header">
@@ -456,48 +469,48 @@
 
         </div>
 
-        <!-- RESPONSE TIME -->
-        <div class="form-group">
-
-          <label for="responseTime">
-            Response Time
-          </label>
-
-          <input
-            id="responseTime"
-            type="text"
-            [(ngModel)]="ruleForm.responseTime"
-            name="responseTime"
-            placeholder="Example: 30m, 1h, 4h"
-            [disabled]="saving"
-            required />
-
-          <small>
-            Examples: 15m, 30m, 1h, 4h
-          </small>
-
+        <!-- RESPONSE TIME PICKER -->
+        <div class="form-group duration-group">
+          <label>Response Time</label>
+          <div class="duration-picker">
+            <div class="duration-select">
+              <select id="responseHours" [(ngModel)]="responseHours" name="responseHours"
+                [disabled]="saving" aria-label="Response time hours">
+                <option *ngFor="let hour of hourOptions" [ngValue]="hour">{{ hour }}</option>
+              </select>
+              <span>Hours</span>
+            </div>
+            <div class="duration-select">
+              <select id="responseMinutes" [(ngModel)]="responseMinutes" name="responseMinutes"
+                [disabled]="saving" aria-label="Response time minutes">
+                <option *ngFor="let minute of minuteOptions" [ngValue]="minute">{{ minute }}</option>
+              </select>
+              <span>Minutes</span>
+            </div>
+          </div>
+          <small>Select the response target in hours and minutes.</small>
         </div>
 
-        <!-- RESOLUTION TIME -->
-        <div class="form-group">
-
-          <label for="resolutionTime">
-            Resolution Time
-          </label>
-
-          <input
-            id="resolutionTime"
-            type="text"
-            [(ngModel)]="ruleForm.resolutionTime"
-            name="resolutionTime"
-            placeholder="Example: 4h, 8h, 1d"
-            [disabled]="saving"
-            required />
-
-          <small>
-            Examples: 2h, 8h, 1d, 2d
-          </small>
-
+        <!-- RESOLUTION TIME PICKER -->
+        <div class="form-group duration-group">
+          <label>Resolution Time</label>
+          <div class="duration-picker">
+            <div class="duration-select">
+              <select id="resolutionHours" [(ngModel)]="resolutionHours" name="resolutionHours"
+                [disabled]="saving" aria-label="Resolution time hours">
+                <option *ngFor="let hour of hourOptions" [ngValue]="hour">{{ hour }}</option>
+              </select>
+              <span>Hours</span>
+            </div>
+            <div class="duration-select">
+              <select id="resolutionMinutes" [(ngModel)]="resolutionMinutes" name="resolutionMinutes"
+                [disabled]="saving" aria-label="Resolution time minutes">
+                <option *ngFor="let minute of minuteOptions" [ngValue]="minute">{{ minute }}</option>
+              </select>
+              <span>Minutes</span>
+            </div>
+          </div>
+          <small>Select the resolution target in hours and minutes.</small>
         </div>
 
         <!-- FORM ERROR -->

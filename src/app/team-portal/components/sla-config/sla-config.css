@@ -1144,3 +1144,4 @@
     grid-column: auto;
   }
 }
+.sla-search-row{display:flex;gap:10px;align-items:center;margin:0 0 18px}.sla-search-row input{height:42px;max-width:520px;flex:1;border:1px solid #20a99a;border-radius:8px;padding:0 13px;font:inherit;outline:none}.sla-search-row button{height:42px;padding:0 17px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#344054;font-weight:600;cursor:pointer}.sla-search-row button:disabled{opacity:.45;cursor:not-allowed}.sla-filter-empty{padding:22px;text-align:center;color:#667085;background:#fff;border:1px solid #e5e7eb;border-radius:10px}

@@ -15,6 +15,7 @@ import {
 
 import { IntegrationService } from '../../services/integration.service';
 import { AuthService } from '../../services/auth.service';
+import Swal from 'sweetalert2';
 
 type IntegrationTab =
   | 'overview'
@@ -40,6 +41,7 @@ interface DeliveryRow {
   id: number;
   channel: DeliveryChannel;
   endpoint_name?: string;
+  endpoint_url?: string;
   email?: string;
   from_email?: string;
   event_type: string;
@@ -102,9 +104,10 @@ export class Integrations implements OnInit {
   emailDeliveries: any[] = [];
   webhookDeliveries: any[] = [];
   deliveryPage = 1;
-  readonly deliveryPageSize = 50;
+  readonly deliveryPageSize = 10;
   historyFailedCount = 0;
   historyCount = 0;
+  readonly retryingDeliveryIds = new Set<number>();
   organizations: any[] = [];
   selectedOrganizationId: number | string | null = null;
   isSuperuser = false;
@@ -718,49 +721,56 @@ private normalizeList(response: any): any[] {
   // RETRY FAILED DELIVERY
   // ================================
 
-  retryDelivery(row: DeliveryRow): void {
-    if (
-      String(row.status).toUpperCase() !== 'FAILED'
-    ) {
-      return;
-    }
+  async retryDelivery(row: DeliveryRow): Promise<void> {
+    if (String(row.status).toUpperCase() !== 'FAILED') return;
+    if (this.retryingDeliveryIds.has(row.id)) return;
 
-    const confirmed = window.confirm(
-      `Retry this ${row.channel.toLowerCase()} delivery?`
-    );
+    const confirmation = await Swal.fire({
+      title: `Retry ${row.channel.toLowerCase()} delivery?`,
+      text: `Delivery #${row.id} will be queued for another attempt.`,
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, retry',
+      cancelButtonText: 'Cancel',
+      confirmButtonColor: '#159a91'
+    });
+    if (!confirmation.isConfirmed) return;
 
-    if (!confirmed) {
-      return;
-    }
+    this.retryingDeliveryIds.add(row.id);
+    const request = row.channel === 'EMAIL'
+      ? this.integrationService.retryEmailDelivery(row.id)
+      : this.integrationService.retryWebhookDelivery(row.id);
 
-    const request =
-      row.channel === 'EMAIL'
-        ? this.integrationService.retryEmailDelivery(row.id)
-        : this.integrationService.retryWebhookDelivery(row.id);
-
-    request.subscribe({
-
-      next: () => {
-        this.successMessage =
-          `${row.channel} retry queued successfully.`;
-
+    request.pipe(finalize(() => {
+      this.retryingDeliveryIds.delete(row.id);
+      this.cdr.detectChanges();
+    })).subscribe({
+      next: async (response: any) => {
+        row.status = response?.status || 'PENDING';
+        if (this.selectedDelivery?.id === row.id) {
+          this.selectedDelivery.status = row.status;
+        }
         this.selectedDelivery = null;
-
+        await Swal.fire({
+          title: 'Retry queued',
+          text: response?.message || `${row.channel} retry queued successfully.`,
+          icon: 'success',
+          confirmButtonColor: '#159a91'
+        });
         this.loadData();
       },
-
-      error: (error) => {
-        console.error(
-          '[Integrations] Retry failed:',
-          error
-        );
-
-        this.errorMessage =
-          this.getErrorMessage(error);
-
+      error: async (error) => {
+        console.error('[Integrations] Retry failed:', error);
+        const message = this.getErrorMessage(error);
+        this.errorMessage = message;
+        await Swal.fire({
+          title: 'Retry failed',
+          text: message,
+          icon: 'error',
+          confirmButtonColor: '#d92d20'
+        });
         this.cdr.detectChanges();
       }
-
     });
   }
 

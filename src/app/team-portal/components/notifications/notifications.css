@@ -812,3 +812,5 @@
     align-self: center;
   }
 }
+
+.clear-notification-filters{height:40px;padding:0 16px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#344054;font-weight:600;cursor:pointer}.clear-notification-filters:disabled{opacity:.45;cursor:not-allowed}

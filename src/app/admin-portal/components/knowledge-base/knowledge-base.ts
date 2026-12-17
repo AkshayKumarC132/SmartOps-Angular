@@ -402,49 +402,6 @@ export class KnowledgeBase implements OnInit {
 
 
   /* =========================
-     TAGS
-     ========================= */
-
-  getTags(
-    article: KBArticle
-  ): string[] {
-
-    if (!article.tags) {
-
-      return [];
-
-    }
-
-    if (Array.isArray(article.tags)) {
-
-      return article.tags;
-
-    }
-
-    if (typeof article.tags === 'string') {
-
-      return article.tags
-
-        .split(',')
-
-        .map(
-          tag =>
-            tag.trim()
-        )
-
-        .filter(
-          tag =>
-            !!tag
-        );
-
-    }
-
-    return [];
-
-  }
-
-
-  /* =========================
      STATUS
      ========================= */
 

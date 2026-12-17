@@ -821,3 +821,27 @@ tbody tr:hover {
     min-width: 1120px;
   }
 }
+
+.audit-search-row{display:flex;gap:10px;padding:16px 30px;background:#fff}.audit-search-row input{height:42px;max-width:560px;flex:1;border:1px solid #20a99a;border-radius:8px;padding:0 13px;font:inherit;outline:none}.audit-search-row button{height:42px;padding:0 17px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;color:#344054;font-weight:600;cursor:pointer}.audit-search-row button:disabled{opacity:.45;cursor:not-allowed}
+
+.portal-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-top: 1px solid #e5e7eb;
+  color: #475569;
+  font-size: 13px;
+}
+.portal-pagination-actions { display: flex; gap: 8px; }
+.portal-pagination button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  border-radius: 7px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.portal-pagination button:disabled { opacity: .45; cursor: not-allowed; }

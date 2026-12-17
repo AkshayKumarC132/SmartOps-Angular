@@ -32,6 +32,10 @@ export class Tickets implements OnInit {
   searchText = '';
   selectedStatus = 'All';
   selectedPriority = 'All';
+  currentPage = 1;
+  pageSize = 10;
+  totalTickets = 0;
+  totalPages = 1;
 
   // Prevent multiple simultaneous ticket deletions.
   deletingTicketId: number | null = null;
@@ -77,7 +81,7 @@ export class Tickets implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.ticketService.getTickets().subscribe({
+    this.ticketService.getTickets(this.currentPage, this.pageSize).subscribe({
       next: (response: any) => {
         // console.log('Admin Tickets Response:', response);
 
@@ -85,9 +89,13 @@ export class Tickets implements OnInit {
           ? response
           : response?.results ?? [];
 
-        // Use the actual values returned by the backend.
-        // Do not generate or calculate SLA deadlines in the frontend.
-        this.tickets = tickets;
+        // The backend enforces organization scope and orders by numeric ticket PK.
+        this.tickets = [...tickets].sort((a: any, b: any) =>
+          Number(b.id ?? 0) - Number(a.id ?? 0)
+        );
+        this.totalTickets = Number(response?.count ?? this.tickets.length);
+        this.totalPages = Math.max(1, Math.ceil(this.totalTickets / this.pageSize));
+        this.currentPage = Number(response?.page ?? this.currentPage);
 
         this.loading = false;
         this.cdr.detectChanges();
@@ -177,6 +185,15 @@ export class Tickets implements OnInit {
 
     return result;
   }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.loadTickets();
+  }
+
+  previousPage(): void { this.goToPage(this.currentPage - 1); }
+  nextPage(): void { this.goToPage(this.currentPage + 1); }
 
   // ============================================
   // GET ACTUAL SLA RESOLUTION DEADLINE
@@ -380,6 +397,8 @@ export class Tickets implements OnInit {
     this.searchText = '';
     this.selectedStatus = 'All';
     this.selectedPriority = 'All';
+    this.currentPage = 1;
+    this.loadTickets();
   }
 
   // ============================================

@@ -76,6 +76,11 @@ export class UserService {
   private readonly registerUrl =
     `${this.baseUrl}/auth/register/`;
 
+  // Organization Admin / platform superuser user-management endpoint.
+  // POST /api/v1/auth/organization/users/
+  private readonly organizationUsersUrl =
+    `${this.baseUrl}/auth/organization/users/`;
+
   private readonly changePasswordUrl =
     `${this.baseUrl}/auth/change-password/`;
 
@@ -145,6 +150,43 @@ export class UserService {
   }
 
   // ==========================================================
+  // CREATE USER FROM ADMIN USER MANAGEMENT
+  // POST /auth/organization/users/
+  //
+  // Organization Admin: backend assigns the Admin's organization.
+  // A superuser can use this only if they also satisfy the backend's
+  // IsOrganizationAdmin permission and supply organization_id.
+  // ==========================================================
+
+  createOrganizationUser(data: {
+    username: string;
+    email: string;
+    password: string;
+    role: RegistrationRole;
+    first_name?: string;
+    last_name?: string;
+    organization_id?: number;
+  }): Observable<any> {
+    const payload: Record<string, any> = {
+      username: data.username.trim(),
+      email: data.email.trim(),
+      password: data.password,
+      role: data.role,
+      first_name: data.first_name?.trim() || '',
+      last_name: data.last_name?.trim() || ''
+    };
+
+    if (data.organization_id !== undefined) {
+      payload['organization_id'] = data.organization_id;
+    }
+
+    return this.http.post<any>(
+      this.organizationUsersUrl,
+      payload
+    );
+  }
+
+  // ==========================================================
   // UPDATE USER PROFILE
   // Password is not sent through this endpoint.
   // ==========================================================
@@ -152,9 +194,9 @@ export class UserService {
   updateUser(
     id: number,
     data: Partial<User>
-  ): Observable<User> {
+  ): Observable<any> {
 
-    return this.http.patch<User>(
+    return this.http.patch<any>(
       `${this.apiUrl}${id}/`,
       data
     );
@@ -196,7 +238,7 @@ export class UserService {
   newPassword: string
 ): Observable<any> {
   return this.http.post(
-    `${environment.apiUrl}/auth/admin-reset-password/`,
+    `${this.baseUrl}/auth/admin-reset-password/`,
     {
       user_id: userId,
       new_password: newPassword

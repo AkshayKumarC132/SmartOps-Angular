@@ -65,6 +65,16 @@
         </option>
       </select>
     </div>
+
+    <div class="role-filter">
+      <label for="statusFilter">Account Status</label>
+      <select id="statusFilter" [(ngModel)]="selectedStatus">
+        <option value="All">All Users</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+    </div>
+    <button type="button" class="clear-filter-btn" (click)="clearFilters()">Clear</button>
   </div>
 
   <!-- LOADING -->

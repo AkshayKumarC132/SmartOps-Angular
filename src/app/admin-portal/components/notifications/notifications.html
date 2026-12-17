@@ -88,6 +88,8 @@
       <span class="select-arrow">▾</span>
     </div>
 
+    <button type="button" class="clear-filter-btn" (click)="clearFilters()" [disabled]="selectedFilter === 'All' && selectedType === 'All'">Clear</button>
+
     <button
       type="button"
       class="refresh-button"

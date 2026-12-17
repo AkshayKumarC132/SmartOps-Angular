@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { HttpParams } from '@angular/common/http';
 
 import { environment } from '../../../environments/environment';
 import { Ticket } from '../models/tickets.model';
@@ -25,10 +26,11 @@ export class TicketService {
   // Backend must return only tickets created by this user.
   // ----------------------------------------------------------
 
-  getTickets(): Observable<Ticket[]> {
-    return this.http.get<Ticket[]>(
-      this.ticketsUrl
-    );
+  getTickets(page = 1, pageSize = 10): Observable<any> {
+    const params = new HttpParams()
+      .set('page', String(page))
+      .set('page_size', String(pageSize));
+    return this.http.get<any>(this.ticketsUrl, { params });
   }
 
   // ----------------------------------------------------------

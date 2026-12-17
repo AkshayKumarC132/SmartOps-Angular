@@ -1125,3 +1125,14 @@ input[type="checkbox"] {
     min-height: 100px;
   }
 }
+
+
+/* Search and clear controls */
+.page-filter-row, .filter-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin: 0 0 18px; }
+.page-search { position:relative; flex:1 1 280px; max-width:520px; }
+.page-search input { width:100%; height:42px; box-sizing:border-box; padding:0 14px 0 40px; border:1px solid #d0d5dd; border-radius:8px; background:#fff; color:#101828; font-size:14px; outline:none; }
+.page-search input:focus { border-color:#20a99a; box-shadow:0 0 0 3px rgba(32,169,154,.12); }
+.page-search svg { position:absolute; left:13px; top:13px; width:16px; height:16px; color:#667085; pointer-events:none; }
+.clear-filter-btn { height:40px; padding:0 14px; border:1px solid #d0d5dd; border-radius:7px; background:#fff; color:#344054; font-size:13px; font-weight:600; cursor:pointer; }
+.clear-filter-btn:hover { background:#f8fafc; border-color:#20a99a; }
+.filter-select-inline { height:42px; min-width:150px; padding:0 12px; border:1px solid #d0d5dd; border-radius:8px; background:#fff; color:#344054; }

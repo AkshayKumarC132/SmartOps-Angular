@@ -18,10 +18,14 @@ import {
 import {
   FormsModule
 } from '@angular/forms';
+import Swal from 'sweetalert2';
 
 import {
   environment
 } from '../../../../environments/environment';
+
+import { AuthService } from '../../services/auth.service';
+import { OrganizationContextService } from '../../services/organization-context.service';
 
 
 // =========================================================
@@ -102,9 +106,9 @@ export class KnowledgeBaseEdit implements OnInit {
 
   category = '';
 
-  tags = '';
-
   status = 'draft';
+
+  private originalForm: { title: string; summary: string; content: string; category: string; status: string } | null = null;
 
 
   // =======================================================
@@ -140,7 +144,11 @@ export class KnowledgeBaseEdit implements OnInit {
 
     private http: HttpClient,
 
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+
+    private authService: AuthService,
+
+    private organizationContextService: OrganizationContextService
 
   ) {}
 
@@ -170,8 +178,6 @@ export class KnowledgeBaseEdit implements OnInit {
 
       return;
     }
-
-
     this.loadArticle(articleId);
 
   }
@@ -187,8 +193,28 @@ export class KnowledgeBaseEdit implements OnInit {
 
     this.errorMessage = '';
 
-    const url =
-      `${this.apiUrl}${articleId}/`;
+    const currentUser = this.authService.getUser();
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is Superuser'] === true ||
+      currentUser?.['Is SuperUser'] === true;
+
+    const organizationId =
+      this.organizationContextService.getCurrentOrganizationId();
+
+    if (isSuperuser && !organizationId) {
+      this.loading = false;
+      this.article = null;
+      this.errorMessage =
+        'Select an organization context to edit this Knowledge Base article.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const url = isSuperuser
+      ? `${this.apiUrl}${articleId}/?organization_id=${encodeURIComponent(String(organizationId))}`
+      : `${this.apiUrl}${articleId}/`;
 
 
     // console.log(
@@ -236,14 +262,10 @@ export class KnowledgeBaseEdit implements OnInit {
             response.category || '';
 
 
-          this.tags =
-            this.convertTagsToString(
-              response.tags
-            );
-
-
           this.status =
             response.status || 'draft';
+
+          this.originalForm = this.getFormSnapshot();
 
 
           this.loading = false;
@@ -319,16 +341,11 @@ export class KnowledgeBaseEdit implements OnInit {
   // SAVE ARTICLE
   // =======================================================
 
-  saveArticle(): void {
+  async saveArticle(): Promise<void> {
 
-    if (
-      !this.article ||
-      this.saving
-    ) {
-
+    if (!this.article || this.saving) {
       return;
     }
-
 
     // -----------------------------------------------
     // Basic validation
@@ -352,6 +369,32 @@ export class KnowledgeBaseEdit implements OnInit {
     }
 
 
+    const currentForm = this.getFormSnapshot();
+    if (this.originalForm && JSON.stringify(currentForm) === JSON.stringify(this.originalForm)) {
+      await Swal.fire({
+        icon: 'info',
+        title: 'No changes detected',
+        text: 'Make at least one change before saving the article.',
+        confirmButtonText: 'OK'
+      });
+      return;
+    }
+
+    const confirmation = await Swal.fire({
+      title: 'Save changes?',
+      text: 'Are you sure you want to save the changes to this Knowledge Base article?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, save changes',
+      cancelButtonText: 'Cancel',
+      reverseButtons: true,
+      focusCancel: true
+    });
+
+    if (!confirmation.isConfirmed) {
+      return;
+    }
+
     this.saving = true;
 
     this.errorMessage = '';
@@ -369,17 +412,33 @@ export class KnowledgeBaseEdit implements OnInit {
 
       category: this.category.trim(),
 
-      tags: this.convertStringToTags(
-        this.tags
-      ),
 
       status: this.status
 
     };
 
 
-    const url =
-      `${this.apiUrl}${this.article.id}/`;
+    const currentUser = this.authService.getUser();
+
+    const isSuperuser =
+      currentUser?.is_superuser === true ||
+      currentUser?.['Is Superuser'] === true ||
+      currentUser?.['Is SuperUser'] === true;
+
+    const organizationId =
+      this.organizationContextService.getCurrentOrganizationId();
+
+    if (isSuperuser && !organizationId) {
+      this.saving = false;
+      this.errorMessage =
+        'Select an organization context before updating this article.';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const url = isSuperuser
+      ? `${this.apiUrl}${this.article.id}/?organization_id=${encodeURIComponent(String(organizationId))}`
+      : `${this.apiUrl}${this.article.id}/`;
 
 
     // console.log(
@@ -412,23 +471,20 @@ export class KnowledgeBaseEdit implements OnInit {
 
           this.successMessage =
             'Article updated successfully.';
-
-
+          this.originalForm = this.getFormSnapshot();
           this.cdr.detectChanges();
 
-
-          // -----------------------------------------------
-          // Go back to article details
-          // -----------------------------------------------
-
-          setTimeout(() => {
-
+          Swal.fire({
+            icon: 'success',
+            title: 'Changes saved',
+            text: 'The Knowledge Base article was updated successfully.',
+            confirmButtonText: 'OK'
+          }).then(() => {
             this.router.navigate([
               '/knowledge-base',
               this.article?.id
             ]);
-
-          }, 700);
+          });
 
         },
 
@@ -465,13 +521,29 @@ export class KnowledgeBaseEdit implements OnInit {
             error.error?.message ||
             'Unable to update the article.';
 
-
           this.cdr.detectChanges();
+          Swal.fire({
+            icon: 'error',
+            title: 'Unable to save changes',
+            text: this.errorMessage,
+            confirmButtonText: 'OK'
+          });
 
         }
 
       });
 
+  }
+
+
+  private getFormSnapshot(): { title: string; summary: string; content: string; category: string; status: string } {
+    return {
+      title: this.title.trim(),
+      summary: this.summary.trim(),
+      content: this.content,
+      category: this.category.trim(),
+      status: this.status
+    };
   }
 
 

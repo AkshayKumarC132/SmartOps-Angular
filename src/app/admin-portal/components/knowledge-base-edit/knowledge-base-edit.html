@@ -134,13 +134,18 @@
           Category
         </label>
 
-        <input
+        <select
           id="category"
           name="category"
-          type="text"
           [(ngModel)]="category"
-          placeholder="Enter category"
-        />
+        >
+          <option value="">Select category</option>
+          <option value="technical">Technical</option>
+          <option value="account">Account</option>
+          <option value="network">Network</option>
+          <option value="security">Security</option>
+          <option value="troubleshooting">Troubleshooting</option>
+        </select>
 
       </div>
 
@@ -175,30 +180,6 @@
 
     </div>
 
-
-    <!-- ===================================================
-         TAGS
-         =================================================== -->
-
-    <div class="form-group">
-
-      <label for="tags">
-        Tags
-      </label>
-
-      <input
-        id="tags"
-        name="tags"
-        type="text"
-        [(ngModel)]="tags"
-        placeholder="Enter tags separated by commas"
-      />
-
-      <small>
-        Example: password, account, login
-      </small>
-
-    </div>
 
 
     <!-- ===================================================

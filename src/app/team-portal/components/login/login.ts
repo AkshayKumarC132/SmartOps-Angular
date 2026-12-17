@@ -25,6 +25,7 @@ export class Login {
   username = '';
   password = '';
   errorMessage = '';
+  serverDisconnectedMessage = '';
   loading = false;
   showPassword = false;
 
@@ -49,6 +50,10 @@ export class Login {
   ) {
 
     const error = this.route.snapshot.queryParamMap.get('error');
+
+    if (error === 'server-disconnected') {
+      this.serverDisconnectedMessage = 'The server is not responding or the connection to SmartOps was interrupted. You have been signed out for security. Please wait until the server is available, then sign in again.';
+    }
 
     if (error === 'not-team-member') {
       this.errorMessage =

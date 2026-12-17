@@ -28,6 +28,10 @@ export class AiProviders implements OnInit {
   providerForm = { provider: '', model_name: '', base_url: '', api_key: '', is_active: true, is_platform_wide: true, is_platform_default: false };
   reviewNotes: Record<number, string> = {};
   savingPlatformProvider = false;
+  configuringRequestId: number | null = null;
+  showRequestConfiguration = false;
+  configurationForm = { api_key: '', base_url: '', is_active: true };
+  selectedRequestForConfiguration: AIProviderRequest | null = null;
   providerRequests: AIProviderRequest[] = [];
   selectionState: OrganizationProviderState | null = null;
 
@@ -48,12 +52,8 @@ export class AiProviders implements OnInit {
     private readonly authService: AuthService,
     private readonly cdr: ChangeDetectorRef
   ) {
-    // Admin Portal platform mode is reserved for an Admin account explicitly flagged as superuser.
-    const user: any = this.authService.getUser();
-    const role = String(user?.role ?? user?.Role ?? '').trim().toLowerCase();
-    const rawSuperuser = user?.is_superuser ?? user?.Is_Superuser ?? user?.['Is Superuser'] ?? user?.['Is SuperUser'] ?? user?.isSuperuser;
-    const isSuperuser = rawSuperuser === true || String(rawSuperuser).trim().toLowerCase() === 'true';
-    this.isPlatformSuperuser = role === 'admin' && isSuperuser;
+    // Every Admin Portal account remains organization-scoped, including is_superuser=true.
+    this.isPlatformSuperuser = false;
   }
 
   ngOnInit(): void {
@@ -71,12 +71,17 @@ export class AiProviders implements OnInit {
 
     this.providerService.getAvailableProviders().subscribe({
       next: response => {
-        this.availableProviders = Array.isArray(response?.available_providers)
-          ? response.available_providers
-          : [];
+        // Backend returns platform_wide_providers and organization_providers separately.
+        const combined = [
+          ...(Array.isArray(response?.platform_wide_providers) ? response.platform_wide_providers : []),
+          ...(Array.isArray(response?.organization_providers) ? response.organization_providers : []),
+          ...(Array.isArray((response as any)?.available_providers) ? (response as any).available_providers : [])
+        ];
+        this.availableProviders = combined.filter((item, index, all) => all.findIndex(other => other.id === item.id) === index);
         this.providerRequests = Array.isArray(response?.provider_requests)
           ? response.provider_requests
           : [];
+        this.loadOrganizationRequests();
         this.loadSelection();
       },
       error: error => {
@@ -91,7 +96,7 @@ export class AiProviders implements OnInit {
     this.providerService.getPlatformProviders().subscribe({
       next: providers => {
         this.platformProviders = Array.isArray(providers) ? providers : [];
-        // Platform Admins do not use the organization provider-request panel.
+        // Provider request review is handled exclusively in the Super Admin Portal.
         this.providerRequests = [];
         this.loading = false;
         this.cdr.markForCheck();
@@ -146,14 +151,17 @@ export class AiProviders implements OnInit {
     });
   }
 
-  reviewRequest(request: AIProviderRequest, status: 'APPROVED' | 'REJECTED'): void {
-    const notes = this.reviewNotes[request.id] || '';
-    this.providerService.reviewProviderRequest(request.id, status, notes).subscribe({
-      next: updated => {
-        this.providerRequests = this.providerRequests.map(item => item.id === updated.id ? updated : item);
-        void Swal.fire('Request updated', `Provider request ${status.toLowerCase()}.`, 'success');
+  private loadOrganizationRequests(): void {
+    this.providerService.getProviderRequests().subscribe({
+      next: requests => {
+        this.providerRequests = Array.isArray(requests) ? requests : this.providerRequests;
+        this.cdr.markForCheck();
       },
-      error: error => void Swal.fire('Review failed', this.errorMessage(error, 'Could not update provider request.'), 'error')
+      error: () => {
+        // Keep provider_requests from the available-provider response when the
+        // dedicated organization request endpoint is unavailable.
+        this.cdr.markForCheck();
+      }
     });
   }
 
@@ -187,6 +195,63 @@ export class AiProviders implements OnInit {
     return this.providerRequests.filter(request => request.status === 'PENDING').length;
   }
 
+  // Organization Admins can track their own provider requests. Platform Super Admin
+  // request review remains exclusively in the dedicated Super Admin Portal.
+  get pendingProviderRequests(): AIProviderRequest[] {
+    return this.providerRequests.filter(request => request.status === 'PENDING');
+  }
+
+  get approvedProviderRequests(): AIProviderRequest[] {
+    return this.providerRequests.filter(request => request.status === 'APPROVED');
+  }
+
+  get rejectedProviderRequests(): AIProviderRequest[] {
+    return this.providerRequests.filter(request => request.status === 'REJECTED');
+  }
+
+  requestConfigurationLabel(request: AIProviderRequest): string {
+    if (request.configuration_status === 'CONFIGURED') return 'Configuration received';
+    if (request.configuration_status === 'REQUESTED') return 'Waiting for config from Super Admin';
+    if (request.configuration_status === 'NOT_REQUESTED') return 'Approved — configuration not requested';
+    return request.status === 'APPROVED' ? 'Approved — configuration not requested' : 'Awaiting review';
+  }
+
+  canRequestConfiguration(request: AIProviderRequest): boolean {
+    return request.status === 'APPROVED' &&
+      (request.configuration_status === 'NOT_REQUESTED' || !request.configuration_status);
+  }
+
+  requestConfiguration(request: AIProviderRequest): void {
+    if (!this.canRequestConfiguration(request) || this.configuringRequestId !== null) return;
+    this.configuringRequestId = request.id;
+    this.providerService.requestProviderConfiguration(request.id).pipe(finalize(() => {
+      this.configuringRequestId = null;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: response => {
+        const updated = response?.provider_request as AIProviderRequest | undefined;
+        this.providerRequests = this.providerRequests.map(item =>
+          item.id === request.id
+            ? (updated || { ...item, configuration_status: 'REQUESTED' as any })
+            : item
+        );
+        void Swal.fire({
+          icon: 'success',
+          title: 'Configuration requested',
+          text: 'Waiting for config from Super Admin.',
+          timer: 1800,
+          showConfirmButton: false
+        });
+        this.loadOrganizationRequests();
+      },
+      error: error => void Swal.fire(
+        'Unable to request configuration',
+        this.errorMessage(error, 'The configuration request could not be submitted.'),
+        'error'
+      )
+    });
+  }
+
   openProviderDetails(provider: AvailableAIProvider): void {
     this.selectedProviderDetails = provider;
   }
@@ -212,7 +277,7 @@ export class AiProviders implements OnInit {
   }
 
   selectProvider(provider: AvailableAIProvider): void {
-    if (this.isSelected(provider) || this.selectingProviderId !== null) return;
+    if (provider.is_active === false || this.isSelected(provider) || this.selectingProviderId !== null) return;
 
     void Swal.fire({
       title: 'Change organization AI provider?',
@@ -309,14 +374,6 @@ export class AiProviders implements OnInit {
       OLLAMA: 'Ollama'
     };
     return known[provider.toUpperCase()] ?? provider;
-  }
-
-  requestStatusLabel(status: AIProviderRequest['status']): string {
-    return status === 'APPROVED' ? 'Approved' : status === 'REJECTED' ? 'Rejected' : 'Pending';
-  }
-
-  requestStatusClass(status: AIProviderRequest['status']): string {
-    return status.toLowerCase();
   }
 
   trackProvider(_index: number, provider: AvailableAIProvider): number {

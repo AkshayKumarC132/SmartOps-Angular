@@ -372,41 +372,7 @@
           <div class="version-preview-content">
             {{ selectedVersion.content }}
           </div>
-
-          <!-- TAGS -->
-          <div
-            class="version-preview-tags"
-            *ngIf="selectedVersion.tags"
-          >
-
-            <strong>Tags:</strong>
-
-            <ng-container
-              *ngIf="getTags({
-                id: article?.id || 0,
-                title: selectedVersion.title,
-                content: selectedVersion.content,
-                tags: selectedVersion.tags
-              }).length > 0"
-            >
-
-              <span
-                class="version-tag"
-                *ngFor="let tag of getTags({
-                  id: article?.id || 0,
-                  title: selectedVersion.title,
-                  content: selectedVersion.content,
-                  tags: selectedVersion.tags
-                })"
-              >
-                {{ tag }}
-              </span>
-
-            </ng-container>
-
-          </div>
-
-        </div>
+</div>
 
       </div>
 

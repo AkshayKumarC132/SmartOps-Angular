@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -31,15 +32,37 @@ interface AuditActivity {
 @Component({
   selector: 'app-audit-log',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './audit-log.html',
   styleUrl: './audit-log.css'
 })
 export class AuditLog implements OnInit {
   activities: AuditActivity[] = [];
+  currentPage = 1;
+  pageSize = 10;
+  totalActivities = 0;
+  totalPages = 1;
   loading = true;
   errorMessage = '';
   refreshing = false;
+  searchText = '';
+
+  get filteredActivities(): AuditActivity[] {
+    const q = this.searchText.trim().toLowerCase();
+    if (!q) return this.activities;
+    return this.activities.filter(a => [this.formatDate(a.created_at), this.getTicket(a), this.getActor(a), this.formatEvent(a.action), this.getDetails(a), this.formatResult(a.result)].join(' ').toLowerCase().includes(q));
+  }
+
+  clearSearch(): void { this.searchText = ''; }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.loadAuditLogs(false);
+  }
+
+  previousPage(): void { this.goToPage(this.currentPage - 1); }
+  nextPage(): void { this.goToPage(this.currentPage + 1); }
 
   constructor(
     private http: HttpClient,
@@ -72,7 +95,9 @@ export class AuditLog implements OnInit {
 
     forkJoin({
       tickets: this.http.get<any>(`${environment.apiUrl}/tickets/`).pipe(catchError(() => of([]))),
-      activities: this.http.get<any>(`${environment.apiUrl}/tickets-activity/`)
+      activities: this.http.get<any>(`${environment.apiUrl}/tickets-activity/`, {
+        params: { page: String(this.currentPage), page_size: String(this.pageSize) }
+      })
     }).subscribe({
       next: (response) => {
         const ticketRows = this.toRows(response.tickets, ['tickets', 'Tickets', 'data', 'Data']);
@@ -83,6 +108,9 @@ export class AuditLog implements OnInit {
           }
         }
         const activityRows = this.toRows(response.activities, ['activities', 'Activities', 'data', 'Data']);
+        this.totalActivities = Number(response.activities?.count ?? activityRows.length);
+        this.totalPages = Math.max(1, Math.ceil(this.totalActivities / this.pageSize));
+        this.currentPage = Number(response.activities?.page ?? this.currentPage);
         this.activities = activityRows.filter((activity: any) => {
           const ticketValue = activity?.ticket;
           const ticketId = ticketValue && typeof ticketValue === 'object'

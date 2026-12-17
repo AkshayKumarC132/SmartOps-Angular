@@ -345,3 +345,5 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   background: rgba(255, 255, 255, 0.62);
   color: #3b8f91;
 }
+.clear-filters-button { min-height: 40px; padding: 0 15px; border: 1px solid #d8dee6; border-radius: 8px; background: #fff; color: #475467; font-size: 13px; font-weight: 600; cursor: pointer; }
+.clear-filters-button:hover:not(:disabled) { background: #f8fafc; border-color: #b8c1cc; }

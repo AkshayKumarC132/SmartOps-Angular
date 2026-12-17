@@ -27,6 +27,18 @@ import {
 export class Teams implements OnInit {
 
   teams: any[] = [];
+  searchText = '';
+
+  get filteredTeams(): any[] {
+    const query = this.searchText.trim().toLowerCase();
+    if (!query) return this.teams;
+    return this.teams.filter(team =>
+      String(team.team_name || '').toLowerCase().includes(query) ||
+      String(team.description || '').toLowerCase().includes(query)
+    );
+  }
+
+  clearFilters(): void { this.searchText = ''; }
   users: User[] = [];
 
   loading = true;

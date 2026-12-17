@@ -14,6 +14,9 @@ export interface AvailableAIProvider {
   provider: string;
   model_name: string;
   is_platform_default: boolean;
+  is_active?: boolean;
+  is_platform_wide?: boolean;
+  organization_id?: number | null;
 }
 
 export type ProviderRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -26,6 +29,7 @@ export interface AIProviderRequest {
   requested_model: string;
   reason: string;
   status: ProviderRequestStatus;
+  configuration_status?: 'NOT_REQUESTED' | 'REQUESTED' | 'CONFIGURED' | string;
   requested_by: number | null;
   requested_by_username: string | null;
   reviewed_by: number | null;
@@ -38,6 +42,8 @@ export interface AIProviderRequest {
 
 export interface AvailableProvidersResponse {
   available_providers: AvailableAIProvider[];
+  platform_wide_providers?: AvailableAIProvider[];
+  organization_providers?: AvailableAIProvider[];
   provider_requests: AIProviderRequest[];
 }
 
@@ -109,8 +115,20 @@ export class AIProviderService {
     });
   }
 
+  requestProviderConfiguration(id: number): Observable<any> {
+    return this.http.post(`${this.api}/ai/provider-requests/${id}/request-configuration/`, {});
+  }
+
   getProviderRequests(): Observable<AIProviderRequest[]> {
     return this.http.get<AIProviderRequest[]>(this.requestEndpoint);
+  }
+
+  getAllProviderRequests(): Observable<AIProviderRequest[]> {
+    return this.http.get<AIProviderRequest[]>(`${this.api}/ai/manage-provider-requests/`);
+  }
+
+  configureApprovedRequest(id: number, payload: { api_key?: string; base_url?: string; is_active?: boolean }): Observable<any> {
+    return this.http.post(`${this.api}/ai/manage-provider-requests/${id}/configure/`, payload);
   }
 
   submitProviderRequest(payload: {
