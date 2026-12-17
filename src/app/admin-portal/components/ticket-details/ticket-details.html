@@ -152,13 +152,25 @@
 
         <div class="edit-grid">
 
-          <!-- Status is controlled by the responsible Team Member, not Admin. -->
+          <!-- ADMIN STATUS -->
           <div class="edit-field">
-            <label>Ticket Status</label>
-            <div class="status-readonly-value">
-              {{ formatStatus(ticket.status) }}
-              <small>Only the responsible Team Member can update ticket status.</small>
-            </div>
+            <label for="ticket-status">
+              Ticket Status
+            </label>
+
+            <select
+              id="ticket-status"
+              class="edit-select"
+              [(ngModel)]="editStatus"
+              [disabled]="saving"
+            >
+              <option
+                *ngFor="let status of statusOptions"
+                [value]="status"
+              >
+                {{ formatStatus(status) }}
+              </option>
+            </select>
           </div>
 
           <!-- 2. PRIORITY -->

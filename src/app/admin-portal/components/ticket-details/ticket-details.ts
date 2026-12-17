@@ -1730,6 +1730,7 @@ onEscapeKey(event: Event): void {
       description: this.editDescription,
       summary: this.editSummary,
       category: this.editCategory.trim(),
+      status: this.editStatus,
       priority: this.editPriority,
       assigned_to: this.selectedAssigneeId,
       team: this.selectedTeamId
