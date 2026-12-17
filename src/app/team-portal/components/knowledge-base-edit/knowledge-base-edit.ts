@@ -413,17 +413,24 @@ export class KnowledgeBaseEdit implements OnInit {
 
         next: (response) => {
 
-          // console.log(
-          //   'Article updated successfully:',
-          //   response
-          // );
-
+          // The API now returns the version number created inside the same
+          // database transaction as the article update. Do not report success
+          // unless that version was actually persisted.
+          if (!response || !Number.isInteger(Number(response.version_number)) || Number(response.version_number) < 1) {
+            this.saving = false;
+            this.errorMessage = 'The article response did not confirm that a new version was saved. Please refresh and check version history.';
+            this.cdr.detectChanges();
+            Swal.fire({
+              icon: 'error',
+              title: 'Version was not confirmed',
+              text: this.errorMessage,
+              confirmButtonText: 'OK'
+            });
+            return;
+          }
 
           this.saving = false;
-
-
-          this.successMessage =
-            'Article updated successfully.';
+          this.successMessage = `Article updated successfully. Version ${response.version_number} was saved.`;
           this.originalForm = this.getFormSnapshot();
           this.cdr.detectChanges();
 
