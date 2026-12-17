@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   EventEmitter,
+  Input,
   Output
 } from '@angular/core';
 
@@ -18,50 +19,62 @@ import { AuthService } from '../../services/auth';
   standalone: true,
   imports: [AsyncPipe],
   templateUrl: './navbar.html',
-  styleUrl: './navbar.css',
+  styleUrl: './navbar.css'
 })
 export class Navbar {
 
   loggingOut = false;
   logoutError = '';
 
-  // Communicate with parent layout
+  // Receive sidebar state from parent layout
+  @Input() sidebarOpen = true;
+
+  // Notify parent when sidebar toggle is clicked
   @Output() sidebarToggle = new EventEmitter<void>();
 
   constructor(
     private readonly authService: AuthService,
     private readonly router: Router,
     private readonly changeDetector: ChangeDetectorRef,
-    public readonly notificationService: NotificationService,
+    public readonly notificationService: NotificationService
   ) {}
+
+  // Dynamic profile initial
   get profileInitial(): string {
-  const user = this.authService.getUser();
+    const user = this.authService.getUser();
 
-  const name = user?.Username?.trim();
+    const name = user?.Username || '';
 
-  return name
-    ? name.charAt(0).toUpperCase()
-    : 'U';
-}
+    return name.trim()
+      ? name.trim().charAt(0).toUpperCase()
+      : 'U';
+  }
 
-  // Hamburger: Open / Close sidebar
+  // Sidebar open / close
   toggleSidebar(): void {
     this.sidebarToggle.emit();
   }
 
-  // Bell: Notifications page
+  // Dynamic sidebar icon state
+  get isSidebarExpanded(): boolean {
+    return this.sidebarOpen;
+  }
+
+  // Open notifications
   openNotifications(): void {
     void this.router.navigate(['/super-admin/notifications']);
   }
 
-  // S avatar: Settings page
+  // Open profile settings
   openSettings(): void {
     void this.router.navigate(['/super-admin/settings']);
   }
 
-  // Existing logout functionality
+  // Logout
   logout(): void {
-    if (this.loggingOut) return;
+    if (this.loggingOut) {
+      return;
+    }
 
     this.loggingOut = true;
     this.logoutError = '';
@@ -69,6 +82,7 @@ export class Navbar {
     this.authService.logoutSession().subscribe({
       next: () => {
         this.loggingOut = false;
+
         this.changeDetector.markForCheck();
 
         void this.router.navigateByUrl('/login', {
@@ -92,7 +106,7 @@ export class Navbar {
               : 'Could not log out. Please try again.';
 
         this.changeDetector.markForCheck();
-      },
+      }
     });
   }
 }

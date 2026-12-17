@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
@@ -8,7 +9,7 @@ import { RouterLink } from '@angular/router';
 @Component({
   selector: 'app-tickets',
   standalone: true,
-  imports: [CommonModule, FormsModule,RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './tickets.html',
   styleUrl: './tickets.css'
 })
@@ -25,6 +26,10 @@ export class Tickets implements OnInit {
   organizationOptions: string[] = [];
   statusOptions: string[] = [];
   priorityOptions: string[] = [];
+
+  // Pagination
+  currentPage = 1;
+  pageSize = 10;
 
   constructor(
     private readonly ticketService: TicketService,
@@ -44,7 +49,9 @@ export class Tickets implements OnInit {
         ticket.ticket_name,
         ticket.organization_name,
         ticket.requester
-      ].some((value) => String(value ?? '').toLowerCase().includes(query));
+      ].some((value) =>
+        String(value ?? '').toLowerCase().includes(query)
+      );
 
       const matchesOrganization =
         !this.selectedOrganization ||
@@ -58,9 +65,44 @@ export class Tickets implements OnInit {
         !this.selectedPriority ||
         this.priorityKey(ticket.priority) === this.selectedPriority;
 
-      return matchesSearch && matchesOrganization &&
-        matchesStatus && matchesPriority;
+      return matchesSearch &&
+        matchesOrganization &&
+        matchesStatus &&
+        matchesPriority;
     });
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.filteredTickets.length / this.pageSize);
+  }
+
+  get paginatedTickets(): Ticket[] {
+    const startIndex = (this.currentPage - 1) * this.pageSize;
+
+    return this.filteredTickets.slice(
+      startIndex,
+      startIndex + this.pageSize
+    );
+  }
+
+  get pageNumbers(): number[] {
+    return Array.from(
+      { length: this.totalPages },
+      (_, index) => index + 1
+    );
+  }
+
+  get startItem(): number {
+    return this.filteredTickets.length === 0
+      ? 0
+      : (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endItem(): number {
+    return Math.min(
+      this.currentPage * this.pageSize,
+      this.filteredTickets.length
+    );
   }
 
   loadTickets(): void {
@@ -77,6 +119,7 @@ export class Tickets implements OnInit {
 
         if (Array.isArray(tickets)) {
           this.tickets = tickets;
+          this.currentPage = 1;
           this.updateFilterOptions();
         } else {
           this.error = 'Unexpected response from the tickets API.';
@@ -92,15 +135,39 @@ export class Tickets implements OnInit {
     });
   }
 
+  onFiltersChanged(): void {
+    this.currentPage = 1;
+  }
+
+  changePage(page: number): void {
+    if (page < 1 || page > this.totalPages) {
+      return;
+    }
+
+    this.currentPage = page;
+  }
+
+  previousPage(): void {
+    this.changePage(this.currentPage - 1);
+  }
+
+  nextPage(): void {
+    this.changePage(this.currentPage + 1);
+  }
+
   clearFilters(): void {
     this.searchTerm = '';
     this.selectedOrganization = '';
     this.selectedStatus = '';
     this.selectedPriority = '';
+    this.currentPage = 1;
   }
 
   statusKey(status: string | null | undefined): string {
-    return (status ?? '').trim().toLowerCase().replace(/[\s_]+/g, '-');
+    return (status ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_]+/g, '-');
   }
 
   priorityKey(priority: string | null | undefined): string {
@@ -108,7 +175,9 @@ export class Tickets implements OnInit {
   }
 
   statusLabel(status: string | null | undefined): string {
-    return this.statusKey(status).replace(/-/g, ' ').toUpperCase() || '—';
+    return this.statusKey(status)
+      .replace(/-/g, ' ')
+      .toUpperCase() || '—';
   }
 
   priorityLabel(priority: string | null | undefined): string {
@@ -123,9 +192,11 @@ export class Tickets implements OnInit {
     this.organizationOptions = this.uniqueOptions(
       this.tickets.map((ticket) => ticket.organization_name)
     );
+
     this.statusOptions = this.uniqueOptions(
       this.tickets.map((ticket) => this.statusKey(ticket.status))
     );
+
     this.priorityOptions = this.uniqueOptions(
       this.tickets.map((ticket) => this.priorityKey(ticket.priority))
     );
@@ -148,7 +219,9 @@ export class Tickets implements OnInit {
       (value): value is string => Boolean(value)
     );
 
-    return [...new Set(populatedValues)].sort((a, b) => a.localeCompare(b));
+    return [...new Set(populatedValues)].sort(
+      (a, b) => a.localeCompare(b)
+    );
   }
 
   private getErrorMessage(error: unknown): string {
@@ -167,6 +240,8 @@ export class Tickets implements OnInit {
       }
     }
 
-    return error instanceof Error ? error.message : 'Unable to load tickets.';
+    return error instanceof Error
+      ? error.message
+      : 'Unable to load tickets.';
   }
 }

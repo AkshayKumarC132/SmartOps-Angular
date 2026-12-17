@@ -1,52 +1,164 @@
 
+/* =====================================
+   HOST
+===================================== */
+
 :host {
   display: block;
   width: 100%;
   min-height: 100vh;
+  overflow-x: hidden;
 }
+
+/* =====================================
+   MAIN LAYOUT
+===================================== */
 
 .superadmin-layout {
   display: flex;
+
   width: 100%;
   min-height: 100vh;
-  gap: 0;
+
   margin: 0;
   padding: 0;
+
   overflow-x: hidden;
-  background: #f8fafc;
+
+  background: #f6f7f9;
+
+  font-family: 'Inter', sans-serif;
 }
 
-/* Sidebar */
+/* =====================================
+   SIDEBAR CONTAINER
+===================================== */
+
 .sidebar-container {
   display: block;
-  flex: 0 0 230px;
-  width: 230px;
-  min-width: 230px;
-  min-height: 100vh;
+
+  flex: 0 0 240px;
+
+  width: 240px;
+  min-width: 240px;
+
+  height: 100vh;
+
   margin: 0;
   padding: 0;
+
+  overflow: visible;
+
+  transition:
+    width 0.25s ease,
+    min-width 0.25s ease,
+    flex-basis 0.25s ease;
+
+  will-change: width;
 }
 
-/* Main area */
-.superadmin-main {
-  display: flex;
-  flex: 1 1 0%;
-  flex-direction: column;
+/* Collapsed sidebar container */
+
+.superadmin-layout.sidebar-collapsed
+.sidebar-container {
+  flex: 0 0 0;
+
   width: 0;
   min-width: 0;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
+
+  overflow: hidden;
 }
 
-/* Dashboard area */
-.superadmin-content {
-  flex: 1 1 auto;
-  width: 100%;
+/* =====================================
+   MAIN AREA
+===================================== */
+
+.superadmin-main {
+  display: flex;
+
+  flex: 1 1 0%;
+
+  flex-direction: column;
+
+  width: 0;
   min-width: 0;
-  box-sizing: border-box;
+
+  min-height: 100vh;
+
   margin: 0;
   padding: 0;
+
+  transition: width 0.25s ease;
+}
+
+/* =====================================
+   NAVBAR
+===================================== */
+
+app-navbar {
+  display: block;
+
+  width: 100%;
+
+  flex-shrink: 0;
+}
+
+/* =====================================
+   PAGE CONTENT
+===================================== */
+
+.superadmin-content {
+  flex: 1 1 auto;
+
+  width: 100%;
+  min-width: 0;
+
+  box-sizing: border-box;
+
+  margin: 0;
+  padding: 0;
+
   overflow-x: auto;
-  background: #f8fafc;
+
+  background: #f6f7f9;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 900px) {
+
+  .sidebar-container {
+    flex-basis: 220px;
+    width: 220px;
+    min-width: 220px;
+  }
+
+  .superadmin-layout.sidebar-collapsed
+  .sidebar-container {
+    flex-basis: 0;
+    width: 0;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 700px) {
+
+  .sidebar-container {
+    flex-basis: 70px;
+    width: 70px;
+    min-width: 70px;
+  }
+
+  .superadmin-layout.sidebar-collapsed
+  .sidebar-container {
+    flex-basis: 0;
+    width: 0;
+    min-width: 0;
+  }
+
+  .superadmin-content {
+    overflow-x: auto;
+  }
 }

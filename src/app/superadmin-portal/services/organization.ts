@@ -171,6 +171,14 @@ export class OrganizationService {
       { headers: this.getHeaders() }
     );
   }
+  getOrganizationUsers(
+  organizationId: number
+): Observable<OrganizationUser[]> {
+  return this.http.get<OrganizationUser[]>(
+    `${this.baseUrl}/super_admin_dashboard/organizations/${organizationId}/users/`,
+    { headers: this.getHeaders() }
+  );
+}
 getKBCategories(): Observable<KBCategory[]> {
   return this.http.get<KBCategory[]>(
     `${this.baseUrl}/kb/categories/`,

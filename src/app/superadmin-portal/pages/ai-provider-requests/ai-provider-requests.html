@@ -24,7 +24,7 @@
 
     <div class="summary-card">
       <span>Total Requests</span>
-      <h3>{{ requests.length }}</h3>
+      <h3>{{ totalCount }}</h3>
     </div>
 
     <div class="summary-card pending-card">
@@ -45,13 +45,21 @@
   </div>
 
   <!-- Success Message -->
-  <div class="alert success-alert" *ngIf="successMessage">
+  <div
+    class="alert success-alert"
+    *ngIf="successMessage">
+
     {{ successMessage }}
+
   </div>
 
   <!-- Error Message -->
-  <div class="alert error-alert" *ngIf="errorMessage">
+  <div
+    class="alert error-alert"
+    *ngIf="errorMessage">
+
     {{ errorMessage }}
+
   </div>
 
   <!-- Filters -->
@@ -63,21 +71,29 @@
       [(ngModel)]="searchText">
 
     <select [(ngModel)]="selectedStatus">
+
       <option value="ALL">All Status</option>
       <option value="PENDING">Pending</option>
       <option value="APPROVED">Approved</option>
       <option value="REJECTED">Rejected</option>
+
     </select>
 
   </div>
 
   <!-- Loading -->
-  <div class="loading-message" *ngIf="loading">
+  <div
+    class="loading-message"
+    *ngIf="loading">
+
     Loading AI provider requests...
+
   </div>
 
   <!-- Requests Table -->
-  <div class="table-container" *ngIf="!loading">
+  <div
+    class="table-container"
+    *ngIf="!loading">
 
     <table *ngIf="filteredRequests.length > 0; else noRequests">
 
@@ -90,6 +106,7 @@
           <th>Reason</th>
           <th>Requested Date</th>
           <th>Status</th>
+          <th>Configuration Status</th>
           <th>Review Notes</th>
           <th>Action</th>
         </tr>
@@ -100,14 +117,22 @@
         <tr *ngFor="let request of filteredRequests">
 
           <td>
-            <strong>{{ request.organization_name || '-' }}</strong>
+            <strong>
+              {{ request.organization_name || '-' }}
+            </strong>
           </td>
 
-          <td>{{ request.requested_provider }}</td>
+          <td>
+            {{ request.requested_provider || '-' }}
+          </td>
 
-          <td>{{ request.requested_model || '-' }}</td>
+          <td>
+            {{ request.requested_model || '-' }}
+          </td>
 
-          <td>{{ request.requested_by_username || '-' }}</td>
+          <td>
+            {{ request.requested_by_username || '-' }}
+          </td>
 
           <td class="reason-cell">
             {{ request.reason || '-' }}
@@ -117,14 +142,38 @@
             {{ formatDate(request.created_at) }}
           </td>
 
+          <!-- Approval Status -->
           <td>
             <span
               class="status-badge"
               [ngClass]="getStatusClass(request.status)">
+
               {{ request.status }}
+
             </span>
           </td>
 
+          <!-- Configuration Status -->
+          <td>
+            <span
+              class="status-badge"
+              [ngClass]="getConfigurationStatusClass(request.configuration_status)">
+
+              {{ request.configuration_status || 'NOT_REQUESTED' }}
+
+            </span>
+
+            <small
+              class="configuration-info"
+              *ngIf="request.configured_by_username">
+
+              Configured by:
+              {{ request.configured_by_username }}
+
+            </small>
+          </td>
+
+          <!-- Review Notes -->
           <td class="notes-cell">
 
             <ng-container
@@ -139,34 +188,44 @@
             </ng-container>
 
             <ng-template #savedNotes>
+
               {{ request.superuser_notes || '-' }}
 
               <small *ngIf="request.reviewed_by_username">
-                Reviewed by: {{ request.reviewed_by_username }}
+
+                Reviewed by:
+                {{ request.reviewed_by_username }}
+
               </small>
+
             </ng-template>
 
           </td>
 
+          <!-- Actions -->
           <td class="action-cell">
 
             <ng-container
-              *ngIf="request.status === 'PENDING'; else reviewed">
+              *ngIf="request.status === 'PENDING'; else reviewedActions">
 
               <button
                 class="approve-btn"
                 type="button"
-                [disabled]="submittingId === request.id"
+                [disabled]="submittingId !== null"
                 (click)="reviewRequest(request, 'APPROVED')">
 
-                {{ submittingId === request.id ? 'Saving...' : 'Approve' }}
+                {{
+                  submittingId === request.id
+                    ? 'Saving...'
+                    : 'Approve'
+                }}
 
               </button>
 
               <button
                 class="reject-btn"
                 type="button"
-                [disabled]="submittingId === request.id"
+                [disabled]="submittingId !== null"
                 (click)="reviewRequest(request, 'REJECTED')">
 
                 Reject
@@ -175,10 +234,53 @@
 
             </ng-container>
 
-            <ng-template #reviewed>
-              <span class="reviewed-text">
-                Reviewed
+            <ng-template #reviewedActions>
+
+              <span class="reviewed-text"
+                *ngIf="request.status === 'REJECTED'">
+
+                Rejected
+
               </span>
+
+              <button
+                *ngIf="
+                  request.status === 'APPROVED' &&
+                  request.configuration_status === 'REQUESTED'
+                "
+                class="configure-btn"
+                type="button"
+                [disabled]="submittingId !== null"
+                (click)="openConfiguration(request)">
+
+                Configure
+
+              </button>
+
+              <span
+                class="reviewed-text"
+                *ngIf="
+                  request.status === 'APPROVED' &&
+                  request.configuration_status === 'CONFIGURED'
+                ">
+
+                Configured
+
+              </span>
+
+              <span
+                class="reviewed-text"
+                *ngIf="
+                  request.status === 'APPROVED' &&
+                  (
+                    !request.configuration_status ||
+                    request.configuration_status === 'NOT_REQUESTED'
+                  )">
+
+                Awaiting configuration request
+
+              </span>
+
             </ng-template>
 
           </td>
@@ -191,13 +293,139 @@
 
     <!-- Empty State -->
     <ng-template #noRequests>
+
       <div class="empty-state">
+
         <h3>No AI Provider Requests Found</h3>
+
         <p>
           There are no requests matching your search or status filter.
         </p>
+
       </div>
+
     </ng-template>
+
+  </div>
+
+  <!-- Configuration Modal -->
+  <div
+    class="configuration-overlay"
+    *ngIf="selectedRequest">
+
+    <div
+      class="configuration-modal"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+
+        <div>
+          <h3>Configure AI Provider</h3>
+          <p>Enter the provider configuration details.</p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeConfiguration()"
+          [disabled]="submittingId !== null">
+
+          &times;
+
+        </button>
+
+      </div>
+
+      <!-- Selected Request Details -->
+      <div class="selected-provider">
+
+        <div>
+          <span>Organization</span>
+          <strong>
+            {{ selectedRequest.organization_name }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Provider</span>
+          <strong>
+            {{ selectedRequest.requested_provider }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Model</span>
+          <strong>
+            {{ selectedRequest.requested_model }}
+          </strong>
+        </div>
+
+      </div>
+
+      <!-- API Key -->
+      <label for="providerApiKey">
+        API Key
+      </label>
+
+      <input
+        id="providerApiKey"
+        type="password"
+        [(ngModel)]="apiKey"
+        placeholder="Enter API key if required"
+        autocomplete="new-password">
+
+      <!-- Base URL -->
+      <label for="providerBaseUrl">
+        Base URL
+      </label>
+
+      <input
+        id="providerBaseUrl"
+        type="text"
+        [(ngModel)]="baseUrl"
+        placeholder="Enter Base URL if required">
+
+      <!-- Active Toggle -->
+      <label class="active-option">
+
+        <input
+          type="checkbox"
+          [(ngModel)]="providerActive">
+
+        Activate provider
+
+      </label>
+
+      <!-- Modal Actions -->
+      <div class="modal-actions">
+
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="closeConfiguration()"
+          [disabled]="submittingId !== null">
+
+          Cancel
+
+        </button>
+
+        <button
+          type="button"
+          class="save-btn"
+          (click)="saveConfiguration()"
+          [disabled]="submittingId !== null">
+
+          {{
+            submittingId === selectedRequest.id
+              ? 'Saving...'
+              : 'Save Configuration'
+          }}
+
+        </button>
+
+      </div>
+
+    </div>
 
   </div>
 

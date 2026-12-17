@@ -1,25 +1,36 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+
 import { finalize } from 'rxjs';
 
 import { AIProviderService } from '../../services/ai-provider-service';
 
 import type {
   AIProviderRequest,
-  ProviderRequestStatus
+  ProviderRequestStatus,
+  ProviderConfigurationStatus
 } from '../../services/ai-provider-service';
 
 @Component({
   selector: 'app-ai-provider-requests',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FormsModule
+  ],
   templateUrl: './ai-provider-requests.html',
   styleUrl: './ai-provider-requests.css'
 })
 export class AiProviderRequests implements OnInit {
 
-  // Request data
+  // Provider request data
   requests: AIProviderRequest[] = [];
 
   // Loading and submitting states
@@ -30,9 +41,16 @@ export class AiProviderRequests implements OnInit {
   errorMessage = '';
   successMessage = '';
 
-  // Filters
+  // Search and filters
   searchText = '';
   selectedStatus = 'ALL';
+
+  // Configuration popup
+  selectedRequest: AIProviderRequest | null = null;
+
+  apiKey = '';
+  baseUrl = '';
+  providerActive = true;
 
   constructor(
     private readonly aiProviderService: AIProviderService,
@@ -43,93 +61,112 @@ export class AiProviderRequests implements OnInit {
     this.loadRequests();
   }
 
-  // Load all AI provider requests
+  // Load all provider requests
   loadRequests(): void {
-  this.loading = true;
-  this.errorMessage = '';
-  this.successMessage = '';
 
-  this.cdr.detectChanges();
+    if (this.loading) {
+      return;
+    }
 
-  this.aiProviderService.getProviderRequests()
-    .pipe(
-      finalize(() => {
-        this.loading = false;
-        this.cdr.detectChanges();
-        console.log('Loading completed:', this.loading);
-      })
-    )
-    .subscribe({
-      next: (data: AIProviderRequest[]) => {
-        console.log('Provider API response:', data);
+    this.loading = true;
+    this.errorMessage = '';
 
-        this.requests = Array.isArray(data) ? [...data] : [];
-        this.cdr.detectChanges();
-      },
+    this.aiProviderService.getProviderRequests()
+      .pipe(
+        finalize(() => {
+          this.loading = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
 
-      error: (error: any) => {
-        console.error('Provider API error:', error);
+        next: (data: AIProviderRequest[]) => {
 
-        this.errorMessage =
-          error.error?.detail ||
-          error.error?.Error ||
-          'Unable to load AI provider requests.';
+          this.requests = Array.isArray(data)
+            ? [...data]
+            : [];
 
-        this.cdr.detectChanges();
-      }
-    });
-}
+          this.errorMessage = '';
+          this.cdr.detectChanges();
+        },
+
+        error: (error: any) => {
+
+          console.error(
+            'Provider API error:',
+            error
+          );
+
+          this.errorMessage =
+            error.error?.detail ||
+            error.error?.Error ||
+            this.getErrorMessage(error.error) ||
+            'Unable to load AI provider requests.';
+
+          this.cdr.detectChanges();
+        }
+
+      });
+  }
+
   // Search and status filtering
   get filteredRequests(): AIProviderRequest[] {
 
-    const search = this.searchText.toLowerCase().trim();
+    const search = this.searchText
+      .toLowerCase()
+      .trim();
 
-    return this.requests.filter((request) => {
+    return this.requests.filter(request => {
 
       const matchesSearch =
         !search ||
         request.organization_name?.toLowerCase().includes(search) ||
         request.requested_provider?.toLowerCase().includes(search) ||
         request.requested_model?.toLowerCase().includes(search) ||
-        request.requested_by_username?.toLowerCase().includes(search);
+        request.requested_by_username?.toLowerCase().includes(search) ||
+        request.reason?.toLowerCase().includes(search);
 
       const matchesStatus =
         this.selectedStatus === 'ALL' ||
         request.status === this.selectedStatus;
 
       return matchesSearch && matchesStatus;
-
     });
   }
 
-  // Total pending requests
+  // Summary counts
+  get totalCount(): number {
+    return this.requests.length;
+  }
+
   get pendingCount(): number {
     return this.requests.filter(
       request => request.status === 'PENDING'
     ).length;
   }
 
-  // Total approved requests
   get approvedCount(): number {
     return this.requests.filter(
       request => request.status === 'APPROVED'
     ).length;
   }
 
-  // Total rejected requests
   get rejectedCount(): number {
     return this.requests.filter(
       request => request.status === 'REJECTED'
     ).length;
   }
 
-  // Approve or reject provider request
+  // Review provider request
   reviewRequest(
     request: AIProviderRequest,
     decision: 'APPROVED' | 'REJECTED'
   ): void {
 
-    if (request.status !== 'PENDING') {
+    if (
+      request.status !== 'PENDING' ||
+      this.submittingId !== null
+    ) {
       return;
     }
 
@@ -157,44 +194,133 @@ export class AiProviderRequests implements OnInit {
     .pipe(
       finalize(() => {
         this.submittingId = null;
+        this.cdr.detectChanges();
       })
     )
     .subscribe({
 
-      next: (updatedRequest: AIProviderRequest) => {
-
-        const index = this.requests.findIndex(
-          item => item.id === request.id
-        );
-
-        if (index !== -1) {
-          this.requests[index] = updatedRequest;
-        }
+      next: () => {
 
         this.successMessage =
           `Provider request ${decision.toLowerCase()} successfully.`;
 
-        console.log('Updated provider request:', updatedRequest);
-
+        // Reload the latest backend data
+        this.loadRequests();
       },
 
       error: (error: any) => {
 
-        console.error('Error reviewing provider request:', error);
+        console.error(
+          'Error reviewing provider request:',
+          error
+        );
 
         this.errorMessage =
           error.error?.detail ||
           error.error?.Error ||
           this.getErrorMessage(error.error) ||
           'Unable to review provider request.';
-
       }
 
     });
   }
 
-  // Status badge CSS class
-  getStatusClass(status: ProviderRequestStatus): string {
+  // Open configuration popup
+  openConfiguration(request: AIProviderRequest): void {
+
+    if (
+      request.status !== 'APPROVED' ||
+      request.configuration_status !== 'REQUESTED'
+    ) {
+      return;
+    }
+
+    this.selectedRequest = request;
+
+    this.apiKey = '';
+    this.baseUrl = '';
+    this.providerActive = true;
+
+    this.errorMessage = '';
+  }
+
+  // Close configuration popup
+  closeConfiguration(): void {
+
+    this.selectedRequest = null;
+
+    this.apiKey = '';
+    this.baseUrl = '';
+    this.providerActive = true;
+  }
+
+  // Save provider configuration
+  saveConfiguration(): void {
+
+    if (!this.selectedRequest) {
+      return;
+    }
+
+    if (this.submittingId !== null) {
+      return;
+    }
+
+    const request = this.selectedRequest;
+
+    this.submittingId = request.id;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    const payload = {
+      api_key: this.apiKey.trim() || undefined,
+      base_url: this.baseUrl.trim() || undefined,
+      is_active: this.providerActive
+    };
+
+    this.aiProviderService.configureProviderRequest(
+      request.id,
+      payload
+    )
+    .pipe(
+      finalize(() => {
+        this.submittingId = null;
+        this.cdr.detectChanges();
+      })
+    )
+    .subscribe({
+
+      next: () => {
+
+        this.successMessage =
+          'Provider configured successfully.';
+
+        this.closeConfiguration();
+
+        // Fetch latest configuration status
+        this.loadRequests();
+      },
+
+      error: (error: any) => {
+
+        console.error(
+          'Provider configuration error:',
+          error
+        );
+
+        this.errorMessage =
+          error.error?.detail ||
+          error.error?.Error ||
+          this.getErrorMessage(error.error) ||
+          'Unable to configure provider.';
+      }
+
+    });
+  }
+
+  // Approval status CSS
+  getStatusClass(
+    status: ProviderRequestStatus
+  ): string {
 
     switch (status) {
 
@@ -207,11 +333,29 @@ export class AiProviderRequests implements OnInit {
       case 'PENDING':
       default:
         return 'pending';
-
     }
   }
 
-  // Format requested date
+  // Configuration status CSS
+  getConfigurationStatusClass(
+    status: ProviderConfigurationStatus | null | undefined
+  ): string {
+
+    switch (status) {
+
+      case 'CONFIGURED':
+        return 'configured';
+
+      case 'REQUESTED':
+        return 'configuration-requested';
+
+      case 'NOT_REQUESTED':
+      default:
+        return 'not-requested';
+    }
+  }
+
+  // Format date
   formatDate(date: string | null): string {
 
     if (!date) {
@@ -225,7 +369,6 @@ export class AiProviderRequests implements OnInit {
     }
 
     return parsedDate.toLocaleString();
-
   }
 
   // Read backend validation errors
@@ -241,7 +384,5 @@ export class AiProviderRequests implements OnInit {
         typeof value === 'string'
       )
       .join(' ');
-
   }
-
 }

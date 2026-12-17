@@ -79,12 +79,4 @@ export class SettingsService {
   );
 }
 
-// Revoke current session
-revokeCurrentSession(sessionId: number): Observable<any> {
-  return this.http.post(
-    `${this.apiUrl}/sessions/${sessionId}/revoke/`,
-    {},
-    { headers: this.getHeaders() }
-  );
-}
 }

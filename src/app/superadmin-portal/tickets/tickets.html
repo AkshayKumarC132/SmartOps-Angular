@@ -1,3 +1,4 @@
+
 <div class="tickets-page">
   <header class="tickets-heading">
     <h1>
@@ -24,24 +25,34 @@
         aria-label="Search tickets"
         placeholder="Search tickets..."
         [(ngModel)]="searchTerm"
+        (ngModelChange)="onFiltersChanged()"
       />
     </label>
 
-    <select aria-label="Filter by organization" [(ngModel)]="selectedOrganization">
+    <select
+      aria-label="Filter by organization"
+      [(ngModel)]="selectedOrganization"
+      (ngModelChange)="onFiltersChanged()">
       <option value="">All Orgs</option>
       <option *ngFor="let org of organizationOptions" [value]="org">
         {{ org }}
       </option>
     </select>
 
-    <select aria-label="Filter by status" [(ngModel)]="selectedStatus">
+    <select
+      aria-label="Filter by status"
+      [(ngModel)]="selectedStatus"
+      (ngModelChange)="onFiltersChanged()">
       <option value="">All Status</option>
       <option *ngFor="let status of statusOptions" [value]="status">
         {{ statusLabel(status) }}
       </option>
     </select>
 
-    <select aria-label="Filter by priority" [(ngModel)]="selectedPriority">
+    <select
+      aria-label="Filter by priority"
+      [(ngModel)]="selectedPriority"
+      (ngModelChange)="onFiltersChanged()">
       <option value="">All Priority</option>
       <option *ngFor="let priority of priorityOptions" [value]="priority">
         {{ priorityLabel(priority) }}
@@ -49,76 +60,130 @@
     </select>
   </div>
 
-  <p *ngIf="loading" class="ticket-message" role="status">Loading tickets…</p>
+  <p *ngIf="loading" class="ticket-message" role="status">
+    Loading tickets…
+  </p>
 
-  <div *ngIf="!loading && error" class="ticket-message ticket-error" role="alert">
+  <div *ngIf="!loading && error"
+       class="ticket-message ticket-error"
+       role="alert">
     {{ error }}
     <button type="button" (click)="loadTickets()">Retry</button>
   </div>
 
   <ng-container *ngIf="!loading && !error">
-    <div class="ticket-table-wrap"
-         role="region"
-         aria-label="All tickets table"
-         tabindex="0">
-      <table class="ticket-table">
-        <thead>
-          <tr>
-            <th scope="col">ID</th>
-            <th scope="col">Title</th>
-            <th scope="col">Organization</th>
-            <th scope="col">Requester</th>
-            <th scope="col">Status</th>
-            <th scope="col">Priority</th>
-            <th scope="col">Created</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let ticket of filteredTickets; trackBy: trackByTicket">
-            <td>
-            <a class="ticket-id" [routerLink]="['/super-admin/tickets', ticket.id]">
-             {{ ticket.ticket_id }}
-             </a>
-             </td>
-             <td>
-              <span class="ticket-title" [title]="ticket.ticket_name">
-                {{ ticket.ticket_name }}
-              </span>
-            </td>
-            <td>
-              <span *ngIf="ticket.organization_name; else noOrganization"
-                    class="organization-badge">
-                {{ ticket.organization_name }}
-              </span>
-              <ng-template #noOrganization>—</ng-template>
-            </td>
-            <td>{{ ticket.requester || '—' }}</td>
-            <td>
-              <span class="status-badge" [attr.data-status]="statusKey(ticket.status)">
-                {{ statusLabel(ticket.status) }}
-              </span>
-            </td>
-            <td>
-              <span class="ticket-priority"
-                    [attr.data-priority]="priorityKey(ticket.priority)">
-                {{ priorityLabel(ticket.priority) }}
-              </span>
-            </td>
-            <td class="ticket-date">
-              {{ (ticket.created_at | date:'MMM d') || '—' }}
-            </td>
-          </tr>
+    <div class="ticket-card">
+      <div class="ticket-table-wrap"
+           role="region"
+           aria-label="All tickets table"
+           tabindex="0">
+        <table class="ticket-table">
+          <thead>
+            <tr>
+              <th scope="col">Ticket ID</th>
+              <th scope="col">Ticket Name</th>
+              <th scope="col">Organization</th>
+              <th scope="col">Requester</th>
+              <th scope="col">Status</th>
+              <th scope="col">Priority</th>
+              <th scope="col">Created</th>
+            </tr>
+          </thead>
 
-          <tr *ngIf="filteredTickets.length === 0">
-            <td colspan="7" class="ticket-empty">
-              {{ tickets.length ? 'No tickets match your filters.' : 'No tickets found.' }}
-              <button *ngIf="tickets.length" type="button" (click)="clearFilters()">
-                Clear filters
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+          <tbody>
+            <tr *ngFor="let ticket of paginatedTickets; trackBy: trackByTicket">
+              <td>
+                <a class="ticket-id"
+                   [routerLink]="['/super-admin/tickets', ticket.id]">
+                  {{ ticket.ticket_id }}
+                </a>
+              </td>
+
+              <td>
+                <span class="ticket-title" [title]="ticket.ticket_name">
+                  {{ ticket.ticket_name }}
+                </span>
+              </td>
+
+              <td>
+                <span *ngIf="ticket.organization_name; else noOrganization"
+                      class="organization-badge">
+                  {{ ticket.organization_name }}
+                </span>
+                <ng-template #noOrganization>—</ng-template>
+              </td>
+
+              <td>{{ ticket.requester || '—' }}</td>
+
+              <td>
+                <span class="status-badge"
+                      [attr.data-status]="statusKey(ticket.status)">
+                  {{ statusLabel(ticket.status) }}
+                </span>
+              </td>
+
+              <td>
+                <span class="ticket-priority"
+                      [attr.data-priority]="priorityKey(ticket.priority)">
+                  {{ priorityLabel(ticket.priority) }}
+                </span>
+              </td>
+
+              <td class="ticket-date">
+                {{ (ticket.created_at | date:'MMM d') || '—' }}
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredTickets.length === 0">
+              <td colspan="7" class="ticket-empty">
+                {{ tickets.length ? 'No tickets match your filters.' : 'No tickets found.' }}
+                <button *ngIf="tickets.length"
+                        type="button"
+                        (click)="clearFilters()">
+                  Clear filters
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ticket-pagination"
+           *ngIf="filteredTickets.length > 0">
+
+        <span class="pagination-info">
+          Showing {{ startItem }}–{{ endItem }} of
+          {{ filteredTickets.length }} tickets
+        </span>
+
+        <div class="pagination-controls">
+          <button
+            type="button"
+            class="page-button previous-next"
+            [disabled]="currentPage === 1"
+            (click)="previousPage()">
+            Previous
+          </button>
+
+          <button
+            type="button"
+            class="page-button"
+            *ngFor="let page of pageNumbers"
+            [class.active]="currentPage === page"
+            [attr.aria-current]="currentPage === page ? 'page' : null"
+            (click)="changePage(page)">
+            {{ page }}
+          </button>
+
+          <button
+            type="button"
+            class="page-button previous-next"
+            [disabled]="currentPage === totalPages"
+            (click)="nextPage()">
+            Next
+          </button>
+        </div>
+      </div>
     </div>
   </ng-container>
 </div>

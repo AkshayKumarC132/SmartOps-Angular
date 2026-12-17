@@ -4,64 +4,102 @@
   <!-- Left Section -->
   <div class="navbar-left">
 
-    <!-- Hamburger Button -->
+    <!-- Sidebar Toggle -->
     <button
       class="menu-button"
       type="button"
       aria-label="Toggle sidebar"
       title="Toggle sidebar"
-      (click)="toggleSidebar()"
-    >
-      ☰
+      (click)="toggleSidebar()">
+
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+
+        <rect x="3" y="4" width="18" height="16" rx="2"/>
+        <path d="M9 4v16"/>
+        <path d="m13 9 3 3-3 3"/>
+
+      </svg>
     </button>
 
-    <span class="page-title">SmartOps Hub</span>
+    <span class="page-title">SmartOps</span>
 
   </div>
 
   <!-- Right Section -->
   <div class="navbar-right">
 
-    <!-- Notification Bell -->
+    <!-- Notifications -->
     <button
       type="button"
       class="notification"
       aria-label="Open notifications"
       title="Notifications"
-      (click)="openNotifications()"
-    >
-      🔔
+      (click)="openNotifications()">
+
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+        <path d="M10 21h4"/>
+
+      </svg>
 
       @if (notificationService.unreadCount$ | async; as unreadCount) {
         @if (unreadCount > 0) {
           <span class="notification-count">
-            {{ unreadCount }}
+            {{ unreadCount > 99 ? '99+' : unreadCount }}
           </span>
         }
       }
+
     </button>
 
-    <!-- Settings Avatar -->
+    <!-- Profile Avatar -->
     <button
       type="button"
       class="avatar"
-      aria-label="Open settings"
+      aria-label="Open profile settings"
       title="Settings"
-      (click)="openSettings()"
-    >
-      S
+      (click)="openSettings()">
+
+      {{ profileInitial }}
+
     </button>
 
-    <!-- Logout Button -->
+    <!-- Logout -->
     <button
       type="button"
       class="logout"
       aria-label="Log out"
       title="Logout"
       (click)="logout()"
-      [disabled]="loggingOut"
-    >
-      <span class="logout-icon" aria-hidden="true"></span>
+      [disabled]="loggingOut">
+
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round">
+
+        <path d="M10 17l5-5-5-5"/>
+        <path d="M15 12H3"/>
+        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+
+      </svg>
+
     </button>
 
     <!-- Logout Error -->
