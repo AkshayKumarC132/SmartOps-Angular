@@ -3,9 +3,9 @@
 
   <header class="page-header">
     <div>
-      <h1>AI Results</h1>
+      <h1>AI Analysis Center</h1>
       <p class="page-subtitle">
-        Review AI-generated analysis and recommendations from SmartOps.
+        Track AI generation, inspect supporting evidence, and review recommendation quality.
       </p>
     </div>
 
@@ -15,7 +15,7 @@
         class="refresh-button"
         [disabled]="loading"
         (click)="loadResults()">
-        {{ loading ? 'Loading...' : '↻ Refresh' }}
+        {{ loading ? 'Refreshing...' : '↻ Refresh results' }}
       </button>
     </div>
   </header>
@@ -41,19 +41,19 @@
     <article class="summary-card">
       <span class="summary-label">Total Results</span>
       <strong>{{ totalResults }}</strong>
-      <small>AI result records returned by the API</small>
+      <small>Generation records available to your account</small>
     </article>
 
     <article class="summary-card">
       <span class="summary-label">Evaluated</span>
       <strong>{{ evaluatedResults }}</strong>
-      <small>AI results successfully evaluated</small>
+      <small>Results evaluated in this session</small>
     </article>
 
     <article class="summary-card">
       <span class="summary-label">Evidence Analyzed</span>
       <strong>{{ evidenceAnalyzedResults }}</strong>
-      <small>{{ awaitingAnalysis }} completed results awaiting evaluation or evidence analysis</small>
+      <small>{{ awaitingAnalysis }} Completed results still awaiting quality checks</small>
     </article>
 
     <article class="summary-card">
@@ -74,7 +74,7 @@
       </div>
 
       <small>
-        {{ completedResults }} of {{ totalResults }} analyses completed
+        {{ completedResults }} of {{ totalResults }} AI generations completed
       </small>
     </article>
 
@@ -112,7 +112,7 @@
 
     <article
       class="result-card"
-      *ngFor="let item of results; trackBy: trackByResultId">
+      *ngFor="let item of getDisplayableOriginalResults(); trackBy: trackByResultId">
 
       <header class="result-header">
 
@@ -201,76 +201,11 @@
         </div>
 
       </div>
-
-
-      <!-- Compare the original AI test with each linked retest. -->
-      <section
-        class="retest-comparison"
-        *ngIf="isOriginalResult(item) && getRetests(item).length > 0">
-        <header class="comparison-heading">
-          <div>
-            <strong>Original vs Retested Results</strong>
-            <span>{{ getRetests(item).length }} retest(s) linked to this original test</span>
-          </div>
-        </header>
-
-        <article
-          class="comparison-entry"
-          *ngFor="let retest of getRetests(item); let retestIndex = index">
-          <div class="comparison-entry-heading">
-            <strong>Retest #{{ retestIndex + 1 }}</strong>
-            <span>{{ retest.created_at | date:'M/d/yyyy, h:mm a' }}</span>
-            <span class="status-badge" [ngClass]="getStatusClass(retest.processing_status)">
-              {{ formatStatus(retest.processing_status) }}
-            </span>
-          </div>
-
-          <div class="comparison-grid">
-            <div class="comparison-column">
-              <h4>Original · {{ item.created_at | date:'M/d/yyyy, h:mm a' }}</h4>
-            </div>
-            <div class="comparison-column">
-              <h4>Retest #{{ retestIndex + 1 }}</h4>
-            </div>
-          </div>
-
-          <div
-            class="comparison-row"
-            *ngFor="let row of getComparisonRows(item, retest)"
-            [class.comparison-changed]="row.changed">
-            <span class="comparison-label">
-              {{ row.label }}
-              <em *ngIf="row.changed">Changed</em>
-              <em class="unchanged-label" *ngIf="!row.changed">Unchanged</em>
-            </span>
-            <div class="comparison-values">
-              <p>{{ row.original }}</p>
-              <p>{{ row.retested }}</p>
-            </div>
-          </div>
-
-          <div
-            class="comparison-row analysis-comparison-row"
-            *ngFor="let row of getAnalysisComparisonRows(item, retest)"
-            [class.comparison-changed]="row.changed">
-            <span class="comparison-label">
-              {{ row.label }}
-              <em *ngIf="row.changed">Different / unavailable</em>
-              <em class="unchanged-label" *ngIf="!row.changed">Same status</em>
-            </span>
-            <div class="comparison-values">
-              <p>{{ row.original }}</p>
-              <p>{{ row.retested }}</p>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <!-- Backend-powered evidence analysis and AI evaluation -->
+<!-- Backend-powered evidence analysis and AI evaluation -->
       <section class="analysis-actions" aria-label="AI analysis actions">
         <div class="analysis-actions-copy">
-          <strong>Quality analysis</strong>
-          <span>Run evidence analysis or evaluate this AI result using SmartOps backend.</span>
+          <strong>Quality review workspace</strong>
+          <span>Run the two independent quality checks against this generated AI result.</span>
         </div>
         <div class="analysis-action-buttons">
           <button
@@ -278,14 +213,14 @@
             class="analysis-button evidence-action"
             [disabled]="evidenceLoading[item.id]"
             (click)="analyzeEvidence(item)">
-            {{ evidenceLoading[item.id] ? 'Analyzing evidence…' : 'Analyze Evidence' }}
+            {{ evidenceLoading[item.id] ? 'Getting evidence…' : 'Get Evidence' }}
           </button>
           <button
             type="button"
             class="analysis-button evaluation-action"
             [disabled]="evaluationLoading[item.id] || normalizeStatus(item.processing_status) !== 'COMPLETED'"
             (click)="evaluateAIResult(item)">
-            {{ evaluationLoading[item.id] ? 'Evaluating…' : 'Evaluate AI Result' }}
+            {{ evaluationLoading[item.id] ? 'Evaluating evidence…' : 'Evaluate Evidence Result' }}
           </button>
         </div>
       </section>
@@ -294,7 +229,7 @@
         <header class="analysis-panel-header">
           <div>
             <strong>Evidence Analysis</strong>
-            <span>Fresh evidence assessment from the backend</span>
+            <span>Checks whether recommendations are supported by ticket and attachment evidence</span>
           </div>
           <div class="analysis-panel-controls">
             <button type="button" class="panel-close" (click)="rerunEvidence(item)" [disabled]="evidenceLoading[item.id]">Re-run</button>
@@ -310,7 +245,7 @@
         <header class="analysis-panel-header">
           <div>
             <strong>AI Evaluation</strong>
-            <span>Backend evaluation of the generated response</span>
+            <span>Scores the generated summary, tags, team and knowledge-base recommendations</span>
           </div>
           <div class="analysis-panel-controls">
             <button type="button" class="panel-close" (click)="rerunEvaluation(item)" [disabled]="evaluationLoading[item.id]">Re-run</button>
@@ -367,12 +302,15 @@
             {{ formatStatus(item.review_status) }}
           </span>
         </div>
-
-        <span class="created-date">
-          {{ item.created_at | date:'M/d/yyyy, h:mm a' }}
-        </span>
-
         <button
+          type="button"
+          class="retest-button view-retests-button"
+          *ngIf="getCompletedRetests(item).length > 0"
+          (click)="toggleRetests(item)">
+          {{ showRetests[item.id] ? 'Hide Retested Results' : 'View Retested Results (' + getCompletedRetests(item).length + ')' }}
+        </button>
+
+<button
           type="button"
           class="retest-button"
           *ngIf="
@@ -384,10 +322,39 @@
             )
           "
           (click)="retestResult(item)">
-          Request Retest
+          Analyze AI again
         </button>
 
       </footer>
+
+      <section class="retest-results-panel" *ngIf="showRetests[item.id] && getCompletedRetests(item).length">
+        <h3>Retested AI Results</h3>
+        <article class="retest-result-entry" *ngFor="let retest of getCompletedRetests(item); let i = index">
+          <div class="retest-result-heading">
+            <strong>Retest #{{ i + 1 }}</strong>
+            <span class="status-badge" [ngClass]="getStatusClass(retest.processing_status)">{{ formatStatus(retest.processing_status) }}</span>
+          </div>
+          <p class="result-content">{{ getResultSummary(retest) }}</p>
+          <div class="retest-score-grid" aria-label="Retested evidence and evaluation scores">
+            <div class="retest-score-item">
+              <span class="detail-label">Evidence Score</span>
+              <strong>{{ getEvidenceScoreLabel(retest) }}</strong>
+            </div>
+            <div class="retest-score-item">
+              <span class="detail-label">Evaluation Score</span>
+              <strong>{{ getEvaluationScoreLabel(retest) }}</strong>
+            </div>
+          </div>
+          <div class="result-details" *ngIf="getStructuredResult(retest).suggested_team">
+            <span class="detail-label">Suggested Team</span>
+            <span class="team-chip">{{ getStructuredResult(retest).suggested_team }}</span>
+          </div>
+          <div class="result-details" *ngIf="getStructuredResult(retest).suggested_tags.length">
+            <span class="detail-label">Suggested Tags</span>
+            <div class="tag-list"><span class="tag-chip" *ngFor="let tag of getStructuredResult(retest).suggested_tags">{{ tag }}</span></div>
+          </div>
+        </article>
+      </section>
 
     </article>
 

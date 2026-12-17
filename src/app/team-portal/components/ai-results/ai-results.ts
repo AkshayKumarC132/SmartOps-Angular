@@ -49,14 +49,35 @@ export class AiResults implements OnInit {
   evaluationError: Record<number, string> = {};
   evidenceVisible: Record<number, boolean> = {};
   evaluationVisible: Record<number, boolean> = {};
-
-  constructor(
+  showRetests: Record<number, boolean> = {};
+constructor(
     private readonly aiResultService: AIResultService,
     private readonly cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadResults();
+  }
+
+  /** Returns the evidence score for a specific original or retested AI result. */
+  getEvidenceScoreLabel(item: AIResult): string {
+    const value = this.evidenceByResult[item.id];
+    if (!value || typeof value !== 'object') return 'Not run';
+    const data = value as Record<string, unknown>;
+    const score = data['overall_evidence_score'] ?? data['evidence_score'] ?? data['score'];
+    return score === null || score === undefined ? 'Score unavailable' : String(score);
+  }
+
+  /** Returns the evaluation score for a specific original or retested AI result. */
+  getEvaluationScoreLabel(item: AIResult): string {
+    const value = this.evaluationByResult[item.id];
+    if (!value || typeof value !== 'object') return 'Not run';
+    const data = value as Record<string, unknown>;
+    const evaluation = data['evaluation'] && typeof data['evaluation'] === 'object'
+      ? data['evaluation'] as Record<string, unknown>
+      : data;
+    const score = evaluation['overall_score'] ?? evaluation['overall_evaluation_score'] ?? evaluation['score'];
+    return score === null || score === undefined ? 'Score unavailable' : String(score);
   }
 
   // --------------------------------------------------
@@ -169,6 +190,7 @@ export class AiResults implements OnInit {
     ).subscribe({
       next: response => {
         this.evidenceByResult[item.id] = response;
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.evidenceError[item.id] = this.getApiErrorMessage(
@@ -200,6 +222,7 @@ export class AiResults implements OnInit {
     ).subscribe({
       next: response => {
         this.evaluationByResult[item.id] = response;
+        this.cdr.markForCheck();
       },
       error: (error: HttpErrorResponse) => {
         this.evaluationError[item.id] = this.getApiErrorMessage(
@@ -288,6 +311,35 @@ export class AiResults implements OnInit {
     return Math.round(
       (this.completedResults / this.totalResults) * 100
     );
+  }
+
+  // Show only successfully generated original results in the main list.
+  getDisplayableOriginalResults(): AIResult[] {
+    return this.results.filter(item =>
+      !item.is_retested && item.original_ai_result_id == null &&
+      this.isSuccessfulAIResult(item)
+    );
+  }
+
+  isSuccessfulAIResult(item: AIResult): boolean {
+    const status = this.normalizeStatus(item.processing_status);
+    if (status !== 'COMPLETED' || item.result === null || item.result === undefined) return false;
+    if (typeof item.result === 'string') return item.result.trim().length > 0;
+    if (typeof item.result === 'object') return Object.keys(item.result as Record<string, unknown>).length > 0;
+    return true;
+  }
+
+  getCompletedRetests(original: AIResult): AIResult[] {
+    return this.results.filter(item =>
+      item.is_retested === true &&
+      Number(item.original_ai_result_id) === Number(original.id) &&
+      this.isSuccessfulAIResult(item)
+    ).sort((a, b) => a.id - b.id);
+  }
+
+  toggleRetests(item: AIResult): void {
+    this.showRetests[item.id] = !this.showRetests[item.id];
+    this.cdr.markForCheck();
   }
 
   // --------------------------------------------------
