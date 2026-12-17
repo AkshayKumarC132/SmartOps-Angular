@@ -1,3 +1,4 @@
+
 <main class="detail-page">
 
   <a class="back-link" routerLink="/super-admin/tickets">
@@ -118,6 +119,7 @@
             </div>
 
             <div class="file-info">
+
               <a
                 href="javascript:void(0)"
                 class="attachment-link"
@@ -129,6 +131,7 @@
                 Uploaded by {{ file.uploaded_by || 'Unknown user' }}
                 · {{ file.created_at | date:'short' }}
               </p>
+
             </div>
 
             <button
@@ -146,7 +149,7 @@
           No files attached.
         </p>
 
-        <!-- EXISTING UPLOAD FUNCTIONALITY -->
+        <!-- UPLOAD FILES -->
 
         <div class="upload-area">
 
@@ -155,7 +158,7 @@
             class="file-input"
             type="file"
             multiple
-            accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt"
+            accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.doc,.docx,.txt,.csv"
             (change)="onFilesSelected($event)"
             [disabled]="uploadingFiles">
 
@@ -228,11 +231,15 @@
               {{ previewError }}
             </p>
 
+            <!-- DOCX PREVIEW -->
+
             <div
               #docxPreview
               class="docx-preview"
               *ngIf="previewType === 'docx' && !previewLoading">
             </div>
+
+            <!-- PDF PREVIEW -->
 
             <iframe
               *ngIf="previewType === 'pdf' && previewUrl"
@@ -240,10 +247,27 @@
               class="preview-frame">
             </iframe>
 
+            <!-- IMAGE PREVIEW -->
+
             <img
               *ngIf="previewType === 'image' && previewObjectUrl"
               [src]="previewObjectUrl"
               class="preview-image">
+
+            <!-- CSV AND TXT PREVIEW -->
+
+            <pre
+              *ngIf="previewType === 'text' && !previewLoading"
+              class="text-preview">{{ previewText }}</pre>
+
+            <!-- DOC MESSAGE -->
+
+            <p *ngIf="previewType === 'doc'">
+              Preview is not available for DOC files.
+              Please download the file to view it.
+            </p>
+
+            <!-- UNSUPPORTED FILE -->
 
             <p *ngIf="previewType === 'unsupported'">
               Preview is not supported for this file type.
@@ -256,7 +280,7 @@
 
       </div>
 
-      <!-- DYNAMIC AI RESULTS -->
+      <!-- AI RESULTS -->
 
       <section *ngIf="activeTab === 'ai'"
                class="content-section ai-section">
@@ -276,16 +300,12 @@
               </span>
             </div>
 
-            <!-- AI SUMMARY -->
-
             <div class="ai-info-block"
               *ngIf="aiRecord(aiRecord(ai).result).summary as summary">
 
               <h4>AI Summary</h4>
               <p>{{ summary }}</p>
             </div>
-
-            <!-- SUGGESTED TAGS -->
 
             <div class="ai-info-block"
               *ngIf="aiRecord(aiRecord(ai).result).suggested_tags as tags">
@@ -299,8 +319,6 @@
               </div>
             </div>
 
-            <!-- GENERATION DETAILS -->
-
             <ng-container
               *ngIf="aiRecord(aiRecord(ai).metadata).generation as generation">
 
@@ -311,23 +329,17 @@
 
                   <div>
                     <small>Provider</small>
-                    <strong>
-                      {{ aiRecord(generation).provider || '—' }}
-                    </strong>
+                    <strong>{{ aiRecord(generation).provider || '—' }}</strong>
                   </div>
 
                   <div>
                     <small>Model</small>
-                    <strong>
-                      {{ aiRecord(generation).model_name || '—' }}
-                    </strong>
+                    <strong>{{ aiRecord(generation).model_name || '—' }}</strong>
                   </div>
 
                   <div>
                     <small>Status</small>
-                    <strong>
-                      {{ aiRecord(generation).status || '—' }}
-                    </strong>
+                    <strong>{{ aiRecord(generation).status || '—' }}</strong>
                   </div>
 
                   <div>
@@ -342,8 +354,6 @@
                 </div>
               </div>
             </ng-container>
-
-            <!-- EVALUATION DETAILS -->
 
             <ng-container
               *ngIf="aiRecord(aiRecord(ai).metadata).evaluation as evaluation">
@@ -363,8 +373,6 @@
               </div>
             </ng-container>
 
-            <!-- RESULT INFORMATION -->
-
             <div class="ai-info-block">
               <h4>Result Information</h4>
 
@@ -372,16 +380,12 @@
 
                 <div>
                   <small>Review Status</small>
-                  <strong>
-                    {{ aiRecord(ai).review_status || '—' }}
-                  </strong>
+                  <strong>{{ aiRecord(ai).review_status || '—' }}</strong>
                 </div>
 
                 <div>
                   <small>Retest Count</small>
-                  <strong>
-                    {{ aiRecord(ai).retest_count ?? '—' }}
-                  </strong>
+                  <strong>{{ aiRecord(ai).retest_count ?? '—' }}</strong>
                 </div>
 
                 <div>

@@ -1,3 +1,4 @@
+
 :host {
   display: block;
   min-width: 0;
@@ -48,35 +49,62 @@
   line-height: 1.4;
 }
 
-.refresh-button {
+/* Dashboard action buttons */
+
+.dashboard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.switch-admin-btn,
+.refresh-dashboard-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid var(--dashboard-border);
-  border-radius: 8px;
-  background: var(--dashboard-surface);
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-family: Inter, Arial, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background 0.2s ease;
 }
 
-.refresh-button:hover {
-  background: #eef2f6;
+.switch-admin-btn {
+  color: #3730a3;
+  background: #eef2ff;
+  border: 1px solid #d4d9f5;
 }
 
-.refresh-button:disabled {
+.switch-admin-btn:hover {
+  background: #e5eaff;
+}
+
+.refresh-dashboard-btn {
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+}
+
+.refresh-dashboard-btn:hover {
+  background: #f8fafc;
+}
+
+.switch-admin-btn:focus-visible,
+.refresh-dashboard-btn:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+.switch-admin-btn:disabled,
+.refresh-dashboard-btn:disabled {
   opacity: 0.6;
   cursor: wait;
-}
-
-.refresh-icon {
-  font-size: 18px;
-  line-height: 1;
 }
 
 /* Statistics */
@@ -349,8 +377,7 @@
 }
 
 .view-requests-button:focus-visible,
-.manage-all-btn:focus-visible,
-.refresh-button:focus-visible {
+.manage-all-btn:focus-visible {
   outline: 2px solid var(--dashboard-teal);
   outline-offset: 2px;
 }
@@ -418,6 +445,20 @@
     font-size: 14px;
   }
 
+  .dashboard-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .switch-admin-btn,
+  .refresh-dashboard-btn {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 20px;
@@ -468,6 +509,7 @@
     font-size: 11px;
   }
 }
+
 @media (min-width: 901px) {
   .dashboard {
     padding: 16px 24px 24px;
@@ -575,4 +617,19 @@
     padding: 7px 10px;
     font-size: 14px;
   }
+}
+/* Reduce dashboard button size */
+
+.dashboard-actions {
+  gap: 10px;
+}
+
+.dashboard-actions .switch-admin-btn,
+.dashboard-actions .refresh-dashboard-btn {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
 }

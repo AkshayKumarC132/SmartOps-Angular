@@ -1,15 +1,24 @@
-<div class="superadmin-layout">
 
-  @if (sidebarOpen) {
-    <app-sidebar class="sidebar-container"></app-sidebar>
-  }
+<div
+  class="superadmin-layout"
+  [class.sidebar-collapsed]="!sidebarOpen">
 
+  <!-- Sidebar -->
+  <app-sidebar
+    class="sidebar-container"
+    [collapsed]="!sidebarOpen">
+  </app-sidebar>
+
+  <!-- Main Area -->
   <div class="superadmin-main">
 
+    <!-- Navbar -->
     <app-navbar
+      [sidebarOpen]="sidebarOpen"
       (sidebarToggle)="toggleSidebar()">
     </app-navbar>
 
+    <!-- Page Content -->
     <main class="superadmin-content">
       <router-outlet></router-outlet>
     </main>

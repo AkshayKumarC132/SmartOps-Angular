@@ -44,10 +44,18 @@ export class AiProviderRequests implements OnInit {
   }
 
   // Load all AI provider requests
-  loadRequests(): void {
+ loadRequests(): void {
+
+  // Prevent duplicate API calls
+  if (this.loading) {
+    return;
+  }
+
   this.loading = true;
   this.errorMessage = '';
   this.successMessage = '';
+
+  this.cdr.detectChanges();
 
   this.cdr.detectChanges();
 

@@ -1,3 +1,4 @@
+
 import { environment } from '../../../environments/environment';
 
 import { CommonModule } from '@angular/common';
@@ -6,6 +7,7 @@ import {
   HttpErrorResponse,
   HttpHeaders
 } from '@angular/common/http';
+
 import {
   ChangeDetectorRef,
   Component,
@@ -15,25 +17,25 @@ import {
   ViewChild,
   inject
 } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   DomSanitizer,
   SafeResourceUrl
 } from '@angular/platform-browser';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AlertService } from '../services/alert.service';
+import { renderAsync } from 'docx-preview';
+
 import {
-  Subscription,
   catchError,
-  exhaustMap,
   finalize,
-  interval,
   of,
   switchMap,
   tap
 } from 'rxjs';
-import { AlertService } from '../services/alert.service';
-import { renderAsync } from 'docx-preview';
 
 interface TicketEvent {
   id: number;
@@ -88,6 +90,12 @@ export class TicketDetail implements OnInit {
 
   private readonly sanitizer = inject(DomSanitizer);
 
+  private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly alertService = inject(AlertService);
+
   showPreview = false;
   previewLoading = false;
   previewError = '';
@@ -96,29 +104,9 @@ export class TicketDetail implements OnInit {
 
   previewUrl: SafeResourceUrl | null = null;
   previewObjectUrl = '';
+  previewText = '';
 
   private previewBlob: Blob | null = null;
-
-  asRecord(value: unknown): any {
-    if (value && typeof value === 'object' && !Array.isArray(value)) {
-      return value;
-    }
-    return {};
-  }
-
-  aiRecord(value: unknown): any {
-    return this.asRecord(value);
-  }
-
-  asArray(value: unknown): unknown[] {
-    return Array.isArray(value) ? value : [];
-  }
-
-  private readonly route = inject(ActivatedRoute);
-  private readonly http = inject(HttpClient);
-  private readonly cdr = inject(ChangeDetectorRef);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly alertService = inject(AlertService);
 
   ticket: TicketDetails | null = null;
 
@@ -135,7 +123,20 @@ export class TicketDetail implements OnInit {
   uploadingFiles = false;
   fileError = '';
 
-  private activityPolling?: Subscription;
+  asRecord(value: unknown): any {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      return value;
+    }
+    return {};
+  }
+
+  aiRecord(value: unknown): any {
+    return this.asRecord(value);
+  }
+
+  asArray(value: unknown): unknown[] {
+    return Array.isArray(value) ? value : [];
+  }
 
   ngOnInit(): void {
 
@@ -143,8 +144,7 @@ export class TicketDetail implements OnInit {
 
       switchMap(params => {
 
-        this.activityPolling?.unsubscribe();
-        this.activityPolling = undefined;
+        this.closeAttachmentPreview();
 
         this.ticket = null;
         this.activeTab = 'comments';
@@ -192,6 +192,7 @@ export class TicketDetail implements OnInit {
 
       console.log('FULL TICKET API RESPONSE:', ticket);
       console.log('AI RESULTS FROM BACKEND:', ticket?.ai_results);
+      console.log('ATTACHMENTS FROM BACKEND:', ticket?.files);
 
       this.ticket = ticket
         ? {
@@ -206,70 +207,6 @@ export class TicketDetail implements OnInit {
         : null;
 
       this.loading = false;
-      this.cdr.markForCheck();
-
-      if (ticket) {
-        this.startActivityPolling();
-      } else {
-        this.activityPolling?.unsubscribe();
-        this.activityPolling = undefined;
-      }
-
-    });
-
-  }
-
-  // REFRESH ACTIVITY AND AI RESULTS EVERY 10 SECONDS
-
-  private startActivityPolling(): void {
-
-    const id = this.route.snapshot.paramMap.get('id');
-    const token = localStorage.getItem('access_token');
-
-    if (!id || !token) {
-      return;
-    }
-
-    this.activityPolling?.unsubscribe();
-
-    const headers = new HttpHeaders({
-      Authorization: `Bearer ${token}`
-    });
-
-    this.activityPolling = interval(10000).pipe(
-
-      exhaustMap(() =>
-        this.http.get<TicketDetails>(
-          `${environment.apiUrl}/super_admin_dashboard/tickets/${id}/`,
-          { headers }
-        ).pipe(
-          catchError(error => {
-            console.error('ACTIVITY AUTO-REFRESH ERROR:', error);
-            return of(null);
-          })
-        )
-      ),
-
-      takeUntilDestroyed(this.destroyRef)
-
-    ).subscribe((updatedTicket: TicketDetails | null) => {
-
-      if (
-        !updatedTicket ||
-        !this.ticket ||
-        this.route.snapshot.paramMap.get('id') !== id
-      ) {
-        return;
-      }
-
-      this.ticket = {
-        ...this.ticket,
-        activity: updatedTicket.activity ?? [],
-        ai_results: Array.isArray(updatedTicket.ai_results)
-          ? updatedTicket.ai_results
-          : this.ticket.ai_results
-      };
-
       this.cdr.markForCheck();
 
     });
@@ -402,6 +339,23 @@ export class TicketDetail implements OnInit {
       return;
     }
 
+    const allowedExtensions = [
+      'pdf', 'png', 'jpg', 'jpeg',
+      'gif', 'webp', 'doc', 'docx', 'txt', 'csv'
+    ];
+
+    const invalidFile = files.find(file => {
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      return !extension || !allowedExtensions.includes(extension);
+    });
+
+    if (invalidFile) {
+      this.fileError = `${invalidFile.name} is not a supported file type.`;
+      this.selectedFiles = [];
+      input.value = '';
+      return;
+    }
+
     const oversizedFile = files.find(
       file => file.size > 10 * 1024 * 1024
     );
@@ -489,6 +443,9 @@ export class TicketDetail implements OnInit {
             ...ticket,
             files: [...(ticket.files ?? []), ...attachments]
           };
+        } else if (this.ticket === ticket) {
+          // Refresh ticket details when upload response has no attachment list.
+          this.refreshTicketDetails(id);
         }
 
         this.selectedFiles = [];
@@ -529,6 +486,46 @@ export class TicketDetail implements OnInit {
 
       }
 
+    });
+
+  }
+
+  // REFRESH TICKET DETAILS
+
+  private refreshTicketDetails(id: string): void {
+
+    const token = localStorage.getItem('access_token');
+
+    if (!token) {
+      return;
+    }
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    this.http.get<TicketDetails>(
+      `${environment.apiUrl}/super_admin_dashboard/tickets/${id}/`,
+      { headers }
+    ).pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
+      next: updatedTicket => {
+        if (this.ticket) {
+          this.ticket = {
+            ...this.ticket,
+            ...updatedTicket,
+            comments: updatedTicket.comments ?? [],
+            files: updatedTicket.files ?? [],
+            ai_results: updatedTicket.ai_results ?? [],
+            activity: updatedTicket.activity ?? []
+          };
+          this.cdr.markForCheck();
+        }
+      },
+      error: error => {
+        console.error('TICKET REFRESH ERROR:', error);
+      }
     });
 
   }
@@ -580,6 +577,12 @@ export class TicketDetail implements OnInit {
       this.previewType = 'image';
     } else if (extension === 'docx') {
       this.previewType = 'docx';
+    } else if (['csv', 'txt'].includes(extension || '')) {
+      this.previewType = 'text';
+    } else if (extension === 'doc') {
+      this.previewType = 'doc';
+      this.previewLoading = false;
+      return;
     } else {
       this.previewType = 'unsupported';
       this.previewLoading = false;
@@ -611,6 +614,16 @@ export class TicketDetail implements OnInit {
             this.sanitizer.bypassSecurityTrustResourceUrl(
               this.previewObjectUrl
             );
+        }
+
+        if (this.previewType === 'text') {
+          blob.text().then(text => {
+            this.previewText = text;
+            this.cdr.detectChanges();
+          }).catch(() => {
+            this.previewError = 'Unable to read this file.';
+            this.cdr.detectChanges();
+          });
         }
 
         this.cdr.detectChanges();
@@ -724,6 +737,7 @@ export class TicketDetail implements OnInit {
     this.previewBlob = null;
     this.previewFileName = '';
     this.previewType = '';
+    this.previewText = '';
 
   }
 

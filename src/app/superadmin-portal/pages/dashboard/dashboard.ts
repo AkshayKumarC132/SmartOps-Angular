@@ -5,6 +5,7 @@ import {HttpClient,HttpErrorResponse,HttpHeaders} from '@angular/common/http';
 import { RouterLink, Router} from '@angular/router';
 import {OrganizationRequestService,type OrganizationRequest} from '../../services/organization-request';
 import { AuthService } from '../../services/auth';
+import Swal from 'sweetalert2';
 interface DashboardStats {
   total_organizations: number;
   total_users: number;
@@ -83,25 +84,42 @@ export class Dashboard implements OnInit {
     this.loadPendingRequests();
  }
 
+
 switchToAdmin(): void {
-  this.statsError = '';
+  Swal.fire({
+    title: 'Switch to Admin?',
+    text: 'Are you sure you want to switch to the Admin Dashboard?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, switch',
+    cancelButtonText: 'Stay in Super Admin',
+    confirmButtonColor: '#6655e8',
+    cancelButtonColor: '#64748b',
+    reverseButtons: true,
+    allowOutsideClick: false
+  }).then((result) => {
 
-  this.authService.switchSessionContext('ADMIN').subscribe({
-    next: () => {
-      this.router.navigateByUrl('/dashboard');
-    },
-    error: (error: HttpErrorResponse) => {
-      this.statsError =
-        error.error?.Error ||
-        error.error?.detail ||
-        'Admin access requires an assigned active organization and Admin role.';
+    if (result.isConfirmed) {
+      this.statsError = '';
 
-      this.cdr.detectChanges();
+      this.authService.switchSessionContext('ADMIN').subscribe({
+        next: () => {
+          this.router.navigateByUrl('/dashboard');
+        },
+        error: (error: HttpErrorResponse) => {
+          this.statsError =
+            error.error?.Error ||
+            error.error?.detail ||
+            'Admin access requires an assigned active organization and Admin role.';
+
+          this.cdr.detectChanges();
+        }
+      });
     }
+
   });
 }
-
-  loadDashboardStats(): void {
+loadDashboardStats(): void {
     this.loadingStats = true;
     this.statsError = '';
 

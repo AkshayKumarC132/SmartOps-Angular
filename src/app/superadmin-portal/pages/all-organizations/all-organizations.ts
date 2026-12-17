@@ -46,6 +46,65 @@ export class AllOrganizations implements OnInit {
 
   editLoading = false;
   editError = '';
+  // =====================================
+// PAGINATION
+// =====================================
+
+currentPage = 1;
+pageSize = 10;
+
+get totalPages(): number {
+  return Math.ceil(
+    this.filteredOrganizations.length / this.pageSize
+  );
+}
+
+get paginatedOrganizations(): Organization[] {
+  const startIndex = (this.currentPage - 1) * this.pageSize;
+
+  return this.filteredOrganizations.slice(
+    startIndex,
+    startIndex + this.pageSize
+  );
+}
+
+get pageNumbers(): number[] {
+  return Array.from(
+    { length: this.totalPages },
+    (_, index) => index + 1
+  );
+}
+
+get startRecord(): number {
+  return this.filteredOrganizations.length === 0
+    ? 0
+    : (this.currentPage - 1) * this.pageSize + 1;
+}
+
+get endRecord(): number {
+  return Math.min(
+    this.currentPage * this.pageSize,
+    this.filteredOrganizations.length
+  );
+}
+
+onSearchChange(): void {
+  this.currentPage = 1;
+}
+
+goToPage(page: number): void {
+  if (page >= 1 && page <= this.totalPages) {
+    this.currentPage = page;
+  }
+}
+
+previousPage(): void {
+  this.goToPage(this.currentPage - 1);
+}
+
+nextPage(): void {
+  this.goToPage(this.currentPage + 1);
+}
 
   constructor(
     private organizationService: OrganizationService,
@@ -70,7 +129,7 @@ export class AllOrganizations implements OnInit {
       next: (data: Organization[]) => {
 
         this.organizations = data;
-
+        this.currentPage = 1;
         this.loading = false;
 
         this.changeDetectorRef.detectChanges();

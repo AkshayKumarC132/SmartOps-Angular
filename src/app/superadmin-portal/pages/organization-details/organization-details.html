@@ -766,10 +766,11 @@
                       <h3>Article Content</h3>
 
                       <button type="button"
-                        *ngIf="selectedKBVersion"
+                        *ngIf="selectedKBVersion &&
+                        selectedKBVersion.version_number !== 1"
                         class="kb-current-btn"
                         (click)="viewCurrentKBArticle()">
-                        View Current Version
+                       View Current Version
                       </button>
 
                     </div>

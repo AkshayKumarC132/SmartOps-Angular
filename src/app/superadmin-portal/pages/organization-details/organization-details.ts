@@ -74,6 +74,7 @@ export class OrganizationDetails {
   kbCategories: KBCategory[] = [];
   kbLoading = false;
   kbError = '';
+  private kbCategoriesLoaded = false;
 
   kbSearch = '';
   kbStatusFilter = '';
@@ -126,15 +127,15 @@ export class OrganizationDetails {
 
       return forkJoin({
         organizations: this.organizationService.getOrganizations(),
-        users: this.organizationService.getUsers(),
+        users: this.organizationService.getOrganizationUsers(id),
         ticketResponse: this.organizationService.getAllTickets(),
         teams: this.organizationService.getOrganizationTeams(id),
         kbResponse: this.organizationService.getKBArticles(id).pipe(
-          catchError(error => {
-            console.error('KB count API error:', error);
-            return of([] as KBArticle[]);
-          })
-        )
+             catchError(error => {
+               console.error('KB count API error:', error);
+              return of([] as KBArticle[]);
+        })
+     )
       }).pipe(
         map(({ organizations, users, ticketResponse, teams, kbResponse }): PageData => {
           const organization =
@@ -147,24 +148,16 @@ export class OrganizationDetails {
             };
           }
 
-          const allUsers = Array.isArray(users)
-            ? users
-            : users.results;
-
-          const organizationUsers = allUsers.filter(
-            user => user.organization_id === id
-          );
-
+         const organizationUsers = users;
           const organizationTickets = (
             ticketResponse.Data ?? []
           ).filter(ticket => ticket.organization_id === id);
 
-          const usernames: Record<number, string> = {};
+         const usernames: Record<number, string> = {};
 
-          allUsers.forEach(user => {
+           organizationUsers.forEach(user => {
             usernames[user.id] = user.username;
-          });
-
+           });
           const userDetails: UserDetails[] = organizationUsers.map(user => {
             const raisedTickets = organizationTickets.filter(
               ticket => ticket.created_by_id === user.id
@@ -196,7 +189,9 @@ export class OrganizationDetails {
             );
 
           const totalKB = kbResponse.length;
-
+          this.kbArticles = kbResponse;
+          this.kbLoading = false;
+          this.kbError = '';
           return {
             organization,
             users: userDetails,
@@ -516,15 +511,17 @@ export class OrganizationDetails {
   }
 
   // OPEN KB TAB
-  // OPEN KB TAB
 openKB(organizationId: number): void {
   this.selectedUser = null;
   this.activeTab = 'kb';
 
-  this.loadKBCategories();
-  this.loadKBArticles(organizationId);
-}
+  this.kbCurrentPage = 1;
+  this.kbSearch = '';
+  this.kbCategoryFilter = '';
+  this.kbStatusFilter = '';
 
+  this.loadKBCategories();
+}
   getKBCount(status: string): number {
     return this.kbArticles.filter(
       article => (article.status || '').toLowerCase() === status.toLowerCase()
@@ -532,13 +529,21 @@ openKB(organizationId: number): void {
   }
 // LOAD KB CATEGORIES FROM BACKEND
 loadKBCategories(): void {
+
+  // Already loaded ayithe API malli call avvadu
+  if (this.kbCategoriesLoaded) {
+    return;
+  }
+
   this.organizationService.getKBCategories().subscribe({
     next: categories => {
       this.kbCategories = Array.isArray(categories)
         ? categories
         : [];
 
-      console.log('KB Categories:', this.kbCategories);
+      // API successful ga load ayyindi
+      this.kbCategoriesLoaded = true;
+
       this.cdr.detectChanges();
     },
     error: error => {
@@ -548,7 +553,6 @@ loadKBCategories(): void {
     }
   });
 }
-  
   // SEARCH AND FILTER KB ARTICLES
   get filteredKBArticles(): KBArticle[] {
     const search = this.kbSearch.trim().toLowerCase();
@@ -736,7 +740,11 @@ loadKBCategories(): void {
       organizationId
     ).subscribe({
       next: versions => {
-        this.kbVersions = Array.isArray(versions) ? versions : [];
+       this.kbVersions = Array.isArray(versions)
+  ? [...versions].sort(
+      (a, b) => b.version_number - a.version_number
+    )
+  : [];
         this.kbVersionsLoading = false;
 
         console.log('KB Versions:', this.kbVersions);

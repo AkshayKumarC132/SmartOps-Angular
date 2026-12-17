@@ -31,11 +31,16 @@ export class Settings implements OnInit {
   responseRole = '';
 
   // ACTIVE SESSIONS
-  sessions: any[] = [];
-  currentSessionId: number | null = null;
-  totalSessions = 0;
-  loadingSessions = false;
-  sessionMessage = '';
+  // ACTIVE SESSIONS
+sessions: any[] = [];
+currentSessionId: number | null = null;
+totalSessions = 0;
+loadingSessions = false;
+sessionMessage = '';
+
+// Prevent duplicate GET API calls
+private profileLoaded = false;
+private sessionsLoaded = false;
 
   // LOADING STATES
   loading = false;
@@ -105,8 +110,12 @@ export class Settings implements OnInit {
   // LOAD PROFILE
   loadProfile(): void {
 
-    this.loading = true;
-    this.savedMessage = '';
+  if (this.loading || this.profileLoaded) {
+    return;
+  }
+
+  this.loading = true;
+  this.savedMessage = '';
 
     this.settingsService.getProfile(this.userId)
       .pipe(
@@ -121,6 +130,7 @@ export class Settings implements OnInit {
 
           this.username = response.username || '';
           this.email = response.email || '';
+          this.profileLoaded = true;
 
           if (response.notification_preferences) {
 
@@ -148,6 +158,9 @@ export class Settings implements OnInit {
 
   // LOAD ACTIVE SESSIONS
   loadSessions(): void {
+    if (this.loadingSessions || this.sessionsLoaded) {
+    return;
+  }
 
     this.loadingSessions = true;
     this.sessionMessage = '';
@@ -162,6 +175,7 @@ export class Settings implements OnInit {
       .subscribe({
 
         next: (response: any) => {
+          this.sessionsLoaded = true;
 
           console.log('Sessions API Response:', response);
 
@@ -228,7 +242,7 @@ export class Settings implements OnInit {
                 icon: 'success',
                 confirmButtonColor: '#20a39e'
               });
-
+              this.sessionsLoaded = false;
               this.loadSessions();
 
             },
