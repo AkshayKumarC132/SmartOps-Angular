@@ -600,3 +600,19 @@ button:disabled {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* LEGACY DOC PREVIEW */
+
+.doc-preview {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  background: #fff;
+  color: #111827;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -266,48 +266,69 @@
 
         <h2>Organization Tickets</h2>
 
-        <div class="filters">
+       
+<!-- TICKET FILTERS -->
+<div
+  class="filters"
+  style="display: flex; align-items: center; flex-wrap: nowrap; gap: 12px; width: 100%; margin-bottom: 18px;">
 
-          <input
-            class="search-input"
-            type="text"
-            placeholder="Search tickets..."
-            [(ngModel)]="ticketSearch"
-            (ngModelChange)="ticketsCurrentPage = 1">
+  <!-- Search -->
+  <input
+    class="search-input"
+    type="text"
+    placeholder="Search tickets..."
+    [(ngModel)]="ticketSearch"
+    (ngModelChange)="ticketsCurrentPage = 1"
+    style="flex: 1 1 300px; min-width: 180px; width: auto;">
 
-          <select
-            [(ngModel)]="statusFilter"
-            (ngModelChange)="ticketsCurrentPage = 1">
+  <!-- Status -->
+  <select
+    [(ngModel)]="statusFilter"
+    (ngModelChange)="ticketsCurrentPage = 1"
+    style="flex: 0 0 155px; width: 155px;">
 
-           <option value="">All Status</option>
+    <option value="">All Status</option>
 
-                <option
-                *ngFor="let status of getTicketStatusOptions(page.tickets)"
-                     [value]="status">
-                  {{ status }}
-                </option>
+    <option
+      *ngFor="let status of page.ticketStatusOptions"
+      [value]="status.value">
+      {{ status.label === 'IN_PROGRESS' ? 'In Progress' : status.label }}
+    </option>
+  </select>
 
-            </select>
-            
+  <!-- Priority -->
+  <select
+    [(ngModel)]="priorityFilter"
+    (ngModelChange)="ticketsCurrentPage = 1"
+    style="flex: 0 0 155px; width: 155px;">
 
-          <select [(ngModel)]="priorityFilter"
-            (ngModelChange)="ticketsCurrentPage = 1">
-            <option value="">All Priorities</option>
-            <option value="Low">Low</option>
-            <option value="Medium">Medium</option>
-            <option value="High">High</option>
-            <option value="Critical">Critical</option>
-          </select>
+    <option value="">All Priorities</option>
+    <option value="Low">Low</option>
+    <option value="Medium">Medium</option>
+    <option value="High">High</option>
+    <option value="Critical">Critical</option>
+  </select>
 
-          <select [(ngModel)]="assignmentFilter"
-            (ngModelChange)="ticketsCurrentPage = 1">
-            <option value="">All Assignments</option>
-            <option value="assigned">Assigned</option>
-            <option value="unassigned">Unassigned</option>
-          </select>
+  <!-- Assignment -->
+  <select
+    [(ngModel)]="assignmentFilter"
+    (ngModelChange)="ticketsCurrentPage = 1"
+    style="flex: 0 0 155px; width: 155px;">
 
-        </div>
+    <option value="">All Assignments</option>
+    <option value="assigned">Assigned</option>
+    <option value="unassigned">Unassigned</option>
+  </select>
 
+  <!-- Clear Button -->
+  <button
+  type="button"
+  class="ticket-clear-btn"
+  (click)="clearTicketFilters()">
+  Clear
+</button>
+
+</div>
         <div class="table-wrapper">
 
           <table>
@@ -342,12 +363,11 @@
                 </td>
 
                 <td>
-                  {{ ticket.assigned_to === null
-                    ? 'Unassigned'
-                    : getUsername(ticket.assigned_to, page.usernames) }}
+                  {{ ticket.assigned_to_username || '—' }}
+                    
                 </td>
 
-                <td>{{ ticket.team || '—' }}</td>
+                <td>{{ ticket.team_name || '—' }}</td>
 
                 <td>
                   <span class="priority-badge"

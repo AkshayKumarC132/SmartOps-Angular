@@ -34,17 +34,24 @@ export interface OrganizationTicket {
   id: number;
   ticket_id: string;
   ticket_name: string;
-  description: string;
-  summary: string | null;
-  category: string;
+  description?: string;
+  summary?: string | null;
+  category?: string;
   priority: string;
   status: string;
   assigned_to: number | null;
   team: string | null;
-  organization_id: number;
+  organization_id?: number;
+  organization_name?: string | null;
+  requester?: string | null;
   created_by_id: number | null;
+  assigned_to_username?: string | null;
+  team_name?: string | null;
 }
-
+export interface TicketStatusOption {
+  value: string;
+  label: string;
+}
 export interface OrganizationTicketSummary {
   'Organization ID': number;
   'Organization Name': string;
@@ -54,11 +61,16 @@ export interface OrganizationTicketSummary {
 
 export interface SuperuserTicketsResponse {
   Message: string;
+
+  status_options: TicketStatusOption[];
+
   Summary: {
     'Total Organizations': number;
     'Total Tickets': number;
   };
-  'Organization Breakdown': OrganizationTicketSummary[];
+
+  'Organization Breakdown'?: OrganizationTicketSummary[];
+
   Data: OrganizationTicket[];
 }
 
@@ -156,12 +168,12 @@ export class OrganizationService {
     );
   }
 
-  getAllTickets(): Observable<SuperuserTicketsResponse> {
-    return this.http.get<SuperuserTicketsResponse>(
-      `${this.baseUrl}/superuser/tickets/`,
-      { headers: this.getHeaders() }
-    );
-  }
+ getAllTickets(): Observable<SuperuserTicketsResponse> {
+  return this.http.get<SuperuserTicketsResponse>(
+    `${this.baseUrl}/super_admin_dashboard/tickets/`,
+    { headers: this.getHeaders() }
+  );
+}
 
   getOrganizationTeams(
     organizationId: number

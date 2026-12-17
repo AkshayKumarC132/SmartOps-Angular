@@ -262,10 +262,9 @@
 
             <!-- DOC MESSAGE -->
 
-            <p *ngIf="previewType === 'doc'">
-              Preview is not available for DOC files.
-              Please download the file to view it.
-            </p>
+            <pre
+            *ngIf="previewType === 'doc' && !previewLoading && !previewError"
+            class="doc-preview">{{ previewText }}</pre>
 
             <!-- UNSUPPORTED FILE -->
 
