@@ -2,11 +2,7 @@
 import { environment } from '../../../environments/environment';
 
 import { CommonModule } from '@angular/common';
-import {
-  HttpClient,
-  HttpErrorResponse,
-  HttpHeaders
-} from '@angular/common/http';
+import {HttpClient,HttpErrorResponse,HttpHeaders} from '@angular/common/http';
 
 import {
   ChangeDetectorRef,
@@ -28,6 +24,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AlertService } from '../services/alert.service';
 import { renderAsync } from 'docx-preview';
+import { toMarkdown } from '@mdgate/doc';
 
 import {
   catchError,
@@ -581,8 +578,6 @@ export class TicketDetail implements OnInit {
       this.previewType = 'text';
     } else if (extension === 'doc') {
       this.previewType = 'doc';
-      this.previewLoading = false;
-      return;
     } else {
       this.previewType = 'unsupported';
       this.previewLoading = false;
@@ -599,15 +594,42 @@ export class TicketDetail implements OnInit {
     }).pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
-        this.previewLoading = false;
-        this.cdr.detectChanges();
-      })
+  if (this.previewType !== 'doc') {
+    this.previewLoading = false;
+  }
+
+  this.cdr.detectChanges();
+})
     ).subscribe({
 
       next: blob => {
 
         this.previewBlob = blob;
         this.previewObjectUrl = URL.createObjectURL(blob);
+        if (this.previewType === 'doc') {
+          blob.arrayBuffer()
+      .then(buffer => toMarkdown(new Uint8Array(buffer)))
+       .then(markdown => {
+       if (!this.showPreview || this.previewType !== 'doc') {
+        return;
+       }
+
+      this.previewText = markdown || 'No readable content found.';
+      this.previewLoading = false;
+      this.cdr.detectChanges();
+    })
+    .catch(error => {
+      console.error('DOC PREVIEW ERROR:', error);
+
+      if (this.showPreview && this.previewType === 'doc') {
+        this.previewError = 'Unable to preview this DOC document.';
+        this.previewLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+
+  return;
+}
 
         if (this.previewType === 'pdf') {
           this.previewUrl =

@@ -2,7 +2,7 @@ import { Component, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { forkJoin, switchMap, map, catchError, startWith, of } from 'rxjs';
+import {forkJoin,combineLatest,timer,switchMap,map,catchError,startWith,of} from 'rxjs';
 
 import {
   Organization,
@@ -12,7 +12,8 @@ import {
   OrganizationTeam,
   KBArticle,
   KBArticleVersion,
-  KBCategory
+  KBCategory,
+   TicketStatusOption
 } from '../../services/organization';
 
 interface UserDetails extends OrganizationUser {
@@ -29,6 +30,8 @@ interface PageData {
   teams: OrganizationTeam[];
   usernames: Record<number, string>;
   ticketStatuses: Record<string, number>;
+  ticketStatusOptions: TicketStatusOption[];
+
   totalUsers: number;
   totalTeams: number;
   totalKB: number;
@@ -95,6 +98,7 @@ export class OrganizationDetails {
     teams: [],
     usernames: {},
     ticketStatuses: {},
+    ticketStatusOptions: [],
     totalUsers: 0,
     totalTeams: 0,
     totalKB: 0,
@@ -125,18 +129,25 @@ export class OrganizationDetails {
         });
       }
 
-      return forkJoin({
-        organizations: this.organizationService.getOrganizations(),
-        users: this.organizationService.getOrganizationUsers(id),
-        ticketResponse: this.organizationService.getAllTickets(),
-        teams: this.organizationService.getOrganizationTeams(id),
-        kbResponse: this.organizationService.getKBArticles(id).pipe(
-             catchError(error => {
-               console.error('KB count API error:', error);
-              return of([] as KBArticle[]);
-        })
-     )
-      }).pipe(
+      return combineLatest({
+  organizations: this.organizationService.getOrganizations(),
+
+  users: this.organizationService.getOrganizationUsers(id),
+
+  // Refresh tickets automatically every 15 seconds
+  ticketResponse: timer(0, 15000).pipe(
+    switchMap(() => this.organizationService.getAllTickets())
+  ),
+
+  teams: this.organizationService.getOrganizationTeams(id),
+
+  kbResponse: this.organizationService.getKBArticles(id).pipe(
+    catchError(error => {
+      console.error('KB count API error:', error);
+      return of([] as KBArticle[]);
+    })
+  )
+}).pipe(
         map(({ organizations, users, ticketResponse, teams, kbResponse }): PageData => {
           const organization =
             organizations.find(item => item.id === id) ?? null;
@@ -150,9 +161,11 @@ export class OrganizationDetails {
 
          const organizationUsers = users;
           const organizationTickets = (
-            ticketResponse.Data ?? []
-          ).filter(ticket => ticket.organization_id === id);
-
+  ticketResponse.Data ?? []
+).filter(ticket =>
+  ticket.organization_name?.trim().toLowerCase() ===
+  organization.name.trim().toLowerCase()
+);
          const usernames: Record<number, string> = {};
 
            organizationUsers.forEach(user => {
@@ -199,6 +212,7 @@ export class OrganizationDetails {
             teams,
             usernames,
             ticketStatuses: ticketSummary?.['Status Breakdown'] ?? {},
+            ticketStatusOptions: ticketResponse.status_options ?? [],
             totalUsers: userDetails.length,
             totalTeams: teams.length,
             totalKB,
@@ -338,15 +352,7 @@ export class OrganizationDetails {
         matchesAssignment;
     });
   }
-  getTicketStatusOptions(tickets: OrganizationTicket[]): string[] {
-  return [
-    ...new Set(
-      tickets
-        .map(ticket => ticket.status)
-        .filter(status => !!status)
-    )
-  ].sort();
-}
+  
 
   // TICKETS PAGINATION
   getPaginatedTickets(
@@ -635,6 +641,13 @@ loadKBCategories(): void {
     this.kbCategoryFilter = '';
     this.kbStatusFilter = '';
   }
+  clearTicketFilters(): void {
+  this.ticketSearch = '';
+  this.statusFilter = '';
+  this.priorityFilter = '';
+  this.assignmentFilter = '';
+  this.ticketsCurrentPage = 1;
+}
 
   // OPEN TICKETS TAB
   openTickets(assignment = '', status = ''): void {
