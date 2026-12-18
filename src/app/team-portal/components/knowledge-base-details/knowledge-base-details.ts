@@ -9,6 +9,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../../environments/environment';
 import Swal from 'sweetalert2';
+import { AuthService } from '../../services/auth.service';
 
 interface KBArticle {
   id: number;
@@ -70,6 +71,7 @@ export class KnowledgeBaseDetails implements OnInit {
   versionsModalOpen = false;
   selectedVersion: KBArticleVersion | null = null;
   restoringVersion = false;
+  readonly isReadOnlyTeamMember: boolean;
 
   private apiUrl = `${environment.apiUrl}/kb/articles/`;
 
@@ -77,8 +79,11 @@ export class KnowledgeBaseDetails implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private http: HttpClient,
-    private cdr: ChangeDetectorRef
-  ) {}
+    private cdr: ChangeDetectorRef,
+    private authService: AuthService
+  ) {
+    this.isReadOnlyTeamMember = this.authService.isTeamMember();
+  }
 
   ngOnInit(): void {
     const articleId = this.route.snapshot.paramMap.get('id');
@@ -211,13 +216,13 @@ export class KnowledgeBaseDetails implements OnInit {
   // =======================================================
 
   async restoreVersion(version: KBArticleVersion): Promise<void> {
-    if (!this.article || this.restoringVersion) {
+    if (this.isReadOnlyTeamMember || !this.article || this.restoringVersion) {
       return;
     }
 
     const confirmation = await Swal.fire({
       title: `Restore Version ${version.version_number}?`,
-      text: 'The selected version will become the current article content. The current content will remain in version history.',
+      text: 'The selected version content will become the current article content, and the current content will be moved into that same version record. No new version will be created.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Restore Version',
@@ -250,7 +255,7 @@ export class KnowledgeBaseDetails implements OnInit {
 
         void Swal.fire({
           title: 'Version Restored!',
-          text: `Version ${version.version_number} has been restored successfully.`,
+          text: `Version ${version.version_number} has been swapped with the current article content successfully.`,
           icon: 'success',
           confirmButtonColor: '#239f99'
         }).then(() => {
@@ -297,29 +302,6 @@ export class KnowledgeBaseDetails implements OnInit {
     });
   }
 
-  getVersionAuthor(version: KBArticleVersion): string {
-    const author = version.changed_by;
-
-    if (!author) {
-      return 'Unknown';
-    }
-
-    if (typeof author === 'string') {
-      return author;
-    }
-
-    if (typeof author === 'object') {
-      return (
-        author.username ||
-        author.email ||
-        author.name ||
-        'Unknown'
-      );
-    }
-
-    return 'Unknown';
-  }
-
   // =======================================================
   // BACK
   // =======================================================
@@ -335,7 +317,7 @@ export class KnowledgeBaseDetails implements OnInit {
   // =======================================================
 
   editArticle(): void {
-    if (!this.article) {
+    if (this.isReadOnlyTeamMember || !this.article) {
       return;
     }
 
@@ -384,6 +366,7 @@ export class KnowledgeBaseDetails implements OnInit {
 
   async unpublishArticle(): Promise<void> {
     if (
+      this.isReadOnlyTeamMember ||
       !this.article ||
       this.unpublishing ||
       this.publishing
@@ -464,6 +447,7 @@ export class KnowledgeBaseDetails implements OnInit {
 
   async publishArticle(): Promise<void> {
     if (
+      this.isReadOnlyTeamMember ||
       !this.article ||
       this.publishing ||
       this.unpublishing

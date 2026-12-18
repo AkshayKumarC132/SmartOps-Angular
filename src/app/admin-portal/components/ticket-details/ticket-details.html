@@ -525,7 +525,7 @@
       </section>
 
       <!-- ATTACHMENTS -->
-      <section *ngIf="activeTab === 'files'" class="ticket-card content-card">
+      <section id="notification-target-files" *ngIf="activeTab === 'files'" class="ticket-card content-card">
 
         <div class="section-heading">
           <div class="section-icon">📎</div>
@@ -785,7 +785,7 @@
       </section>
 
       <!-- COMMENTS SECTION -->
-      <section *ngIf="activeTab === 'comments'" class="ticket-card content-card comments-section">
+      <section id="notification-target-comments" *ngIf="activeTab === 'comments'" class="ticket-card content-card comments-section">
         <div class="section-heading">
           <div class="section-icon">💬</div>
           <div>
@@ -847,7 +847,7 @@
       </section>
 
       <!-- INDIVIDUAL TICKET ACTIVITY TIMELINE -->
-      <section *ngIf="activeTab === 'activity'" class="ticket-card content-card ticket-activity-section">
+      <section id="notification-target-activity" *ngIf="activeTab === 'activity'" class="ticket-card content-card ticket-activity-section">
         <div class="section-heading">
           <div class="section-icon">◷</div>
           <div>

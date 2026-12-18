@@ -60,6 +60,7 @@
 
         <!-- EDIT -->
         <button
+          *ngIf="!isReadOnlyTeamMember"
           type="button"
           class="edit-button"
           (click)="editArticle()"
@@ -71,7 +72,7 @@
         <button
           type="button"
           class="unpublish-button"
-          *ngIf="isPublished()"
+          *ngIf="isPublished() && !isReadOnlyTeamMember"
           [disabled]="unpublishing || publishing"
           (click)="unpublishArticle()"
         >
@@ -86,7 +87,7 @@
         <button
           type="button"
           class="publish-button"
-          *ngIf="isDraft()"
+          *ngIf="isDraft() && !isReadOnlyTeamMember"
           [disabled]="publishing || unpublishing"
           (click)="publishArticle()"
         >
@@ -299,9 +300,6 @@
               {{ formatVersionDate(version.created_at) }}
             </span>
 
-            <span class="version-author">
-              By {{ getVersionAuthor(version) }}
-            </span>
 
           </button>
 
@@ -327,6 +325,7 @@
 
             <button
               type="button"
+              *ngIf="!isReadOnlyTeamMember"
               class="restore-version-button"
               [disabled]="restoringVersion"
               (click)="restoreVersion(selectedVersion)"

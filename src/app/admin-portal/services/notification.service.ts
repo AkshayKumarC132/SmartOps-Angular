@@ -634,8 +634,23 @@ export class NotificationService {
         ticketId !== null
       ) {
 
+        const action = String(notification.action || '')
+          .replace(/[()\"',]/g, '')
+          .trim()
+          .toUpperCase();
+
+        // Route directly to the section related to this activity.
+        const target = action.includes('COMMENT')
+          ? 'comments'
+          : action.includes('ATTACHMENT')
+            ? 'files'
+            : action.includes('CREATED') || action.includes('STATUS') ||
+              action.includes('ASSIGN')
+              ? 'activity'
+              : 'details';
+
         window.location.href =
-          `/ticket/${ticketId}`;
+          `/ticket/${ticketId}#${target}`;
       }
     });
   }

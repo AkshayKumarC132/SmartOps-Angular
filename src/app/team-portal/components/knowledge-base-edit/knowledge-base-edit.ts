@@ -19,6 +19,7 @@ import {
   FormsModule
 } from '@angular/forms';
 import Swal from 'sweetalert2';
+import { AuthService } from '../../services/auth.service';
 
 import {
   environment
@@ -141,7 +142,9 @@ export class KnowledgeBaseEdit implements OnInit {
 
     private http: HttpClient,
 
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+
+    private authService: AuthService
 
   ) {}
 
@@ -151,6 +154,17 @@ export class KnowledgeBaseEdit implements OnInit {
   // =======================================================
 
   ngOnInit(): void {
+
+    // Team Members have read-only Knowledge Base access.
+    if (this.authService.isTeamMember()) {
+      const articleId = this.route.snapshot.paramMap.get('id');
+      if (articleId) {
+        this.router.navigate(['/team-member/knowledge-base', articleId]);
+      } else {
+        this.router.navigate(['/team-member/knowledge-base']);
+      }
+      return;
+    }
 
     const articleId =
       this.route.snapshot.paramMap.get('id');

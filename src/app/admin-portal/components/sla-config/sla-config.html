@@ -476,7 +476,7 @@
             <div class="duration-select">
               <select id="responseHours" [(ngModel)]="responseHours" name="responseHours"
                 [disabled]="saving" aria-label="Response time hours">
-                <option *ngFor="let hour of hourOptions" [ngValue]="hour">{{ hour }}</option>
+                <option *ngFor="let hour of responseHourOptions" [ngValue]="hour">{{ hour }}</option>
               </select>
               <span>Hours</span>
             </div>
@@ -488,17 +488,24 @@
               <span>Minutes</span>
             </div>
           </div>
-          <small>Select the response target in hours and minutes.</small>
+          <small>Select the response target in hours and minutes (maximum 24 hours).</small>
         </div>
 
         <!-- RESOLUTION TIME PICKER -->
         <div class="form-group duration-group">
           <label>Resolution Time</label>
-          <div class="duration-picker">
+          <div class="duration-picker duration-picker-three">
+            <div class="duration-select">
+              <select id="resolutionDays" [(ngModel)]="resolutionDays" name="resolutionDays"
+                [disabled]="saving" aria-label="Resolution time days">
+                <option *ngFor="let day of resolutionDayOptions" [ngValue]="day">{{ day }}</option>
+              </select>
+              <span>Days</span>
+            </div>
             <div class="duration-select">
               <select id="resolutionHours" [(ngModel)]="resolutionHours" name="resolutionHours"
                 [disabled]="saving" aria-label="Resolution time hours">
-                <option *ngFor="let hour of hourOptions" [ngValue]="hour">{{ hour }}</option>
+                <option *ngFor="let hour of resolutionHourOptions" [ngValue]="hour">{{ hour }}</option>
               </select>
               <span>Hours</span>
             </div>
@@ -510,7 +517,7 @@
               <span>Minutes</span>
             </div>
           </div>
-          <small>Select the resolution target in hours and minutes.</small>
+          <small>Select the resolution target in days, hours and minutes (maximum 30 days).</small>
         </div>
 
         <!-- FORM ERROR -->

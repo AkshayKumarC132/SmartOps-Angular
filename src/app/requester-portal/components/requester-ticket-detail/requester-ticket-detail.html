@@ -18,7 +18,7 @@
     </header>
 
     <div class="detail-grid">
-      <main>
+      <main id="notification-target-details">
         <section class="panel">
           <h2>{{ editing ? 'Edit Ticket Details' : 'Description' }}</h2>
 
@@ -132,7 +132,7 @@
           </section>
         </section>
 
-        <section class="panel">
+        <section id="notification-target-files" class="panel">
           <div class="panel-head">
             <h2>Attachments</h2>
             <label class="upload" *ngIf="canUploadAttachments">
@@ -148,7 +148,7 @@
           <p class="field-hint" *ngIf="canUploadAttachments">Up to 3 files per upload, 10 MB each, and 5 attachments per ticket.</p>
         </section>
 
-        <section class="panel">
+        <section id="notification-target-comments" class="panel">
           <h2>Comments</h2>
           <form class="comment-form" (ngSubmit)="addComment()">
             <textarea name="comment" [(ngModel)]="comment" rows="3" maxlength="2000" placeholder="Write a comment…" required></textarea>

@@ -1444,6 +1444,7 @@ onEscapeKey(event: Event): void {
         this.setCurrentTeam();
         this.resolveAssignedUserName();
         this.resolveCreatedByName();
+        this.applyNotificationTarget();
 
         this.loading = false;
         this.cdr.detectChanges();
@@ -1479,6 +1480,28 @@ onEscapeKey(event: Event): void {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** Scroll to the ticket section linked by the notification. */
+  private applyNotificationTarget(): void {
+    const fragment = String(this.route.snapshot.fragment || '').toLowerCase();
+    const targetId = fragment === 'comments'
+      ? 'notification-target-comments'
+      : fragment === 'files' || fragment === 'attachments'
+        ? 'notification-target-files'
+        : fragment === 'activity'
+          ? 'notification-target-details'
+          : fragment === 'details'
+            ? 'notification-target-details'
+            : '';
+    if (!targetId) return;
+
+    setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, 100);
   }
 
   // ============================================

@@ -1209,3 +1209,5 @@
   .duration-select { padding: 0 8px; gap: 5px; }
   .duration-select span { font-size: 11px; }
 }
+
+.duration-picker-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }

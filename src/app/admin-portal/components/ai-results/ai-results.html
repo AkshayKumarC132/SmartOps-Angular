@@ -133,6 +133,9 @@
               <span aria-hidden="true">↗</span>
               {{ getTicketLabel(item) }}
             </a>
+            <span class="ai-result-id" [attr.title]="'AI Result ID: ' + item.id">
+              AI Result ID: {{ item.id }}
+            </span>
           </div>
         </div>
 
@@ -237,7 +240,9 @@
           </div>
         </header>
         <p class="analysis-error" *ngIf="evidenceError[item.id]">{{ evidenceError[item.id] }}</p>
-        <div class="analysis-loading" *ngIf="evidenceLoading[item.id]">Analyzing recommendation evidence…</div>
+        <div class="analysis-loading" *ngIf="evidenceLoading[item.id]">
+          {{ evidenceRecovering[item.id] ? 'Checking saved evidence result…' : 'Analyzing recommendation evidence…' }}
+        </div>
         <pre class="analysis-json" *ngIf="evidenceByResult[item.id]">{{ evidenceByResult[item.id] | json }}</pre>
       </section>
 

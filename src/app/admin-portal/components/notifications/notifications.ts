@@ -327,10 +327,20 @@ export class Notifications implements OnInit, OnDestroy {
       return;
     }
 
-    void this.router.navigate([
-      '/ticket',
-      ticketId
-    ]);
+    const action = String(notification.action || '')
+      .replace(/[()\"',]/g, '')
+      .trim()
+      .toUpperCase();
+    const fragment = action.includes('COMMENT')
+      ? 'comments'
+      : action.includes('ATTACHMENT')
+        ? 'files'
+        : action.includes('CREATED') || action.includes('STATUS') ||
+          action.includes('ASSIGN')
+          ? 'activity'
+          : 'details';
+
+    void this.router.navigate(['/ticket', ticketId], { fragment });
   }
 
   // =========================================================

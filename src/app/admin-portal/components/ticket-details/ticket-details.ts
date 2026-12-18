@@ -1419,6 +1419,7 @@ onEscapeKey(event: Event): void {
         this.setEditValuesFromTicket();
         this.setCurrentAssignee();
         this.setCurrentTeam();
+        this.applyNotificationTarget();
 
         this.loading = false;
         this.cdr.detectChanges();
@@ -1454,6 +1455,25 @@ onEscapeKey(event: Event): void {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  /** Select and scroll to the section requested by a notification link. */
+  private applyNotificationTarget(): void {
+    const fragment = String(this.route.snapshot.fragment || '').toLowerCase();
+    const targetMap: Record<string, 'comments' | 'files' | 'activity'> = {
+      comments: 'comments',
+      files: 'files',
+      attachments: 'files',
+      activity: 'activity'
+    };
+    const target = targetMap[fragment];
+    if (!target) return;
+
+    this.setActiveTab(target);
+    setTimeout(() => {
+      const element = document.getElementById(`notification-target-${target}`);
+      element?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
   }
 
   // ============================================

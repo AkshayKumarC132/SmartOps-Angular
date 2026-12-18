@@ -80,6 +80,7 @@ export class RequesterTicketDetail implements OnInit {
         this.ticket = ticket;
         this.loading = false;
         this.loadActivities();
+        this.applyNotificationTarget();
         this.cdr.detectChanges();
       },
       error: error => {
@@ -90,6 +91,25 @@ export class RequesterTicketDetail implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private applyNotificationTarget(): void {
+    const fragment = String(this.route.snapshot.fragment || '').toLowerCase();
+    const targetId = fragment === 'comments'
+      ? 'notification-target-comments'
+      : fragment === 'files' || fragment === 'attachments'
+        ? 'notification-target-files'
+        : fragment === 'details' || fragment === 'activity'
+          ? 'notification-target-details'
+          : '';
+    if (!targetId) return;
+
+    setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }, 100);
   }
 
   loadTags(): void {

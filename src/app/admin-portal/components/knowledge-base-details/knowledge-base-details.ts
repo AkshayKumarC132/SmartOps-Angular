@@ -273,7 +273,7 @@ export class KnowledgeBaseDetails implements OnInit {
 
     const confirmation = await Swal.fire({
       title: `Restore Version ${version.version_number}?`,
-      text: 'The selected version will become the current article content. The current content will remain in version history.',
+      text: 'The selected version content will become the current article content, and the current content will be moved into that same version record. No new version will be created.',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Restore Version',
@@ -314,7 +314,7 @@ export class KnowledgeBaseDetails implements OnInit {
 
         void Swal.fire({
           title: 'Version Restored!',
-          text: `Version ${version.version_number} has been restored successfully.`,
+          text: `Version ${version.version_number} has been swapped with the current article content successfully.`,
           icon: 'success',
           confirmButtonColor: '#239f99'
         }).then(() => {
@@ -359,29 +359,6 @@ export class KnowledgeBaseDetails implements OnInit {
       hour: '2-digit',
       minute: '2-digit'
     });
-  }
-
-  getVersionAuthor(version: KBArticleVersion): string {
-    const author = version.changed_by;
-
-    if (!author) {
-      return 'Unknown';
-    }
-
-    if (typeof author === 'string') {
-      return author;
-    }
-
-    if (typeof author === 'object') {
-      return (
-        author.username ||
-        author.email ||
-        author.name ||
-        'Unknown'
-      );
-    }
-
-    return 'Unknown';
   }
 
   // =======================================================

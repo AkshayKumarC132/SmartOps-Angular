@@ -110,27 +110,32 @@ organizationPlan = 'Not configured';
   // SLA durations are elapsed time, not a time-of-day.
   responseHours = 0;
   responseMinutes = 0;
+  resolutionDays = 0;
   resolutionHours = 0;
   resolutionMinutes = 0;
-  readonly hourOptions = Array.from({ length: 721 }, (_, i) => i);
+  readonly responseHourOptions = Array.from({ length: 25 }, (_, i) => i);
+  readonly resolutionDayOptions = Array.from({ length: 31 }, (_, i) => i);
+  readonly resolutionHourOptions = Array.from({ length: 24 }, (_, i) => i);
   readonly minuteOptions = Array.from({ length: 60 }, (_, i) => i);
 
   private setDurationPicker(value: string, field: 'response' | 'resolution'): void {
     const text = String(value || '').toLowerCase();
-    const days = Number(text.match(/(\\d+)\\s*d/)?.[1] || 0);
-    const hours = Number(text.match(/(\\d+)\\s*h/)?.[1] || 0);
-    const minutes = Number(text.match(/(\\d+)\\s*m/)?.[1] || 0);
+    const days = Number(text.match(/(\d+)\s*d/)?.[1] || 0);
+    const hours = Number(text.match(/(\d+)\s*h/)?.[1] || 0);
+    const minutes = Number(text.match(/(\d+)\s*m/)?.[1] || 0);
     if (field === 'response') {
-      this.responseHours = days * 24 + hours;
-      this.responseMinutes = minutes;
+      this.responseHours = Math.min(24, days * 24 + hours);
+      this.responseMinutes = Math.min(59, minutes);
     } else {
-      this.resolutionHours = days * 24 + hours;
-      this.resolutionMinutes = minutes;
+      const totalHours = days * 24 + hours;
+      this.resolutionDays = Math.min(30, Math.floor(totalHours / 24));
+      this.resolutionHours = Math.min(23, totalHours % 24);
+      this.resolutionMinutes = Math.min(59, minutes);
     }
   }
 
-  private buildDuration(hours: number, minutes: number): string {
-    return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '']
+  private buildDuration(days: number, hours: number, minutes: number): string {
+    return [days ? `${days}d` : '', hours ? `${hours}h` : '', minutes ? `${minutes}m` : '']
       .filter(Boolean).join(' ');
   }
 
@@ -484,7 +489,7 @@ loadOrganizationInfo(): void {
     };
 
     this.responseHours = this.responseMinutes = 0;
-    this.resolutionHours = this.resolutionMinutes = 0;
+    this.resolutionDays = this.resolutionHours = this.resolutionMinutes = 0;
     this.successMessage = '';
     this.errorMessage = '';
 
@@ -519,7 +524,7 @@ loadOrganizationInfo(): void {
     };
 
     this.responseHours = this.responseMinutes = 0;
-    this.resolutionHours = this.resolutionMinutes = 0;
+    this.resolutionDays = this.resolutionHours = this.resolutionMinutes = 0;
     this.successMessage = '';
     this.errorMessage = '';
 
@@ -600,8 +605,17 @@ loadOrganizationInfo(): void {
     }
 
     // Validate selected elapsed-time durations.
-    const responseDuration = this.buildDuration(this.responseHours, this.responseMinutes);
-    const resolutionDuration = this.buildDuration(this.resolutionHours, this.resolutionMinutes);
+    const responseDuration = this.buildDuration(0, this.responseHours, this.responseMinutes);
+    const resolutionDuration = this.buildDuration(this.resolutionDays, this.resolutionHours, this.resolutionMinutes);
+
+    if (this.responseHours === 24 && this.responseMinutes > 0) {
+      this.errorMessage = 'Response time cannot exceed 24 hours.';
+      return;
+    }
+    if (this.resolutionDays === 30 && (this.resolutionHours > 0 || this.resolutionMinutes > 0)) {
+      this.errorMessage = 'Resolution time cannot exceed 30 days.';
+      return;
+    }
 
     if (!responseDuration) {
       this.errorMessage = 'Select a response time greater than zero.';

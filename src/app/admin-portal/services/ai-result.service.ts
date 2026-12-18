@@ -193,7 +193,9 @@ export class AIResultService {
       `${this.baseUrl}${id}/evidence/${refresh ? '?refresh=true' : ''}`
     ).pipe(
 
-      timeout(60000),
+      // Evidence assessment can take longer than a normal API request.
+      // If the connection still fails, the component checks the persisted result.
+      timeout(180000),
 
       tap(response => {
         console.log(

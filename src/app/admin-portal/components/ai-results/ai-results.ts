@@ -7,7 +7,7 @@ import {
   OnInit
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { finalize, take } from 'rxjs';
+import { catchError, finalize, of, switchMap, take, timer, throwError } from 'rxjs';
 import Swal from 'sweetalert2';
 import {
   AIResult,
@@ -45,6 +45,7 @@ export class AiResults implements OnInit {
   evidenceByResult: Record<number, unknown> = {};
   evaluationByResult: Record<number, unknown> = {};
   evidenceLoading: Record<number, boolean> = {};
+  evidenceRecovering: Record<number, boolean> = {};
   evaluationLoading: Record<number, boolean> = {};
   evidenceError: Record<number, string> = {};
   evaluationError: Record<number, string> = {};
@@ -203,36 +204,98 @@ constructor(
   // --------------------------------------------------
 
   analyzeEvidence(item: AIResult): void {
+    this.loadEvidence(item, true);
+  }
+
+  /**
+   * Runs evidence analysis through the existing endpoint.
+   * If the long-running request times out or its connection is interrupted,
+   * make one non-refresh request to retrieve the result already persisted by
+   * the backend. No backend endpoint or processing behavior is changed.
+   */
+  private loadEvidence(item: AIResult, clearPrevious: boolean): void {
     if (this.evidenceLoading[item.id]) return;
+
     this.evidenceLoading[item.id] = true;
+    this.evidenceRecovering[item.id] = false;
     this.evidenceError[item.id] = '';
-    delete this.evidenceByResult[item.id];
+    if (clearPrevious) {
+      delete this.evidenceByResult[item.id];
+    }
     this.evidenceVisible[item.id] = true;
     this.cdr.markForCheck();
 
-    // Ask the existing endpoint to refresh instead of showing a cached response.
     this.aiResultService.getEvidence(item.id, true).pipe(
+      switchMap(response => of({ response, recovered: false })),
       take(1),
+      // The original request can fail after the server has saved its result.
+      // Wait briefly, then ask the existing endpoint for its saved response.
+      catchError(primaryError => {
+        this.evidenceRecovering[item.id] = true;
+        this.cdr.markForCheck();
+        return timer(1500).pipe(
+          switchMap(() => this.aiResultService.getEvidence(item.id, false)),
+          take(1),
+          switchMap(response => this.isEvidenceResponse(response)
+            ? of({ response, recovered: true })
+            : throwError(() => ({ primaryError, recoveryError: 'No persisted evidence payload was returned.' }))
+          ),
+          catchError(recoveryError => throwError(() => ({ primaryError, recoveryError })))
+        );
+      }),
       finalize(() => {
         this.evidenceLoading[item.id] = false;
+        this.evidenceRecovering[item.id] = false;
         this.cdr.markForCheck();
       })
     ).subscribe({
-      next: response => {
-        this.evidenceByResult[item.id] = response;
+      next: result => {
+        // Normal responses are wrapped below for consistent handling.
+        const recovered = result.recovered;
+        const payload = result.response;
+
+        if (this.isEvidenceResponse(payload)) {
+          this.evidenceByResult[item.id] = payload;
+          this.evidenceError[item.id] = recovered
+            ? 'The original connection was interrupted, but the saved evidence score was recovered successfully.'
+            : '';
+        } else {
+          this.evidenceError[item.id] = 'The evidence response was received, but it does not contain a recognizable evidence result.';
+        }
         this.cdr.markForCheck();
       },
-      error: (error: HttpErrorResponse) => {
-        this.evidenceError[item.id] = this.getApiErrorMessage(
-          error,
-          error.status === 403
-            ? 'Evidence analysis is not permitted for this account or AI is disabled.'
-            : 'Evidence analysis failed. Please try again.'
-        );
-        console.error('[AI Results] Evidence analysis failed:', error);
+      error: error => {
+        console.error('[AI Results] Evidence request and recovery failed:', error);
+        this.evidenceError[item.id] = this.getEvidenceRecoveryError(error);
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private isEvidenceResponse(value: unknown): boolean {
+    if (!value || typeof value !== 'object') return false;
+    const data = value as Record<string, unknown>;
+    return (
+      'overall_evidence_score' in data ||
+      'evidence_score' in data ||
+      'evidence_assessment' in data
+    );
+  }
+
+  private getEvidenceRecoveryError(error: unknown): string {
+    const wrapped = error && typeof error === 'object'
+      ? error as Record<string, unknown>
+      : {};
+    const primary = wrapped['primaryError'] as Record<string, unknown> | undefined;
+    const original = primary?.['originalError'] as Record<string, unknown> | undefined;
+    const status = Number(original?.['status'] ?? primary?.['status'] ?? 0);
+
+    if (status === 401) return 'Your session has expired. Please log in again.';
+    if (status === 403) return 'Evidence analysis is not permitted for this account or AI is disabled.';
+    if (status === 404) return 'The requested AI result was not found.';
+    if (status === 400) return 'This AI result does not contain valid data for evidence analysis.';
+
+    return 'The evidence request was interrupted and no saved evidence result could be retrieved. The backend may still have completed processing; please retry in a moment.';
   }
 
   evaluateAIResult(item: AIResult): void {
@@ -271,26 +334,7 @@ constructor(
   }
 
   rerunEvidence(item: AIResult): void {
-    if (this.evidenceLoading[item.id]) return;
-    this.evidenceLoading[item.id] = true;
-    this.evidenceError[item.id] = '';
-    this.evidenceVisible[item.id] = true;
-    this.aiResultService.getEvidence(item.id, true).pipe(
-      take(1),
-      finalize(() => {
-        this.evidenceLoading[item.id] = false;
-        this.cdr.markForCheck();
-      })
-    ).subscribe({
-      next: response => {
-        this.evidenceByResult[item.id] = response;
-        this.cdr.markForCheck();
-      },
-      error: (error: HttpErrorResponse) => {
-        this.evidenceError[item.id] = this.getApiErrorMessage(error, 'Unable to refresh evidence analysis.');
-        this.cdr.markForCheck();
-      }
-    });
+    this.loadEvidence(item, true);
   }
 
   rerunEvaluation(item: AIResult): void {
