@@ -304,76 +304,64 @@ signOutCurrentSession(): void {
 
 
   // REVOKE ALL SESSIONS
-  revokeAllSessions(): void {
+revokeAllSessions(): void {
 
-    Swal.fire({
+  Swal.fire({
+    title: 'Revoke All Sessions?',
+    text: 'All active sessions will be logged out.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#dc2626',
+    cancelButtonColor: '#6b7280',
+    confirmButtonText: 'Yes, Revoke All',
+    cancelButtonText: 'Cancel',
+    reverseButtons: true
+  }).then((result) => {
 
-      title: 'Revoke All Sessions?',
-      text: 'All active sessions, including your current session, will be logged out.',
-      icon: 'warning',
+    if (!result.isConfirmed) {
+      return;
+    }
 
-      showCancelButton: true,
+    this.settingsService.revokeAllSessions().subscribe({
 
-      confirmButtonColor: '#dc2626',
-      cancelButtonColor: '#6b7280',
+      next: (response: any) => {
 
-      confirmButtonText: 'Yes, Revoke All',
-      cancelButtonText: 'Cancel',
+        this.sessions = [];
+        this.totalSessions = 0;
+        this.sessionsLoaded = true;
 
-      reverseButtons: true
+        Swal.fire({
+          title: 'Success!',
+          text: response.Message || 'All sessions revoked successfully.',
+          icon: 'success',
+          confirmButtonColor: '#20a39e'
+        }).then(() => {
+          this.authService.logout();
+          window.location.href = '/login';
+        });
 
-    }).then((result) => {
+      },
 
-      if (result.isConfirmed) {
+      error: (error: HttpErrorResponse) => {
 
-        this.settingsService.revokeAllSessions()
-          .subscribe({
+        console.error('Revoke all sessions failed:', error);
 
-            next: (response: any) => {
-
-              Swal.fire({
-
-                title: 'Success!',
-                text: response.Message ||
-                  'All sessions revoked successfully.',
-                icon: 'success',
-
-                confirmButtonColor: '#20a39e'
-
-              }).then(() => {
-
-                this.authService.logout();
-
-              });
-
-            },
-
-            error: (error: HttpErrorResponse) => {
-
-              console.error(
-                'Revoke all sessions failed:',
-                error
-              );
-
-              Swal.fire({
-
-                title: 'Error!',
-                text:
-                  error.error?.Message ||
-                  error.error?.Error ||
-                  'Unable to revoke all sessions.',
-                icon: 'error'
-
-              });
-
-            }
-
-          });
+        Swal.fire({
+          title: 'Error!',
+          text:
+            error.error?.Message ||
+            error.error?.Error ||
+            error.error?.detail ||
+            'Unable to revoke all sessions.',
+          icon: 'error'
+        });
 
       }
 
     });
-  }
+
+  });
+}
 
   // CHANGE TAB
   setTab(

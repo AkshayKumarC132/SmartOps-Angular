@@ -1,11 +1,20 @@
+
 import { environment } from '../../../../environments/environment';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {HttpClient,HttpErrorResponse,HttpHeaders} from '@angular/common/http';
-import { RouterLink, Router} from '@angular/router';
-import {OrganizationRequestService,type OrganizationRequest} from '../../services/organization-request';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpHeaders
+} from '@angular/common/http';
+import { RouterLink, Router } from '@angular/router';
+import {
+  OrganizationRequestService,
+  type OrganizationRequest
+} from '../../services/organization-request';
 import { AuthService } from '../../services/auth';
 import Swal from 'sweetalert2';
+
 interface DashboardStats {
   total_organizations: number;
   total_users: number;
@@ -41,6 +50,13 @@ interface RecentTicket {
   styleUrl: './dashboard.css'
 })
 export class Dashboard implements OnInit {
+
+  // Logged-in user details
+  user: any = null;
+
+  // Dynamic last updated time
+  dashboardLastUpdated: Date | null = null;
+
   stats: DashboardStats | null = null;
   loadingStats = true;
   statsError = '';
@@ -52,6 +68,7 @@ export class Dashboard implements OnInit {
   recentTickets: RecentTicket[] = [];
   recentTicketsLoading = true;
   recentTicketsError = '';
+
   pendingRequests: OrganizationRequest[] = [];
   pendingRequestsLoading = true;
   pendingRequestsError = '';
@@ -73,53 +90,71 @@ export class Dashboard implements OnInit {
     private readonly router: Router
   ) {}
 
+  // Initial dashboard loading
   ngOnInit(): void {
+    this.user = this.authService.getUser();
     this.refreshDashboard();
   }
 
+  // Dynamic logged-in username
+  get username(): string {
+    const currentUser = this.authService.getUser() || this.user;
+
+    return (
+      currentUser?.username ||
+      currentUser?.Username ||
+      currentUser?.user_name ||
+      currentUser?.userName ||
+      'Super Admin'
+    );
+  }
+
+  // Refresh all dashboard sections
   refreshDashboard(): void {
     this.loadDashboardStats();
     this.loadOrganizations();
     this.loadRecentTickets();
     this.loadPendingRequests();
- }
+  }
 
+  // Switch to Admin Dashboard
+  switchToAdmin(): void {
+    Swal.fire({
+      title: 'Switch to Admin?',
+      text: 'Are you sure you want to switch to the Admin Dashboard?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, switch',
+      cancelButtonText: 'Stay in Super Admin',
+      confirmButtonColor: '#6655e8',
+      cancelButtonColor: '#64748b',
+      reverseButtons: true,
+      allowOutsideClick: false
+    }).then((result) => {
 
-switchToAdmin(): void {
-  Swal.fire({
-    title: 'Switch to Admin?',
-    text: 'Are you sure you want to switch to the Admin Dashboard?',
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonText: 'Yes, switch',
-    cancelButtonText: 'Stay in Super Admin',
-    confirmButtonColor: '#6655e8',
-    cancelButtonColor: '#64748b',
-    reverseButtons: true,
-    allowOutsideClick: false
-  }).then((result) => {
+      if (result.isConfirmed) {
+        this.statsError = '';
 
-    if (result.isConfirmed) {
-      this.statsError = '';
+        this.authService.switchSessionContext('ADMIN').subscribe({
+          next: () => {
+            this.router.navigateByUrl('/dashboard');
+          },
+          error: (error: HttpErrorResponse) => {
+            this.statsError =
+              error.error?.Error ||
+              error.error?.detail ||
+              'Admin access requires an assigned active organization and Admin role.';
 
-      this.authService.switchSessionContext('ADMIN').subscribe({
-        next: () => {
-          this.router.navigateByUrl('/dashboard');
-        },
-        error: (error: HttpErrorResponse) => {
-          this.statsError =
-            error.error?.Error ||
-            error.error?.detail ||
-            'Admin access requires an assigned active organization and Admin role.';
+            this.cdr.detectChanges();
+          }
+        });
+      }
 
-          this.cdr.detectChanges();
-        }
-      });
-    }
+    });
+  }
 
-  });
-}
-loadDashboardStats(): void {
+  // Load dashboard statistics
+  loadDashboardStats(): void {
     this.loadingStats = true;
     this.statsError = '';
 
@@ -135,6 +170,7 @@ loadDashboardStats(): void {
 
     this.http.get<DashboardStats>(this.statsApiUrl, { headers }).subscribe({
       next: (data) => {
+
         this.stats = {
           total_organizations: Number(data.total_organizations ?? 0),
           total_users: Number(data.total_users ?? 0),
@@ -142,12 +178,18 @@ loadDashboardStats(): void {
           open_tickets: Number(data.open_tickets ?? 0),
           urgent_tickets: Number(data.urgent_tickets ?? 0),
           pending_requests:
-            data.pending_requests == null ? null : Number(data.pending_requests)
+            data.pending_requests == null
+              ? null
+              : Number(data.pending_requests)
         };
+
+        // Update timestamp after successful statistics response
+        this.dashboardLastUpdated = new Date();
 
         this.loadingStats = false;
         this.cdr.detectChanges();
       },
+
       error: (error: HttpErrorResponse) => {
         this.stats = null;
         this.loadingStats = false;
@@ -157,6 +199,7 @@ loadDashboardStats(): void {
     });
   }
 
+  // Load organizations
   loadOrganizations(): void {
     this.organizationsLoading = true;
     this.organizationsError = '';
@@ -173,15 +216,18 @@ loadDashboardStats(): void {
 
     this.http.get<Organization[]>(this.organizationsApiUrl, { headers }).subscribe({
       next: (data) => {
+
         if (Array.isArray(data)) {
           this.organizations = data;
         } else {
-          this.organizationsError = 'Unexpected organizations API response.';
+          this.organizationsError =
+            'Unexpected organizations API response.';
         }
 
         this.organizationsLoading = false;
         this.cdr.detectChanges();
       },
+
       error: (error: HttpErrorResponse) => {
         this.organizationsLoading = false;
         this.organizationsError = this.getErrorMessage(error, 'organizations');
@@ -190,6 +236,7 @@ loadDashboardStats(): void {
     });
   }
 
+  // Load recent tickets
   loadRecentTickets(): void {
     this.recentTicketsLoading = true;
     this.recentTicketsError = '';
@@ -206,45 +253,59 @@ loadDashboardStats(): void {
 
     this.http.get<RecentTicket[]>(this.recentTicketsApiUrl, { headers }).subscribe({
       next: (data) => {
+
         if (Array.isArray(data)) {
           this.recentTickets = data;
         } else {
-          this.recentTicketsError = 'Unexpected recent tickets API response.';
+          this.recentTicketsError =
+            'Unexpected recent tickets API response.';
         }
 
         this.recentTicketsLoading = false;
         this.cdr.detectChanges();
       },
+
       error: (error: HttpErrorResponse) => {
         this.recentTicketsLoading = false;
-        this.recentTicketsError = this.getErrorMessage(error, 'recent tickets');
+        this.recentTicketsError =
+          this.getErrorMessage(error, 'recent tickets');
+
         this.cdr.detectChanges();
       }
     });
   }
-loadPendingRequests(): void {
-  this.pendingRequestsLoading = true;
-  this.pendingRequestsError = '';
 
-  this.organizationRequestService.getRequests().subscribe({
-    next: requests => {
-      this.pendingRequests = requests.filter(
-        request => request.status === 'PENDING'
-      );
-      this.pendingRequestsLoading = false;
-      this.cdr.detectChanges();
-    },
-    error: (error: HttpErrorResponse) => {
-      this.pendingRequests = [];
-      this.pendingRequestsLoading = false;
-      this.pendingRequestsError = this.getErrorMessage(
-        error,
-        'pending organization requests'
-      );
-      this.cdr.detectChanges();
-    }
-  });
-}
+  // Load pending organization requests
+  loadPendingRequests(): void {
+    this.pendingRequestsLoading = true;
+    this.pendingRequestsError = '';
+
+    this.organizationRequestService.getRequests().subscribe({
+      next: (requests) => {
+
+        this.pendingRequests = requests.filter(
+          request => request.status === 'PENDING'
+        );
+
+        this.pendingRequestsLoading = false;
+        this.cdr.detectChanges();
+      },
+
+      error: (error: HttpErrorResponse) => {
+        this.pendingRequests = [];
+        this.pendingRequestsLoading = false;
+
+        this.pendingRequestsError = this.getErrorMessage(
+          error,
+          'pending organization requests'
+        );
+
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // Get authentication headers
   private getHeaders(): HttpHeaders | null {
     const token = localStorage.getItem('access_token');
 
@@ -257,7 +318,12 @@ loadPendingRequests(): void {
     });
   }
 
-  private getErrorMessage(error: HttpErrorResponse, resource: string): string {
+  // Handle API errors
+  private getErrorMessage(
+    error: HttpErrorResponse,
+    resource: string
+  ): string {
+
     if (error.status === 401) {
       return 'Session expired. Please log in again.';
     }
@@ -272,4 +338,5 @@ loadPendingRequests(): void {
 
     return `Unable to load ${resource}.`;
   }
+
 }

@@ -1,10 +1,13 @@
 
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Ticket, TicketService } from '../services/ticket';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+
+import { Ticket, TicketService } from '../services/ticket';
+import { TicketRefreshService } from '../services/ticket-refresh.service';
 
 @Component({
   selector: 'app-tickets',
@@ -13,7 +16,8 @@ import { RouterLink } from '@angular/router';
   templateUrl: './tickets.html',
   styleUrl: './tickets.css'
 })
-export class Tickets implements OnInit {
+export class Tickets implements OnInit, OnDestroy {
+
   tickets: Ticket[] = [];
   loading = false;
   error = '';
@@ -27,17 +31,35 @@ export class Tickets implements OnInit {
   statusOptions: string[] = [];
   priorityOptions: string[] = [];
 
-  // Pagination
   currentPage = 1;
   pageSize = 10;
 
+  private refreshSubscription?: Subscription;
+  private refreshPending = false;
+
   constructor(
     private readonly ticketService: TicketService,
+    private readonly ticketRefreshService: TicketRefreshService,
     private readonly cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadTickets();
+
+    this.refreshSubscription =
+      this.ticketRefreshService.refresh$.subscribe(() => {
+        console.log('Ticket refresh event received');
+
+        if (this.loading) {
+          this.refreshPending = true;
+        } else {
+          this.loadTickets();
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.refreshSubscription?.unsubscribe();
   }
 
   get filteredTickets(): Ticket[] {
@@ -107,6 +129,7 @@ export class Tickets implements OnInit {
 
   loadTickets(): void {
     if (this.loading) {
+      this.refreshPending = true;
       return;
     }
 
@@ -119,20 +142,33 @@ export class Tickets implements OnInit {
 
         if (Array.isArray(tickets)) {
           this.tickets = tickets;
-          this.currentPage = 1;
           this.updateFilterOptions();
+
+          if (this.currentPage > this.totalPages) {
+            this.currentPage = Math.max(1, this.totalPages);
+          }
         } else {
           this.error = 'Unexpected response from the tickets API.';
         }
 
         this.cdr.detectChanges();
+        this.processPendingRefresh();
       },
       error: (error: unknown) => {
         this.loading = false;
         this.error = this.getErrorMessage(error);
+
         this.cdr.detectChanges();
+        this.processPendingRefresh();
       }
     });
+  }
+
+  private processPendingRefresh(): void {
+    if (this.refreshPending) {
+      this.refreshPending = false;
+      this.loadTickets();
+    }
   }
 
   onFiltersChanged(): void {

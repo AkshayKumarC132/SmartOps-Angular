@@ -931,8 +931,10 @@
 
 /* Page spacing */
 .organizations-page {
-  padding: 24px 28px;
+  padding: 8px 12px;
   font-size: 14px;
+  min-height: 0;
+  height: 100%;
 }
 
 /* Page heading */
@@ -996,10 +998,17 @@
 }
 
 /* Table header */
-.organizations-table .table-header {
-  min-height: 50px;
+.organizations-table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  background: #ffffff;
 }
-
 .organizations-table .table-header > div {
   font-size: 13px;
   font-weight: 600;
@@ -1036,8 +1045,9 @@
 
 /* Pagination */
 .pagination-container {
-  min-height: 66px;
-  padding: 14px 20px;
+  min-height: 45px;
+  padding: 6px 10px;
+  margin: 0;
 }
 
 .pagination-info {

@@ -1,9 +1,12 @@
 
 :host {
   display: block;
+  width: 100%;
   min-width: 0;
+  min-height: 0;
   color: #111827;
   font-family: Inter, Arial, sans-serif;
+  box-sizing: border-box;
 }
 
 .tickets-page {
@@ -11,40 +14,47 @@
   --ticket-muted: #64748b;
 
   box-sizing: border-box;
+  width: 100%;
   min-height: 100%;
-  padding: 20px 30px 30px;
+  padding: 4px 6px;
+  margin: 0;
   background: #f4f5f7;
 }
 
+/* Page heading */
 .tickets-heading {
-  margin-bottom: 22px;
+  margin-bottom: 9px;
 }
 
 .tickets-heading h1 {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1.2;
 }
 
 .tickets-heading h1 svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
 }
 
 .tickets-heading p {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   color: var(--ticket-muted);
-  font-size: 13px;
+  font-size: 12px;
 }
 
+/* Search and filters */
 .ticket-filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(3, minmax(120px, 15%));
-  gap: 10px;
-  margin-bottom: 18px;
+  gap: 8px;
+  margin-bottom: 8px;
+  align-items: center;
 }
 
 .ticket-search {
@@ -68,14 +78,16 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 38px;
+  height: 38px;
   padding: 7px 11px;
   border: 1px solid var(--ticket-border);
   border-radius: 7px;
+  outline: none;
   background: #fff;
-  color: inherit;
+  color: #263445;
   font: inherit;
-  font-size: 13px;
+  font-size: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .ticket-search input {
@@ -86,35 +98,82 @@
   color: var(--ticket-muted);
 }
 
-/* Main table card */
-.ticket-card {
-  overflow: hidden;
-  border: 1px solid var(--ticket-border);
-  border-radius: 10px;
-  background: #fff;
+.ticket-search input:focus,
+.ticket-filters select:focus {
+  border-color: #0f766e;
+  box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.10);
 }
 
-/* Vertical scrolling table */
+/* Main ticket card */
+.ticket-card {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--ticket-border);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 2px 7px rgba(20, 40, 70, 0.04);
+}
+
+/* Table scrolling */
 .ticket-table-wrap {
   width: 100%;
-  max-height: 390px;
+  max-height: calc(100vh - 250px);
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: auto;
   background: #fff;
 }
 
 .ticket-table {
   width: 100%;
+  min-width: 850px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  font-size: 13px;
+  font-size: 12px;
 }
 
+/* Table column widths */
+.ticket-table th:nth-child(1),
+.ticket-table td:nth-child(1) {
+  width: 12%;
+}
+
+.ticket-table th:nth-child(2),
+.ticket-table td:nth-child(2) {
+  width: 19%;
+}
+
+.ticket-table th:nth-child(3),
+.ticket-table td:nth-child(3) {
+  width: 19%;
+}
+
+.ticket-table th:nth-child(4),
+.ticket-table td:nth-child(4) {
+  width: 15%;
+}
+
+.ticket-table th:nth-child(5),
+.ticket-table td:nth-child(5) {
+  width: 12%;
+}
+
+.ticket-table th:nth-child(6),
+.ticket-table td:nth-child(6) {
+  width: 11%;
+}
+
+.ticket-table th:nth-child(7),
+.ticket-table td:nth-child(7) {
+  width: 12%;
+}
+
+/* Table cells */
 .ticket-table th,
 .ticket-table td {
-  padding: 12px 13px;
-  border-bottom: 1px solid var(--ticket-border);
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5eaf0;
   text-align: left;
   vertical-align: middle;
   overflow-wrap: anywhere;
@@ -125,16 +184,22 @@
   top: 0;
   z-index: 2;
   height: 42px;
-  box-sizing: border-box;
   background: #f8fafc;
   color: var(--ticket-muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   white-space: nowrap;
+}
+
+.ticket-table td {
+  min-height: 49px;
+  color: #263445;
+  font-size: 12px;
 }
 
 .ticket-table tbody tr {
   background: #fff;
+  transition: background 0.15s ease;
 }
 
 .ticket-table tbody tr:hover {
@@ -145,13 +210,20 @@
   border-bottom: 0;
 }
 
+/* Ticket ID */
 .ticket-id {
   color: #0f766e;
   font-family: ui-monospace, monospace;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
+  text-underline-offset: 2px;
 }
 
+.ticket-id:hover {
+  color: #115e59;
+}
+
+/* Ticket name */
 .ticket-title {
   display: block;
   max-width: 32ch;
@@ -160,27 +232,39 @@
   white-space: nowrap;
 }
 
-.organization-badge,
-.status-badge {
-  display: inline-block;
-  padding: 4px 9px;
-  border: 1px solid var(--ticket-border);
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
+/* Organization name - plain text without box */
+.ticket-table td:nth-child(3) {
+  overflow: hidden;
 }
 
 .organization-badge {
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
-  white-space: nowrap;
+  display: inline;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #263445;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
+/* Status badges */
 .status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 25px;
+  padding: 3px 9px;
+  border: 1px solid var(--ticket-border);
+  border-radius: 999px;
   background: #e9edf1;
   color: #475569;
+  font-size: 10px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
@@ -202,10 +286,11 @@
   color: #166534;
 }
 
+/* Priority */
 .ticket-priority {
   color: var(--ticket-muted);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .ticket-priority[data-priority="medium"] {
@@ -221,6 +306,7 @@
   color: #b91c1c;
 }
 
+/* Created date */
 .ticket-date {
   color: var(--ticket-muted);
   white-space: nowrap;
@@ -228,26 +314,28 @@
 
 /* Empty state */
 .ticket-table .ticket-empty {
-  padding: 30px 15px;
+  padding: 25px 15px;
   color: var(--ticket-muted);
   text-align: center;
+  font-size: 12px;
 }
 
-/* Pagination footer inside the same card */
+/* Pagination */
 .ticket-pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 58px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--ticket-border);
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-top: 1px solid #e5eaf0;
   background: #fff;
+  box-sizing: border-box;
 }
 
 .pagination-info {
   color: var(--ticket-muted);
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -262,15 +350,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 9px;
+  min-width: 29px;
+  height: 29px;
+  padding: 0 8px;
   border: 1px solid var(--ticket-border);
   border-radius: 6px;
   background: #fff;
   color: #334155;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 11px;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -291,16 +379,16 @@
 }
 
 .page-button.previous-next {
-  padding: 0 11px;
+  padding: 0 10px;
 }
 
 /* Loading and error messages */
 .ticket-message {
-  padding: 14px;
+  padding: 12px;
   border: 1px solid var(--ticket-border);
   border-radius: 8px;
   background: #fff;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .ticket-error {
@@ -369,6 +457,10 @@
 
 /* Responsive */
 @media (max-width: 900px) {
+  .tickets-page {
+    padding: 6px 8px;
+  }
+
   .ticket-filters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -377,14 +469,18 @@
     grid-column: 1 / -1;
   }
 
-  .tickets-page {
-    padding: 18px 20px 24px;
+  .ticket-table-wrap {
+    max-height: calc(100vh - 280px);
   }
 }
 
 @media (max-width: 600px) {
   .tickets-page {
-    padding: 16px 12px;
+    padding: 6px;
+  }
+
+  .tickets-heading h1 {
+    font-size: 19px;
   }
 
   .ticket-filters {
@@ -406,3 +502,21 @@
     justify-content: flex-start;
   }
 }
+/* Extend ticket card to use available screen space */
+
+:host .tickets-page .ticket-card {
+  min-height: calc(100vh - 330px) !important;
+  display: flex;
+  flex-direction: column;
+}
+
+:host .tickets-page .ticket-table-wrap {
+  flex: 1 1 auto;
+  max-height: none !important;
+}
+
+:host .tickets-page .ticket-pagination {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+

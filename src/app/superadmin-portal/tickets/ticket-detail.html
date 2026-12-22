@@ -463,7 +463,9 @@
 
         <div>
           <dt>Team</dt>
-          <dd>{{ item.team ?? '—' }}</dd>
+          <dd>
+           {{ teamName || 'Not Assigned' }}
+          </dd>
         </div>
 
         <div>

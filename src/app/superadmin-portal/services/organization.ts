@@ -30,6 +30,7 @@ export interface OrganizationUser {
   organization_id: number | null;
 }
 
+
 export interface OrganizationTicket {
   id: number;
   ticket_id: string;
@@ -39,15 +40,20 @@ export interface OrganizationTicket {
   category?: string;
   priority: string;
   status: string;
-  assigned_to: number | null;
-  team: string | null;
+
+  // Match exact backend API field names
+  assigned_to_id: number | null;
+  team_id: number | null;
+
   organization_id?: number;
   organization_name?: string | null;
   requester?: string | null;
   created_by_id: number | null;
+
   assigned_to_username?: string | null;
   team_name?: string | null;
 }
+
 export interface TicketStatusOption {
   value: string;
   label: string;
@@ -73,6 +79,19 @@ export interface SuperuserTicketsResponse {
 
   Data: OrganizationTicket[];
 }
+export interface OrganizationTicketsResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: OrganizationTicket[];
+  status_options: TicketStatusOption[];
+  summary: {
+    total_tickets: number;
+    assigned_tickets: number;
+    unassigned_tickets: number;
+    open_tickets: number;
+  };
+}
 
 export interface PaginatedUsersResponse {
   count: number;
@@ -96,6 +115,12 @@ export interface OrganizationTeam {
   description: string;
   team_members: number[];
   team_member_details: TeamMember[];
+}
+export interface PaginatedTeamsResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: OrganizationTeam[];
 }
 export interface KBCategory {
   value: string;
@@ -153,6 +178,16 @@ export class OrganizationService {
       Authorization: `Bearer ${token}`
     });
   }
+  getOrganizationTickets(
+  organizationId: number,
+  page: number = 1,
+  pageSize: number = 10
+): Observable<OrganizationTicketsResponse> {
+  return this.http.get<OrganizationTicketsResponse>(
+    `${this.baseUrl}/super_admin_dashboard/organizations/${organizationId}/tickets/?page=${page}&page_size=${pageSize}`,
+    { headers: this.getHeaders() }
+  );
+}
 
   getOrganizations(): Observable<Organization[]> {
     return this.http.get<Organization[]>(
@@ -176,13 +211,15 @@ export class OrganizationService {
 }
 
   getOrganizationTeams(
-    organizationId: number
-  ): Observable<OrganizationTeam[]> {
-    return this.http.get<OrganizationTeam[]>(
-      `${this.baseUrl}/super_admin_dashboard/organizations/${organizationId}/teams/`,
-      { headers: this.getHeaders() }
-    );
-  }
+  organizationId: number,
+  page: number = 1,
+  pageSize: number = 10
+): Observable<PaginatedTeamsResponse> {
+  return this.http.get<PaginatedTeamsResponse>(
+    `${this.baseUrl}/super_admin_dashboard/organizations/${organizationId}/teams/?page=${page}&page_size=${pageSize}`,
+    { headers: this.getHeaders() }
+  );
+}
   getOrganizationUsers(
   organizationId: number
 ): Observable<OrganizationUser[]> {
