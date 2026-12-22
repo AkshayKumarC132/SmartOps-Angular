@@ -390,250 +390,345 @@
 
         </div>
 
-        <!-- TICKETS PAGINATION -->
-        <div class="kb-pagination"
-          *ngIf="filterTickets(page.tickets, page.usernames).length > 0">
+    <!-- TICKETS PAGINATION -->
+<div class="kb-pagination" *ngIf="page.ticketCount > 0">
 
-          <div class="kb-pagination-info">
-            Showing
-            <strong>{{ getTicketsStartItem(page.tickets, page.usernames) }}</strong>
-            to
-            <strong>{{ getTicketsEndItem(page.tickets, page.usernames) }}</strong>
-            of
-            <strong>{{ filterTickets(page.tickets, page.usernames).length }}</strong>
-            tickets
-          </div>
+  <div class="kb-pagination-info">
+    Showing
+    <strong>{{ getTicketsStartItem(page.tickets, page.usernames) }}</strong>
+    to
+    <strong>{{ getTicketsEndItem(page.tickets, page.usernames) }}</strong>
+    of
+    <strong>{{ page.ticketCount }}</strong>
+    tickets
+  </div>
 
-          <div class="kb-pagination-controls">
+  <div class="kb-pagination-controls">
 
-            <button type="button"
-              class="kb-page-btn"
-              (click)="previousTicketsPage()"
-              [disabled]="ticketsCurrentPage === 1">
-              Previous
-            </button>
+    <button
+      type="button"
+      class="kb-page-btn"
+      (click)="previousTicketsPage()"
+      [disabled]="!page.ticketHasPrevious">
+      Previous
+    </button>
 
-            <button type="button"
-              class="kb-page-number"
-              *ngFor="let pageNumber of getTicketsPageNumbers(page.tickets, page.usernames)"
-              [class.active]="ticketsCurrentPage === pageNumber"
-              (click)="goToTicketsPage(pageNumber, page.tickets, page.usernames)">
-              {{ pageNumber }}
-            </button>
+    <button
+      type="button"
+      class="kb-page-number"
+      *ngFor="let pageNumber of getTicketsPageNumbers(page.tickets, page.usernames)"
+      [class.active]="ticketsCurrentPage === pageNumber"
+      (click)="goToTicketsPage(pageNumber, page.tickets, page.usernames)">
+      {{ pageNumber }}
+    </button>
 
-            <button type="button"
-              class="kb-page-btn"
-              (click)="nextTicketsPage(page.tickets, page.usernames)"
-              [disabled]="ticketsCurrentPage === getTicketsTotalPages(page.tickets, page.usernames)">
-              Next
-            </button>
+    <button
+      type="button"
+      class="kb-page-btn"
+      (click)="nextTicketsPage(page.tickets, page.usernames)"
+      [disabled]="!page.ticketHasNext">
+      Next
+    </button>
 
-          </div>
-        </div>
+  </div>
+</div>
 
-        <p class="empty-message"
-          *ngIf="!filterTickets(page.tickets, page.usernames).length">
-          No tickets found.
-        </p>
-
+<p class="empty-message"
+   *ngIf="page.ticketCount === 0">
+  No tickets found.
+</p>
       </div>
-
       <!-- ================================= -->
-      <!-- TEAM WORKLOAD TAB -->
-      <!-- ================================= -->
+<!-- TEAM WORKLOAD TAB -->
+<!-- ================================= -->
 
-      <div class="section-card team-workload-section"
-        *ngIf="activeTab === 'workload'">
+<div class="section-card team-workload-section"
+     *ngIf="activeTab === 'workload'">
 
-        <div class="section-header">
+  <div class="section-header">
+    <div>
+      <h2>Team Workload Overview</h2>
+      <p>Team-wise members and ticket distribution</p>
+    </div>
+
+    <span class="role-badge">
+      {{ teamsCount }} Teams
+    </span>
+  </div>
+
+  <!-- TEAM LIST -->
+  <div class="team-list">
+
+    <details class="team-card"
+             *ngFor="let team of page.teams">
+
+      <!-- TEAM HEADER -->
+      <summary class="team-card-header">
+
+        <div class="team-heading">
+
+          <div class="team-icon">
+            {{ team.team_name.charAt(0).toUpperCase() }}
+          </div>
 
           <div>
-            <h2>Team Workload Overview</h2>
-            <p>Team-wise members and ticket distribution</p>
+            <h3>{{ team.team_name }}</h3>
+            <p>{{ team.description || 'No description available' }}</p>
           </div>
 
-          <span class="role-badge">
-            {{ page.teams.length }} Teams
+        </div>
+
+        <div class="team-summary">
+
+          <span>
+            Members:
+            <strong>{{ team.team_member_details.length }}</strong>
+          </span>
+
+          <span>
+            Assigned:
+            <strong>
+              {{ getTeamAssignedCount(team, page.tickets) }}
+            </strong>
+          </span>
+
+          <span class="orange">
+            Pending:
+            <strong>
+              {{ getTeamPendingCount(team, page.tickets) }}
+            </strong>
+          </span>
+
+          <span class="green">
+            Resolved:
+            <strong>
+              {{ getTeamResolvedCount(team, page.tickets) }}
+            </strong>
           </span>
 
         </div>
 
-        <div class="team-list">
+      </summary>
 
-          <details class="team-card"
-            *ngFor="let team of page.teams">
+      <!-- EXPANDED TEAM DETAILS -->
+      <div class="team-card-body">
 
-            <summary class="team-card-header">
+        <!-- TEAM MEMBERS -->
+        <h4>Team Members</h4>
 
-              <div class="team-heading">
+        <div class="team-member-list"
+             *ngIf="team.team_member_details.length > 0">
 
-                <div class="team-icon">
-                  {{ team.team_name.charAt(0).toUpperCase() }}
-                </div>
+          <div class="team-member-row"
+               *ngFor="let member of getPaginatedTeamMembers(team)">
 
-                <div>
-                  <h3>{{ team.team_name }}</h3>
-                  <p>{{ team.description || 'No description available' }}</p>
-                </div>
+            <div class="team-member-info">
 
+              <div class="user-avatar">
+                {{ member.username.charAt(0).toUpperCase() }}
               </div>
 
-              <div class="team-summary">
+              <div>
+                <strong>{{ member.username }}</strong>
 
-                <span>
-                  Members:
-                  <strong>{{ team.team_member_details.length }}</strong>
-                </span>
+                <small>
+                  {{ member.first_name }} {{ member.last_name }}
+                </small>
 
-                <span>
-                  Assigned:
-                  <strong>{{ getTeamAssignedCount(team, page.tickets) }}</strong>
-                </span>
-
-                <span class="orange">
-                  Pending:
-                  <strong>{{ getTeamPendingCount(team, page.tickets) }}</strong>
-                </span>
-
-                <span class="green">
-                  Resolved:
-                  <strong>{{ getTeamResolvedCount(team, page.tickets) }}</strong>
-                </span>
-
+                <small>{{ member.email }}</small>
               </div>
-
-            </summary>
-
-            <!-- EXPANDED TEAM DETAILS -->
-            <div class="team-card-body">
-
-              <h4>Team Members</h4>
-
-              <div class="team-member-list"
-                *ngIf="team.team_member_details.length">
-
-                <div class="team-member-row"
-                  *ngFor="let member of team.team_member_details">
-
-                  <div class="team-member-info">
-
-                    <div class="user-avatar">
-                      {{ member.username.charAt(0).toUpperCase() }}
-                    </div>
-
-                    <div>
-                      <strong>{{ member.username }}</strong>
-
-                      <small>
-                        {{ member.first_name }} {{ member.last_name }}
-                      </small>
-
-                      <small>{{ member.email }}</small>
-                    </div>
-
-                  </div>
-
-                  <div class="team-member-stats">
-
-                    <span>
-                      Assigned:
-                      <strong>
-                        {{ getMemberTeamTickets(member.id, team, page.tickets).length }}
-                      </strong>
-                    </span>
-
-                    <span class="orange">
-                      Pending:
-                      <strong>
-                        {{ getMemberPendingCount(member.id, team, page.tickets) }}
-                      </strong>
-                    </span>
-
-                    <span class="green">
-                      Resolved:
-                      <strong>
-                        {{ getMemberResolvedCount(member.id, team, page.tickets) }}
-                      </strong>
-                    </span>
-
-                  </div>
-
-                </div>
-
-              </div>
-
-              <p class="empty-message"
-                *ngIf="!team.team_member_details.length">
-                No team members found.
-              </p>
-
-              <h4>Team Tickets</h4>
-
-              <div class="table-wrapper">
-
-                <table>
-
-                  <thead>
-                    <tr>
-                      <th>Ticket ID</th>
-                      <th>Ticket Name</th>
-                      <th>Assigned To</th>
-                      <th>Priority</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-
-                    <tr *ngFor="let ticket of getTeamTickets(team, page.tickets)">
-
-                      <td>
-                        <a class="ticket-link"
-                          [routerLink]="['/super-admin/tickets', ticket.id]">
-                          {{ ticket.ticket_id }}
-                        </a>
-                      </td>
-
-                      <td>{{ ticket.ticket_name }}</td>
-
-                      <td>
-                        {{ getUsername(ticket.assigned_to, page.usernames) }}
-                      </td>
-
-                      <td>
-                        <span class="priority-badge"
-                          [ngClass]="ticket.priority.toLowerCase()">
-                          {{ ticket.priority }}
-                        </span>
-                      </td>
-
-                      <td>{{ ticket.status }}</td>
-
-                    </tr>
-
-                  </tbody>
-
-                </table>
-
-              </div>
-
-              <p class="empty-message"
-                *ngIf="!getTeamTickets(team, page.tickets).length">
-                No tickets available for this team.
-              </p>
 
             </div>
 
-          </details>
+            <div class="team-member-stats">
 
-          <p class="empty-message"
-            *ngIf="!page.teams.length">
-            No teams found for this organization.
-          </p>
+              <span>
+                Assigned:
+                <strong>
+                  {{ getMemberTeamTickets(member.id, team, page.tickets).length }}
+                </strong>
+              </span>
+
+              <span class="orange">
+                Pending:
+                <strong>
+                  {{ getMemberPendingCount(member.id, team, page.tickets) }}
+                </strong>
+              </span>
+
+              <span class="green">
+                Resolved:
+                <strong>
+                  {{ getMemberResolvedCount(member.id, team, page.tickets) }}
+                </strong>
+              </span>
+
+            </div>
+
+          </div>
 
         </div>
 
+        <p class="empty-message"
+           *ngIf="!team.team_member_details.length">
+          No team members found.
+        </p>
+
+        <!-- TEAM MEMBERS PAGINATION -->
+        <div class="kb-pagination"
+             *ngIf="team.team_member_details.length > teamMemberPageSize">
+
+          <div class="kb-pagination-info">
+            Showing
+            <strong>{{ getTeamMembersStartItem(team) }}</strong>
+            to
+            <strong>{{ getTeamMembersEndItem(team) }}</strong>
+            of
+            <strong>{{ team.team_member_details.length }}</strong>
+            members
+          </div>
+
+          <div class="kb-pagination-controls">
+
+            <button
+              type="button"
+              class="kb-page-btn"
+              (click)="previousTeamMembersPage(team)"
+              [disabled]="getTeamMembersCurrentPage(team) === 1">
+              Previous
+            </button>
+
+            <button
+              type="button"
+              class="kb-page-number"
+              *ngFor="let pageNumber of getTeamMembersPageNumbers(team)"
+              [class.active]="getTeamMembersCurrentPage(team) === pageNumber"
+              (click)="goToTeamMembersPage(team, pageNumber)">
+              {{ pageNumber }}
+            </button>
+
+            <button
+              type="button"
+              class="kb-page-btn"
+              (click)="nextTeamMembersPage(team)"
+              [disabled]="getTeamMembersCurrentPage(team) === getTeamMembersTotalPages(team)">
+              Next
+            </button>
+
+          </div>
+
+        </div>
+
+        <!-- TEAM TICKETS -->
+        <h4>Team Tickets</h4>
+
+        <div class="table-wrapper">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Ticket Name</th>
+                <th>Assigned To</th>
+                <th>Priority</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let ticket of getTeamTickets(team, page.tickets)">
+
+                <td>
+                  <a class="ticket-link"
+                     [routerLink]="['/super-admin/tickets', ticket.id]">
+                    {{ ticket.ticket_id }}
+                  </a>
+                </td>
+
+                <td>{{ ticket.ticket_name }}</td>
+
+                <td>{{ ticket.assigned_to_username || '—' }}</td>
+
+                <td>
+                  <span class="priority-badge"
+                        [ngClass]="ticket.priority.toLowerCase()">
+                    {{ ticket.priority }}
+                  </span>
+                </td>
+
+                <td>{{ ticket.status }}</td>
+
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <p class="empty-message"
+           *ngIf="!getTeamTickets(team, page.tickets).length">
+          No tickets available for this team.
+        </p>
+
       </div>
+
+    </details>
+
+    <p class="empty-message"
+       *ngIf="!page.teams.length">
+      No teams found for this organization.
+    </p>
+
+  </div>
+
+  <!-- TEAMS PAGINATION -->
+  <div class="kb-pagination" *ngIf="teamsCount > 0">
+
+    <div class="kb-pagination-info">
+      Showing
+      <strong>{{ getTeamsStartItem() }}</strong>
+      to
+      <strong>{{ getTeamsEndItem() }}</strong>
+      of
+      <strong>{{ teamsCount }}</strong>
+      teams
+    </div>
+
+    <div class="kb-pagination-controls">
+
+      <button
+        type="button"
+        class="kb-page-btn"
+        (click)="previousTeamsPage()"
+        [disabled]="!teamsHasPrevious">
+        Previous
+      </button>
+
+      <button
+        type="button"
+        class="kb-page-number"
+        *ngFor="let pageNumber of getTeamsPageNumbers()"
+        [class.active]="teamsCurrentPage === pageNumber"
+        (click)="goToTeamsPage(pageNumber)">
+        {{ pageNumber }}
+      </button>
+
+      <button
+        type="button"
+        class="kb-page-btn"
+        (click)="nextTeamsPage()"
+        [disabled]="!teamsHasNext">
+        Next
+      </button>
+
+    </div>
+
+  </div>
+
+</div>
 
       <!-- ================================= -->
       <!-- KNOWLEDGE BASE TAB -->
@@ -1008,9 +1103,10 @@
            this popup automatically disappears.
       -->
 
+      <ng-container *ngIf="activeTab === 'users'">
       <div class="modal-overlay"
-        *ngIf="activeTab === 'users' && selectedUser as user"
-        (click)="closeUser()">
+      *ngIf="selectedUser as user"
+      (click)="closeUser()">
 
         <div class="user-modal"
           (click)="$event.stopPropagation()">
@@ -1043,6 +1139,7 @@
               </div>
 
             </div>
+            
 
             <!-- USER INFORMATION -->
             <div class="user-details-grid">
@@ -1147,9 +1244,12 @@
         </div>
 
       </div>
+      </ng-container>
 
     </div>
+     
 
   </div>
 
 </div>
+   

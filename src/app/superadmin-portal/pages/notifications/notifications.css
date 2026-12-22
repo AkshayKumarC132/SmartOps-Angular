@@ -1,164 +1,173 @@
-
 :host {
   display: block;
+  width: 100%;
   min-width: 0;
   font-family: Inter, Arial, sans-serif;
   color: #172033;
 }
 
-/* Main page */
-.notifications-page {
-  min-height: calc(100vh - 72px);
-  padding: 30px 32px;
-  background: #f6f8fb;
+* {
   box-sizing: border-box;
-  width: 100%;
 }
 
-/* Header */
+.notifications-page {
+  width: 100%;
+  min-height: 100%;
+  padding: 22px 26px;
+  background: #f5f7fb;
+  font-size: 13px;
+}
+
+/* HEADER */
+
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 30px;
+  margin-bottom: 22px;
 }
 
 .header-title {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.page-header h1 {
+.header-title h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 21px;
   font-weight: 700;
-  color: #111827;
-  letter-spacing: -0.5px;
+  color: #172033;
 }
 
 .unread-badge {
-  padding: 5px 12px;
+  padding: 5px 10px;
   border-radius: 20px;
-  background: #20a69d;
-  color: white;
-  font-size: 12px;
+  background: #eaf2ff;
+  color: #2563eb;
+  font-size: 11px;
   font-weight: 600;
 }
 
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 
 .mark-all-button,
 .refresh-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 10px 16px;
-  border: 1px solid #dce2e9;
-  border-radius: 8px;
-  background: white;
-  color: #172033;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 6px;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: 0.2s ease;
 }
 
-.mark-all-button:hover,
-.refresh-button:hover {
-  border-color: #20a69d;
-  color: #14877f;
+.mark-all-button {
+  color: #fff;
+  background: #2563eb;
+  border: 1px solid #2563eb;
 }
 
-.mark-all-button:disabled,
-.refresh-button:disabled {
+.mark-all-button:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.refresh-button {
+  color: #334155;
+  background: #fff;
+  border: 1px solid #dce2eb;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Filters */
+/* FILTERS */
+
 .filters {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 26px;
+  gap: 12px;
+  margin-bottom: 18px;
 }
 
 .filters select {
-  min-width: 170px;
-  height: 43px;
-  padding: 0 14px;
-  border: 1px solid #dce2e9;
-  border-radius: 8px;
-  outline: none;
-  background: #f8fafc;
-  color: #172033;
+  min-width: 155px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #dce2eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12px;
+  outline: none;
   cursor: pointer;
 }
 
 .filters select:focus {
-  border-color: #20a69d;
-  background: #ffffff;
+  border-color: #3b82f6;
 }
 
-/* Notification list */
+/* NOTIFICATION LIST */
+
 .notification-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
-/* Notification card */
 .notification-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 94px;
-  padding: 18px 20px;
-  border: 1px solid #e0e5ec;
-  border-radius: 10px;
-  background: #ffffff;
-  box-sizing: border-box;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.025);
-  transition: border-color 0.2s ease;
+  gap: 14px;
+  min-height: 96px;
+  padding: 16px 17px;
+  background: #fff;
+  border: 1px solid #e3e8f0;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
 }
 
 .notification-card:hover {
-  border-color: #9edbd6;
+  border-color: #a9c5f8;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
 }
 
-/* Unread notification */
 .notification-card.unread {
-  background: #eaf4f5;
-  border-color: #a9dcd9;
+  background: #f8fbff;
+  border-left: 3px solid #3b82f6;
 }
 
-/* Circular icon */
+.notification-card.selected {
+  border-color: #3b82f6;
+}
+
 .notification-icon {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  background: #cdebe9;
-  color: #16a39a;
-  font-size: 20px;
+  width: 43px;
+  height: 43px;
+  border-radius: 9px;
+  background: #eaf2ff;
+  font-size: 19px;
 }
 
-/* Content */
 .notification-body {
   flex: 1;
   min-width: 0;
@@ -166,397 +175,345 @@
 
 .notification-body h3 {
   margin: 0 0 6px;
-  color: #111827;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
+  color: #172033;
+  font-size: 13px;
+  font-weight: 650;
 }
 
-.notification-body .message {
-  margin: 0 0 8px;
+.notification-body p {
+  margin: 0 0 10px;
   color: #64748b;
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
-/* Metadata */
 .metadata {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  font-size: 12px;
+  gap: 9px;
+  color: #8490a3;
+  font-size: 10px;
 }
 
-.ticket-id {
-  color: #159c92;
+.channel-badge {
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #f0f4fa;
+  color: #475569;
   font-weight: 600;
 }
 
-.timestamp {
-  color: #7c899b;
-}
-
-/* Badges */
-.status-badge,
-.channel-badge {
+.status-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 4px 11px;
-  border-radius: 20px;
-  font-size: 11px;
+  padding: 4px 9px;
+  border-radius: 12px;
+  font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.status-success {
-  color: #16835e;
-  background: #d7f2e5;
-  border: 1px solid #a8dec7;
+.unread-status {
+  background: #fff2df;
+  color: #c47a12;
 }
 
-.status-failed {
-  color: #dc2626;
-  background: #fee2e2;
-  border: 1px solid #fecaca;
+.read-status {
+  background: #e8f7ee;
+  color: #16834a;
 }
 
-.status-pending {
-  color: #a16207;
-  background: #fef3c7;
-  border: 1px solid #fde68a;
-}
-
-.channel-badge {
-  color: #374151;
-  background: #e9edf2;
-}
-
-/* Mark as read */
 .read-button {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #111827;
-  font-size: 20px;
+  width: 27px;
+  height: 27px;
+  border: 1px solid #b8e5c9;
+  border-radius: 50%;
+  background: #edfaf2;
+  color: #16834a;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.read-button:hover {
-  background: #d4eeeb;
-  color: #0f766e;
+.read-button:hover:not(:disabled) {
+  background: #d5f4e1;
 }
 
-/* Retry failed notification */
-.retry-button {
-  margin-top: 10px;
-  padding: 7px 12px;
-  border: 1px solid #fecaca;
-  border-radius: 6px;
-  background: white;
-  color: #dc2626;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
+.view-arrow {
+  color: #94a3b8;
+  font-size: 23px;
+  line-height: 1;
 }
 
-.retry-button:hover {
-  background: #fff1f2;
+/* FOOTER */
+
+.results-footer {
+  padding: 15px 2px;
+  color: #8490a3;
+  font-size: 11px;
 }
 
-/* Loading, error, empty */
-.info-message,
-.error-message {
-  padding: 22px;
-  border: 1px solid #e0e5ec;
-  border-radius: 10px;
-  background: white;
+/* LOADING AND ERROR */
+
+.info-message {
+  padding: 35px 15px;
+  text-align: center;
   color: #64748b;
-  font-size: 13px;
+  background: #fff;
+  border: 1px solid #e3e8f0;
+  border-radius: 8px;
 }
 
 .error-message {
-  color: #dc2626;
-  border-color: #fecaca;
+  padding: 14px;
+  color: #b91c1c;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
 }
 
 .error-message button {
   margin-left: 10px;
-  padding: 6px 12px;
+  padding: 5px 10px;
   border: 1px solid #fecaca;
-  border-radius: 6px;
-  background: white;
-  color: #dc2626;
+  border-radius: 5px;
+  background: #fff;
+  color: #b91c1c;
   cursor: pointer;
 }
 
-/* Footer */
-.results-footer {
-  margin-top: 18px;
-  color: #94a3b8;
-  font-size: 12px;
+/* MODAL OVERLAY */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.48);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
+/* MODAL */
+
+.notification-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 15px 45px rgba(15, 23, 42, 0.2);
+  animation: modalOpen 0.2s ease;
+}
+
+@keyframes modalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 19px 22px;
+  border-bottom: 1px solid #e8edf4;
+}
+
+.modal-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  background: #eaf2ff;
+  font-size: 19px;
+}
+
+.modal-heading h2 {
+  margin: 0 0 5px;
+  color: #172033;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.modal-heading p {
+  margin: 0;
+  color: #8490a3;
+  font-size: 11px;
+}
+
+.close-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.close-button:hover {
+  background: #e2e8f0;
+}
+
+.modal-content {
+  padding: 22px;
+}
+
+.detail-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 21px;
+}
+
+.detail-title h3 {
+  margin: 0;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.message-section {
+  margin-bottom: 22px;
+  padding: 15px;
+  border: 1px solid #e5eaf1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.message-section label,
+.detail-item label {
+  display: block;
+  margin-bottom: 8px;
+  color: #8490a3;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.message-section p {
+  margin: 0;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 19px 15px;
+}
+
+.detail-item {
+  min-width: 0;
+}
+
+.detail-item p {
+  margin: 0;
+  color: #263449;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 22px;
+  border-top: 1px solid #e8edf4;
+}
+
+.close-modal-button {
+  min-width: 80px;
+  height: 33px;
+  padding: 0 15px;
+  border: 1px solid #dce2eb;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.close-modal-button:hover {
+  background: #f1f5f9;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+
   .notifications-page {
-    padding: 20px 16px;
+    padding: 16px 12px;
   }
 
   .page-header {
     align-items: flex-start;
-  }
-
-  .page-header h1 {
-    font-size: 24px;
+    flex-direction: column;
   }
 
   .header-actions {
+    width: 100%;
+  }
+
+  .filters {
     flex-wrap: wrap;
   }
 
   .filters select {
-    min-width: 140px;
+    flex: 1;
+    min-width: 120px;
   }
 
   .notification-card {
-    gap: 12px;
-    padding: 15px;
+    gap: 9px;
+    padding: 12px;
   }
 
   .notification-icon {
     width: 36px;
     height: 36px;
-    font-size: 17px;
+    font-size: 16px;
   }
 
-  .notification-body h3 {
-    font-size: 13px;
+  .details-grid {
+    grid-template-columns: 1fr;
   }
 
-  .metadata {
-    gap: 6px;
-    font-size: 11px;
+  .notification-modal {
+    max-width: 100%;
   }
-}
-
-@media (max-width: 480px) {
-  .header-title {
-    flex-wrap: wrap;
-  }
-
-  .filters select {
-    width: 100%;
-  }
-
-  .read-button {
-    width: 26px;
-  }
-}
-/* Slightly reduce Notifications page size */
-
-.notifications-page {
-  padding: 22px 26px;
-}
-
-/* Heading */
-.page-header {
-  margin-bottom: 22px;
-}
-
-.page-header h1 {
-  font-size: 24px;
-}
-
-.unread-badge {
-  padding: 4px 10px;
-  font-size: 11px;
-}
-
-/* Buttons */
-.mark-all-button,
-.refresh-button {
-  padding: 8px 13px;
-  font-size: 12px;
-}
-
-/* Filters */
-.filters {
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.filters select {
-  min-width: 150px;
-  height: 37px;
-  font-size: 12px;
-}
-
-/* Notification cards */
-.notification-list {
-  gap: 10px;
-}
-
-.notification-card {
-  min-height: 76px;
-  padding: 12px 15px;
-  gap: 12px;
-  border-radius: 8px;
-}
-
-/* Icons */
-.notification-icon {
-  width: 34px;
-  height: 34px;
-  font-size: 17px;
-}
-
-/* Notification text */
-.notification-body h3 {
-  font-size: 13px;
-  margin-bottom: 4px;
-}
-
-.notification-body .message {
-  font-size: 11px;
-  margin-bottom: 6px;
-  line-height: 1.4;
-}
-
-/* Metadata */
-.metadata {
-  gap: 6px 9px;
-  font-size: 11px;
-}
-
-.status-badge,
-.channel-badge {
-  padding: 3px 9px;
-  font-size: 10px;
-}
-
-/* Mark as read */
-.read-button {
-  width: 27px;
-  height: 27px;
-  font-size: 17px;
-}
-
-/* Retry */
-.retry-button {
-  margin-top: 7px;
-  padding: 5px 9px;
-  font-size: 11px;
-}
-
-/* Footer */
-.results-footer {
-  margin-top: 12px;
-  font-size: 11px;
-}
-
-/* Compact Notifications Page */
-
-.notifications-page {
-  padding: 16px 20px;
-}
-
-.page-header {
-  margin-bottom: 16px;
-}
-
-.header-title h1 {
-  font-size: 21px;
-  margin: 0;
-}
-
-.unread-badge {
-  font-size: 11px;
-  padding: 4px 9px;
-}
-
-.header-actions {
-  gap: 8px;
-}
-
-.mark-all-button,
-.refresh-button {
-  font-size: 12px;
-  padding: 8px 12px;
-}
-
-.filters {
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.filters select {
-  font-size: 12px;
-  padding: 8px 12px;
-  height: 38px;
-}
-
-.notification-list {
-  gap: 10px;
-}
-
-.notification-card {
-  padding: 12px 16px;
-  border-radius: 10px;
-  min-height: auto;
-  gap: 12px;
-}
-
-.notification-icon {
-  font-size: 20px;
-  width: 34px;
-  height: 34px;
-  min-width: 34px;
-}
-
-.notification-body h3 {
-  font-size: 14px;
-  margin: 0 0 5px;
-}
-
-.notification-body p {
-  font-size: 13px;
-  line-height: 1.4;
-  margin: 0 0 8px;
-}
-
-.metadata {
-  gap: 10px;
-  font-size: 11px;
-}
-
-.timestamp,
-.channel-badge {
-  font-size: 11px;
-}
-
-.read-button {
-  width: 27px;
-  height: 27px;
-  font-size: 13px;
-}
-
-.info-message {
-  padding: 14px;
-  font-size: 13px;
-}
-
-.results-footer {
-  font-size: 11px;
-  margin-top: 12px;
 }

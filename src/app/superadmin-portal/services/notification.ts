@@ -1,9 +1,20 @@
+
 import { environment } from '../../../environments/environment';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, forkJoin, map, Observable, tap } from 'rxjs';
+
+import {
+  BehaviorSubject,
+  forkJoin,
+  map,
+  Observable,
+  tap,
+  filter,
+} from 'rxjs';
 
 import { AuthService } from './auth';
+import { NotificationWebSocketService } from '../../admin-portal/services/notification-websocket.service';
+import { TicketRefreshService } from './ticket-refresh.service';
 
 export interface InboxNotification {
   id: number;
@@ -65,6 +76,10 @@ export interface NotificationItem {
   ticketId: string;
 }
 
+interface WebSocketNotification {
+  event_type?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -77,7 +92,20 @@ export class NotificationService {
   constructor(
     private readonly http: HttpClient,
     private readonly authService: AuthService,
-  ) {}
+    private readonly websocketService: NotificationWebSocketService,
+    private readonly ticketRefreshService: TicketRefreshService,
+  ) {
+    this.websocketService.notifications$
+      .pipe(
+        filter(
+          (notification: WebSocketNotification) =>
+            notification?.event_type === 'PLATFORM_TICKET_REFRESH'
+        ),
+      )
+      .subscribe(() => {
+        this.ticketRefreshService.refreshTickets();
+      });
+  }
 
   getInboxNotifications(): Observable<InboxNotification[]> {
     return this.http.get<InboxApiRecord[] | InboxPage>(
@@ -163,7 +191,9 @@ export class NotificationService {
     channel: NotificationItem['channel'],
   ): NotificationItem {
     const payload = record.payload ?? {};
-    const ticketId = String(payload['ticket_id'] ?? payload['ticket_number'] ?? '');
+    const ticketId = String(
+      payload['ticket_id'] ?? payload['ticket_number'] ?? ''
+    );
     const event = (record.event_type || 'Notification').replace(/[_.]/g, ' ');
 
     return {

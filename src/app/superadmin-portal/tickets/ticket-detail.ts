@@ -3,7 +3,7 @@ import { environment } from '../../../environments/environment';
 
 import { CommonModule } from '@angular/common';
 import {HttpClient,HttpErrorResponse,HttpHeaders} from '@angular/common/http';
-
+import { OrganizationService, OrganizationTicket } from '../services/organization';
 import {
   ChangeDetectorRef,
   Component,
@@ -65,6 +65,7 @@ interface TicketDetails {
   requester: string | null;
   organization_name: string | null;
   team: string | number | null;
+  team_name?: string | null;
   comments: TicketEvent[];
   files: TicketAttachment[];
   ai_results: unknown[];
@@ -92,6 +93,7 @@ export class TicketDetail implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private readonly alertService = inject(AlertService);
+  private readonly organizationService = inject(OrganizationService);
 
   showPreview = false;
   previewLoading = false;
@@ -134,6 +136,29 @@ export class TicketDetail implements OnInit {
   asArray(value: unknown): unknown[] {
     return Array.isArray(value) ? value : [];
   }
+  teamName: string | null = null;
+
+private loadTeamName(ticketId: number): void {
+  this.organizationService.getAllTickets().pipe(
+    takeUntilDestroyed(this.destroyRef)
+  ).subscribe({
+    next: (response: any) => {
+      const tickets: OrganizationTicket[] = response?.Data ?? [];
+
+      const matchingTicket = tickets.find(
+        (item: OrganizationTicket) => Number(item.id) === Number(ticketId)
+      );
+
+      this.teamName = matchingTicket?.team_name ?? null;
+      this.cdr.markForCheck();
+    },
+    error: (err: any) => {
+      console.error('TEAM NAME FETCH ERROR:', err);
+      this.teamName = null;
+      this.cdr.markForCheck();
+    }
+  });
+}
 
   ngOnInit(): void {
 
@@ -202,6 +227,11 @@ export class TicketDetail implements OnInit {
             activity: ticket.activity ?? []
           }
         : null;
+        this.teamName = null;
+
+        if (this.ticket?.id) {
+        this.loadTeamName(this.ticket.id);
+        }
 
       this.loading = false;
       this.cdr.markForCheck();

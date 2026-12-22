@@ -2,41 +2,52 @@
 :host {
   display: block;
   min-width: 0;
+  width: 100%;
   color: #1e293b;
   font-family: Inter, Arial, sans-serif;
+  box-sizing: border-box;
 }
 
 .provider-page {
   box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: 24px;
   background: #f8fafc;
   min-height: calc(100vh - 70px);
   color: #1e293b;
 }
 
-/* Page Header */
-.page-header {
+/* ==============================
+   PAGE HEADERS
+================================ */
+
+.page-header,
+.review-page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 22px;
   gap: 16px;
+  margin-bottom: 22px;
 }
 
-.page-header h2 {
+.page-header h2,
+.review-page-header h2 {
   font-size: 22px;
   font-weight: 650;
   margin: 0 0 6px;
   color: #172033;
 }
 
-.page-header p {
+.page-header p,
+.review-page-header p {
   color: #64748b;
   font-size: 13px;
   margin: 0;
 }
 
-.refresh-btn {
+.refresh-btn,
+.back-btn {
   border: 1px solid #dbe2ea;
   background: #fff;
   color: #334155;
@@ -47,7 +58,8 @@
   white-space: nowrap;
 }
 
-.refresh-btn:hover {
+.refresh-btn:hover,
+.back-btn:hover {
   background: #f1f5f9;
 }
 
@@ -56,7 +68,20 @@
   cursor: not-allowed;
 }
 
-/* Summary Cards */
+.review-page-header {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.review-page-header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ==============================
+   SUMMARY CARDS
+================================ */
+
 .summary-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -65,10 +90,12 @@
 }
 
 .summary-card {
+  min-width: 0;
   background: #fff;
   border: 1px solid #e5eaf1;
   border-radius: 10px;
   padding: 17px 19px;
+  box-sizing: border-box;
 }
 
 .summary-card span {
@@ -95,11 +122,16 @@
   color: #dc2626;
 }
 
-/* Filters */
+/* ==============================
+   FILTERS
+================================ */
+
 .filter-section {
   display: flex;
+  align-items: center;
   gap: 12px;
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .filter-section input,
@@ -112,6 +144,7 @@
   color: #334155;
   font-size: 13px;
   outline: none;
+  box-sizing: border-box;
 }
 
 .filter-section input {
@@ -125,22 +158,49 @@
 
 .filter-section input:focus,
 .filter-section select:focus,
-.notes-cell textarea:focus {
+.detail-item textarea:focus {
   border-color: #647fce;
 }
 
-/* Table */
+.clear-filter-btn {
+  height: 39px;
+  padding: 0 15px;
+  border: 1px solid #dbe2ea;
+  border-radius: 7px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.clear-filter-btn:hover {
+  background: #f1f5f9;
+}
+
+/* ==============================
+   REQUESTS TABLE
+   NO HORIZONTAL SCROLL
+================================ */
+
 .table-container {
   width: 100%;
-  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
   background: #fff;
   border: 1px solid #e5eaf1;
   border-radius: 10px;
+  box-sizing: border-box;
 }
 
 table {
   width: 100%;
-  min-width: 1450px;
+  min-width: 0;
+  max-width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
@@ -150,39 +210,118 @@ thead {
 
 th {
   text-align: left;
-  padding: 14px 12px;
-  font-size: 12px;
+  padding: 13px 8px;
+  font-size: 11px;
   font-weight: 650;
   color: #64748b;
   border-bottom: 1px solid #e5eaf1;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
 }
 
 td {
-  padding: 14px 12px;
-  font-size: 12px;
+  padding: 13px 8px;
+  font-size: 11px;
   color: #334155;
   border-bottom: 1px solid #edf0f4;
-  vertical-align: top;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  box-sizing: border-box;
 }
 
 tbody tr:hover {
   background: #fafcff;
 }
 
-.reason-cell {
-  max-width: 220px;
-  min-width: 150px;
-  line-height: 1.5;
-  white-space: normal;
+/* Column widths */
+th:nth-child(1),
+td:nth-child(1) {
+  width: 13%;
 }
 
-/* Status Badges */
+th:nth-child(2),
+td:nth-child(2) {
+  width: 10%;
+}
+
+th:nth-child(3),
+td:nth-child(3) {
+  width: 10%;
+}
+
+th:nth-child(4),
+td:nth-child(4) {
+  width: 14%;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+  width: 18%;
+}
+
+th:nth-child(6),
+td:nth-child(6) {
+  width: 17%;
+}
+
+th:nth-child(7),
+td:nth-child(7) {
+  width: 10%;
+}
+
+th:nth-child(8),
+td:nth-child(8) {
+  width: 8%;
+}
+
+/* Organization */
+td strong {
+  font-weight: 650;
+}
+
+/* Reason */
+.reason-cell {
+  max-width: none;
+  min-width: 0;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Action column */
+th:last-child,
+td:last-child {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.view-btn {
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #2563eb;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.view-btn:hover {
+  background: #1d4ed8;
+}
+
+/* ==============================
+   STATUS BADGES
+================================ */
+
 .status-badge {
   display: inline-block;
-  padding: 5px 9px;
+  padding: 5px 8px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -202,69 +341,124 @@ tbody tr:hover {
   color: #b91c1c;
 }
 
-.status-badge.not-requested {
-  background: #f1f5f9;
-  color: #64748b;
-}
+/* ==============================
+   REVIEW DETAILS
+================================ */
 
-.status-badge.configuration-requested {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.status-badge.configured {
-  background: #dcfce7;
-  color: #15803d;
-}
-
-.configuration-info {
-  display: block;
-  margin-top: 6px;
-  color: #64748b;
-  font-size: 10px;
-}
-
-/* Review Notes */
-.notes-cell {
-  min-width: 170px;
-  max-width: 210px;
-}
-
-.notes-cell textarea {
+.review-card {
   width: 100%;
-  min-height: 55px;
-  resize: vertical;
+  max-width: 1000px;
   box-sizing: border-box;
-  padding: 8px;
-  border: 1px solid #dbe2ea;
-  border-radius: 6px;
-  font-family: inherit;
+  background: #fff;
+  border: 1px solid #e5eaf1;
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.review-card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  border-bottom: 1px solid #edf0f4;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+}
+
+.review-card-heading h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  color: #172033;
+}
+
+.review-card-heading p {
+  margin: 0;
   font-size: 12px;
+  color: #64748b;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.detail-item {
+  min-width: 0;
+}
+
+.detail-item > span {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 7px;
+}
+
+.detail-item > strong {
+  display: block;
+  font-size: 13px;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+.detail-item > p {
+  margin: 0;
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.detail-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.detail-item textarea {
+  display: block;
+  width: 100%;
+  min-height: 90px;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: 10px;
+  border: 1px solid #dbe2ea;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
   outline: none;
 }
 
-.notes-cell small {
-  display: block;
-  margin-top: 6px;
-  color: #64748b;
+.required-mark {
+  display: inline !important;
+  color: #dc2626 !important;
+  font-weight: 700;
 }
 
-/* Action Buttons */
-.action-cell {
-  min-width: 135px;
-  white-space: nowrap;
+/* ==============================
+   REVIEW ACTIONS
+================================ */
+
+.review-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 22px;
 }
 
-.approve-btn,
-.reject-btn,
-.configure-btn {
+.review-actions button,
+.modal-actions button {
   border: none;
   border-radius: 6px;
-  padding: 7px 10px;
-  font-size: 11px;
+  padding: 9px 14px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  margin: 2px;
+}
+
+.cancel-btn {
+  background: #f1f5f9;
+  color: #334155;
 }
 
 .approve-btn {
@@ -291,20 +485,15 @@ tbody tr:hover {
   background: #b91c1c;
 }
 
-.approve-btn:disabled,
-.reject-btn:disabled,
-.configure-btn:disabled {
-  opacity: 0.6;
+.review-actions button:disabled {
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-.reviewed-text {
-  color: #64748b;
-  font-size: 11px;
-  white-space: normal;
-}
+/* ==============================
+   LOADING AND EMPTY STATES
+================================ */
 
-/* Loading and Empty States */
 .loading-message,
 .empty-state {
   text-align: center;
@@ -318,7 +507,10 @@ tbody tr:hover {
   font-size: 16px;
 }
 
-/* Alerts */
+/* ==============================
+   ALERTS
+================================ */
+
 .alert {
   padding: 11px 14px;
   border-radius: 7px;
@@ -336,7 +528,112 @@ tbody tr:hover {
   color: #991b1b;
 }
 
-/* Configuration Modal */
+/* ==============================
+   APPROVE / REJECT POPUP
+================================ */
+
+.confirmation-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.confirmation-modal {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 12px;
+  padding: 26px;
+  text-align: center;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.18);
+}
+
+.confirmation-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.approve-icon {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.reject-icon {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.confirmation-modal h3 {
+  margin: 0 0 12px;
+  color: #172033;
+  font-size: 18px;
+}
+
+.confirmation-modal p {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 10px;
+}
+
+.confirmation-note {
+  font-size: 12px !important;
+}
+
+.confirmation-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.confirmation-actions button {
+  min-width: 100px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirmation-cancel {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.confirm-approve {
+  background: #15803d;
+  color: #fff;
+}
+
+.confirm-reject {
+  background: #dc2626;
+  color: #fff;
+}
+
+.confirmation-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==============================
+   CONFIGURATION MODAL
+================================ */
+
 .configuration-overlay {
   position: fixed;
   inset: 0;
@@ -466,20 +763,6 @@ tbody tr:hover {
   margin-top: 23px;
 }
 
-.modal-actions button {
-  border: none;
-  border-radius: 6px;
-  padding: 9px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cancel-btn {
-  background: #f1f5f9;
-  color: #334155;
-}
-
 .save-btn {
   background: #2563eb;
   color: #fff;
@@ -491,10 +774,43 @@ tbody tr:hover {
   cursor: not-allowed;
 }
 
-/* Responsive */
+/* ==============================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 1100px) {
+  .provider-page {
+    padding: 18px;
+  }
+
+  th,
+  td {
+    padding: 11px 6px;
+    font-size: 10px;
+  }
+
+  .status-badge {
+    font-size: 9px;
+    padding: 4px 6px;
+  }
+
+  .view-btn {
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+}
+
 @media (max-width: 900px) {
   .summary-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table-container {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 850px;
   }
 }
 
@@ -507,7 +823,8 @@ tbody tr:hover {
     align-items: flex-start;
   }
 
-  .page-header h2 {
+  .page-header h2,
+  .review-page-header h2 {
     font-size: 19px;
   }
 
@@ -526,15 +843,49 @@ tbody tr:hover {
 
   .filter-section {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .filter-section input,
-  .filter-section select {
+  .filter-section select,
+  .clear-filter-btn {
     width: 100%;
     box-sizing: border-box;
   }
 
+  .table-container {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 850px;
+  }
+
+  .review-card {
+    padding: 16px;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-item.full-width {
+    grid-column: auto;
+  }
+
+  .review-actions {
+    justify-content: stretch;
+  }
+
+  .review-actions button {
+    flex: 1;
+  }
+
   .configuration-modal {
     padding: 18px;
+  }
+
+  .confirmation-modal {
+    padding: 20px;
   }
 }

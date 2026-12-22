@@ -6,8 +6,9 @@
 :host {
   display: block;
   width: 100%;
-  min-height: 100vh;
-  overflow-x: hidden;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* =====================================
@@ -16,17 +17,16 @@
 
 .superadmin-layout {
   display: flex;
-
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  min-height: 0;
 
   margin: 0;
   padding: 0;
 
-  overflow-x: hidden;
+  overflow: hidden;
 
   background: #f6f7f9;
-
   font-family: 'Inter', sans-serif;
 }
 
@@ -42,7 +42,8 @@
   width: 240px;
   min-width: 240px;
 
-  height: 100vh;
+  height: 100%;
+  min-height: 0;
 
   margin: 0;
   padding: 0;
@@ -57,7 +58,7 @@
   will-change: width;
 }
 
-/* Collapsed sidebar container */
+/* Collapsed sidebar */
 
 .superadmin-layout.sidebar-collapsed
 .sidebar-container {
@@ -77,16 +78,18 @@
   display: flex;
 
   flex: 1 1 0%;
-
   flex-direction: column;
 
   width: 0;
   min-width: 0;
 
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
 
   margin: 0;
   padding: 0;
+
+  overflow: hidden;
 
   transition: width 0.25s ease;
 }
@@ -112,13 +115,17 @@ app-navbar {
 
   width: 100%;
   min-width: 0;
+  min-height: 0;
+
+  height: 0;
 
   box-sizing: border-box;
 
   margin: 0;
   padding: 0;
 
-  overflow-x: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
 
   background: #f6f7f9;
 }
@@ -160,5 +167,6 @@ app-navbar {
 
   .superadmin-content {
     overflow-x: auto;
+    overflow-y: auto;
   }
 }
