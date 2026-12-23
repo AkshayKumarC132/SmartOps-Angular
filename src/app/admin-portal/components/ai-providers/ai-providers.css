@@ -62,8 +62,8 @@ h1{margin:0;color:#172033;font-size:28px;line-height:1.2;font-weight:750}
 .modal-close{border:0;background:#f2f4f7;color:#475467;width:32px;height:32px;border-radius:8px;font-size:22px;cursor:pointer}
 .request-field{margin:16px 0}.request-field label{display:block;margin-bottom:7px;color:#344054;font-size:12px;font-weight:750}.request-field label span{color:#d92d20}
 .request-field small{display:block;margin-top:6px;color:#98a2b3;font-size:11px}
-.request-field input,.request-field textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #d0d5dd;border-radius:8px;padding:11px 12px;color:#101828;font:inherit;font-size:13px;outline:none;resize:vertical}
-.request-field input:focus,.request-field textarea:focus{border-color:#84adf2;box-shadow:0 0 0 3px rgba(47,117,224,.12)}
+.request-field input,.request-field select,.request-field textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #d0d5dd;border-radius:8px;padding:11px 12px;color:#101828;font:inherit;font-size:13px;outline:none;resize:vertical}
+.request-field input:focus,.request-field select:focus,.request-field textarea:focus{border-color:#84adf2;box-shadow:0 0 0 3px rgba(47,117,224,.12)}
 .modal-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:14px;margin-top:20px;border-top:1px solid #eef0f3}
 .cancel-request-button,.submit-request-button{border-radius:8px;padding:10px 16px;font-size:12px;font-weight:750;cursor:pointer}
 .cancel-request-button{border:1px solid #d0d5dd;color:#344054;background:#fff}.submit-request-button{border:0;background:#245fc5;color:#fff}.submit-request-button:disabled{opacity:.6;cursor:not-allowed}
@@ -143,3 +143,7 @@ h1{margin:0;color:#172033;font-size:28px;line-height:1.2;font-weight:750}
 /* Inactive platform providers remain visible but cannot be selected. */
 .status-pill.status-inactive { background: #f2f4f7; color: #667085; border: 1px solid #d0d5dd; }
 .select-provider-button:disabled { cursor: not-allowed; opacity: .55; }
+
+/* Provider identity marks used consistently in the organization provider panel. */
+.provider-inline-symbol{display:inline-flex;align-items:center;justify-content:center;margin-right:8px;font-size:1.05em;font-weight:800;vertical-align:1px}
+.request-field select{display:block;width:100%;box-sizing:border-box;border:1px solid #d0d5dd;border-radius:8px;padding:11px 12px;color:#101828;background:#fff;font:inherit;font-size:13px;outline:none}

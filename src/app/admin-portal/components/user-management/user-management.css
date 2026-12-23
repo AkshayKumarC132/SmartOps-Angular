@@ -1124,3 +1124,58 @@
 .clear-filter-btn { height:40px; padding:0 14px; border:1px solid #d0d5dd; border-radius:7px; background:#fff; color:#344054; font-size:13px; font-weight:600; cursor:pointer; }
 .clear-filter-btn:hover { background:#f8fafc; border-color:#20a99a; }
 .filter-select-inline { height:42px; min-width:150px; padding:0 12px; border:1px solid #d0d5dd; border-radius:8px; background:#fff; color:#344054; }
+
+
+/* Password visibility controls in the Edit User modal */
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.password-input-wrapper .password-visibility-toggle {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  transform: translateY(-50%);
+  color: #667085;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.password-input-wrapper .password-visibility-toggle:hover:not(:disabled) {
+  color: #0d9488;
+  background: #f2f8f7;
+}
+
+.password-input-wrapper .password-visibility-toggle:focus-visible {
+  outline: 2px solid #24a99a;
+  outline-offset: 1px;
+}
+
+.password-input-wrapper .password-visibility-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.password-input-wrapper .password-visibility-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

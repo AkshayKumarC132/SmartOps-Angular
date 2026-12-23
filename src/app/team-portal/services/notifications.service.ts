@@ -106,6 +106,13 @@ export class NotificationService {
     this.sessionEndedSubscription =
       this.authService.sessionEnded$.subscribe(() => {
         this.disconnectWebSocket();
+        this.initialFetchCompleted = false;
+        this.knownNotificationIds.clear();
+        this.notificationsSubject.next([]);
+        this.unreadCountSubject.next(0);
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem(this.readStorageKey);
+        }
       });
 
   }
@@ -607,7 +614,7 @@ export class NotificationService {
       ) {
 
         window.location.href =
-          `/ticket/${ticketId}`;
+          `/team-member/ticket/${ticketId}`;
       }
     });
   }

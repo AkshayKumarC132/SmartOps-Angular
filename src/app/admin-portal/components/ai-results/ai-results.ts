@@ -595,12 +595,16 @@ constructor(
     return String(raw).trim();
   }
 
-  // Show only successfully generated original results in the main list.
+  // Display every original AI result, regardless of processing status.
+  // Failed, pending, processing and completed records must remain visible.
+  // Retested records are shown separately under their original result.
   getDisplayableOriginalResults(): AIResult[] {
-    return this.results.filter(item =>
-      !item.is_retested && item.original_ai_result_id == null &&
-      this.isSuccessfulAIResult(item)
-    );
+    return this.results
+      .filter(item =>
+        !item.is_retested &&
+        item.original_ai_result_id == null
+      )
+      .sort((a, b) => b.id - a.id);
   }
 
   isSuccessfulAIResult(item: AIResult): boolean {

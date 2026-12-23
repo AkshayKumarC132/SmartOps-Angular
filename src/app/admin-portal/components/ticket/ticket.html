@@ -26,6 +26,7 @@
       <input
         type="text"
         [(ngModel)]="searchText"
+        (keyup.enter)="applyFilters()"
         placeholder="Search tickets..."
       >
     </div>
@@ -33,7 +34,7 @@
     <div class="filter-group">
 
       <!-- STATUS FILTER -->
-      <select [(ngModel)]="selectedStatus">
+      <select [(ngModel)]="selectedStatus" (ngModelChange)="applyFilters()">
         <option value="All">All Statuses</option>
         <option value="Open">Open</option>
         <option value="Assigned">Assigned</option>
@@ -43,13 +44,17 @@
       </select>
 
       <!-- PRIORITY FILTER -->
-      <select [(ngModel)]="selectedPriority">
+      <select [(ngModel)]="selectedPriority" (ngModelChange)="applyFilters()">
         <option value="All">All Priorities</option>
         <option value="Low">Low</option>
         <option value="Medium">Medium</option>
         <option value="High">High</option>
         <option value="Critical">Critical</option>
       </select>
+
+      <button type="button" class="clear-button" (click)="applyFilters()">
+        Search
+      </button>
 
       <!-- CLEAR FILTERS -->
       <button

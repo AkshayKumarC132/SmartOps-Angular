@@ -137,8 +137,57 @@
           <div class="section-icon">▦</div>
           <div>
             <h2>Ticket Details</h2>
-            <p>Ticket information · Read only</p>
+            <p>Work actions available for tickets assigned to you.</p>
           </div>
+        </div>
+
+        <div class="team-ticket-actions">
+          <button
+            *ngIf="canSelfAssign"
+            type="button"
+            class="edit-button"
+            [disabled]="assigning"
+            (click)="assignTicketToMe()"
+          >
+            {{ assigning ? 'Assigning…' : 'Assign to me' }}
+          </button>
+
+          <div *ngIf="isAssignedToCurrentUser" class="team-ticket-tools">
+            <div class="team-status-control">
+              <label for="team-ticket-tag">Add tag</label>
+              <select id="team-ticket-tag" [(ngModel)]="selectedTagToAdd" [disabled]="tagSaving || tagsLoading">
+                <option value="">Select a tag</option>
+                <option *ngFor="let tag of getUnassignedTags()" [value]="tag.name || tag.tag_name">{{ tag.name || tag.tag_name }}</option>
+              </select>
+              <button type="button" class="edit-button" [disabled]="tagSaving || !selectedTagToAdd" (click)="addSelectedTag()">
+                {{ tagSaving ? 'Saving…' : 'Add tag' }}
+              </button>
+            </div>
+
+            <div class="team-status-control">
+              <label for="team-ticket-files">Upload files</label>
+              <input #teamAttachmentInput id="team-ticket-files" type="file" multiple (change)="onAttachmentSelection($event)" />
+              <button type="button" class="edit-button" [disabled]="attachmentsSaving || selectedAttachmentFiles.length === 0" (click)="uploadSelectedAttachments(teamAttachmentInput)">
+                {{ attachmentsSaving ? 'Uploading…' : 'Upload files' }}
+              </button>
+            </div>
+            <p *ngIf="tagMessage" [class.error]="tagError">{{ tagMessage }}</p>
+            <p *ngIf="attachmentMessage" [class.error]="attachmentError">{{ attachmentMessage }}</p>
+          </div>
+
+          <div *ngIf="isAssignedToCurrentUser" class="team-status-control">
+            <label for="team-ticket-status">Update status</label>
+            <select id="team-ticket-status" [(ngModel)]="statusUpdate" [disabled]="statusSaving">
+              <option *ngFor="let status of statusOptions" [value]="status">{{ status.replace('_', ' ') }}</option>
+            </select>
+            <button type="button" class="edit-button" [disabled]="statusSaving || statusUpdate === ticket.status" (click)="updateTicketStatus()">
+              {{ statusSaving ? 'Saving…' : 'Save status' }}
+            </button>
+          </div>
+
+          <p *ngIf="assignmentMessage" [class.error]="assignmentError">{{ assignmentMessage }}</p>
+          <p *ngIf="successMessage">{{ successMessage }}</p>
+          <p *ngIf="errorMessage" class="error">{{ errorMessage }}</p>
         </div>
 
         <div class="ticket-fields-grid">

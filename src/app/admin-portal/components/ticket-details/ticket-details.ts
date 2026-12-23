@@ -11,6 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { SecurityContext } from '@angular/core';
 import {
   ActivatedRoute,
   Router
@@ -27,6 +28,7 @@ import {
 } from '../../services/organization-context.service';
 import Swal from 'sweetalert2';
 import { AIResult, AIResultService } from '../../services/ai-result.service';
+import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-ticket-details',
   standalone: true,
@@ -57,6 +59,7 @@ export class TicketDetails implements OnInit, OnDestroy {
   }
 
   ticketId: number | null = null;
+  private routeParamsSubscription?: Subscription;
 
   // Ticket comments
   comments: any[] = [];
@@ -167,24 +170,28 @@ export class TicketDetails implements OnInit, OnDestroy {
     this.loadTeams();
     this.loadTags();
 
-    const id = this.route.snapshot.paramMap.get('id');
+    this.routeParamsSubscription = this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+      const parsedId = Number(id);
+      if (!id || !Number.isInteger(parsedId) || parsedId <= 0) {
+        this.ticketId = null;
+        this.ticket = null;
+        this.loading = false;
+        this.errorMessage = id ? 'Invalid ticket ID.' : 'Ticket ID was not found.';
+        this.cdr.detectChanges();
+        return;
+      }
 
-    if (!id || id.trim() === '') {
-      this.loading = false;
-      this.errorMessage = 'Ticket ID was not found.';
-      return;
-    }
-
-    const parsedId = Number(id);
-
-    if (isNaN(parsedId) || parsedId <= 0) {
-      this.loading = false;
-      this.errorMessage = 'Invalid ticket ID.';
-      return;
-    }
-
-    this.ticketId = parsedId;
-    this.loadTicket(parsedId);
+      if (this.ticketId !== parsedId) {
+        this.releaseAttachmentPreviewUrl();
+        this.ticketId = parsedId;
+        this.ticket = null;
+        this.comments = [];
+        this.ticketActivities = [];
+        this.aiResults = [];
+        this.loadTicket(parsedId);
+      }
+    });
   }
 
   // ============================================
@@ -405,7 +412,7 @@ export class TicketDetails implements OnInit, OnDestroy {
         this.tagSaving = false;
         this.selectedTagsToAdd = [];
         this.tagMessage = `${validNames.length} tag(s) added successfully.`;
-        this.loadTicket(this.ticketId!);
+        this.loadTicket(this.ticketId!, true);
         this.cdr.detectChanges();
       },
       error: (error: any) => {
@@ -451,7 +458,7 @@ export class TicketDetails implements OnInit, OnDestroy {
         this.tagSaving = false;
         this.tagMessage = 'Tag removed successfully.';
 
-        this.loadTicket(this.ticketId!);
+        this.loadTicket(this.ticketId!, true);
         this.cdr.detectChanges();
       },
 
@@ -511,7 +518,7 @@ export class TicketDetails implements OnInit, OnDestroy {
         this.attachmentMessage =
           'Attachment(s) uploaded successfully.';
 
-        this.loadTicket(this.ticketId!);
+        this.loadTicket(this.ticketId!, true);
         this.cdr.detectChanges();
       },
 
@@ -756,28 +763,17 @@ export class TicketDetails implements OnInit, OnDestroy {
               renderEndnotes: true
             });
 
-          } else if (['xls', 'xlsx', 'csv'].includes(extension)) {
-            const XLSX = await import('xlsx');
+          } else if (extension === 'csv') {
+            // CSV is plain text: never turn untrusted spreadsheet cells into HTML.
+            this.previewAttachmentType = 'text';
+            this.previewAttachmentText = await blob.text();
 
-            const workbook = XLSX.read(
-              new Uint8Array(await blob.arrayBuffer()),
-              { type: 'array' }
-            );
-
-            this.previewAttachmentType = 'spreadsheet';
-
-            this.previewAttachmentHtml = workbook.SheetNames.map(
-              (sheetName) => {
-                const sheet = workbook.Sheets[sheetName];
-
-                return `
-                  <section class="spreadsheet-sheet">
-                    <h3>${this.escapePreviewHtml(sheetName)}</h3>
-                    ${XLSX.utils.sheet_to_html(sheet)}
-                  </section>
-                `;
-              }
-            ).join('');
+          } else if (['xls', 'xlsx'].includes(extension)) {
+            // SheetJS 0.18.x has known security advisories. Do not parse untrusted
+            // workbook uploads in the browser; offer the authenticated download.
+            this.previewAttachmentType = 'other';
+            this.previewAttachmentError =
+              'Spreadsheet preview is disabled for security. Download the file to open it in a trusted spreadsheet application.';
 
           } else if (
             ['txt', 'log', 'md', 'json', 'xml', 'html', 'yaml', 'yml'].includes(extension)
@@ -803,11 +799,13 @@ export class TicketDetails implements OnInit, OnDestroy {
             const parsedDocument = parseMsDoc(arrayBuffer);
             const renderedDocument = renderMsDoc(parsedDocument);
 
-            // The renderer blocks external resources by default. Keep output within this preview container.
-            container.innerHTML = `
-              <style>${renderedDocument.css}</style>
-              <div class="msdoc-root">${renderedDocument.html}</div>
-            `;
+            // Sanitize renderer output before assigning it to the DOM. Renderer CSS
+            // is intentionally omitted so uploaded documents cannot inject styles.
+            const safeHtml = this.sanitizer.sanitize(
+              SecurityContext.HTML,
+              renderedDocument.html
+            ) || '';
+            container.innerHTML = `<div class="msdoc-root">${safeHtml}</div>`;
 
           } else {
             this.previewAttachmentType = 'other';
@@ -1063,6 +1061,7 @@ onEscapeKey(event: Event): void {
   }
 
   ngOnDestroy(): void {
+    this.routeParamsSubscription?.unsubscribe();
     this.releaseAttachmentPreviewUrl();
   }
 
@@ -1403,7 +1402,18 @@ onEscapeKey(event: Event): void {
   // LOAD TICKET
   // ============================================
 
-  loadTicket(id: number): void {
+  loadTicket(id: number, preserveEditState = false): void {
+    const editorSnapshot = preserveEditState ? {
+      isEditing: this.isEditing,
+      editStatus: this.editStatus,
+      editPriority: this.editPriority,
+      editTicketName: this.editTicketName,
+      editDescription: this.editDescription,
+      editSummary: this.editSummary,
+      editCategory: this.editCategory,
+      selectedAssigneeId: this.selectedAssigneeId,
+      selectedTeamId: this.selectedTeamId
+    } : null;
     this.loading = true;
     this.errorMessage = '';
 
@@ -1419,6 +1429,17 @@ onEscapeKey(event: Event): void {
         this.setEditValuesFromTicket();
         this.setCurrentAssignee();
         this.setCurrentTeam();
+        if (editorSnapshot) {
+          this.isEditing = editorSnapshot.isEditing;
+          this.editStatus = editorSnapshot.editStatus;
+          this.editPriority = editorSnapshot.editPriority;
+          this.editTicketName = editorSnapshot.editTicketName;
+          this.editDescription = editorSnapshot.editDescription;
+          this.editSummary = editorSnapshot.editSummary;
+          this.editCategory = editorSnapshot.editCategory;
+          this.selectedAssigneeId = editorSnapshot.selectedAssigneeId;
+          this.selectedTeamId = editorSnapshot.selectedTeamId;
+        }
         this.applyNotificationTarget();
 
         this.loading = false;

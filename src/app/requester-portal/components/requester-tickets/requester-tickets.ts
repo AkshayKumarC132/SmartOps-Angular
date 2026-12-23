@@ -75,7 +75,7 @@ export class RequesterTickets implements OnInit {
     this.loading = true;
     this.error = '';
 
-    this.api.getTickets(this.currentPage, this.pageSize).subscribe({
+    this.api.getTickets(this.currentPage, this.pageSize, { search: this.search, ordering: '-id' }).subscribe({
       next: (data: any) => {
         const rows = Array.isArray(data) ? data : data?.results || data?.Data || [];
         this.tickets = [...rows].sort((a: any, b: any) => Number(b.id ?? 0) - Number(a.id ?? 0));
@@ -154,11 +154,13 @@ export class RequesterTickets implements OnInit {
   nextPage(): void { this.goToPage(this.currentPage + 1); }
 
   get filtered(): any[] {
-    const q = this.search.trim().toLowerCase();
-    return this.tickets.filter(t =>
-      !q || [t.ticket_id, t.ticket_name, t.category, t.status, t.priority]
-        .some(v => String(v || '').toLowerCase().includes(q))
-    );
+    // The requester API already scopes to this user and applies search before pagination.
+    return this.tickets;
+  }
+
+  applySearch(): void {
+    this.currentPage = 1;
+    this.load();
   }
 
   selectFiles(event: Event): void {

@@ -2,7 +2,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, finalize, map, throwError, Subject, shareReplay } from 'rxjs';
+import { Observable, tap, finalize, map, throwError, Subject, shareReplay, EMPTY } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SessionWebsocketService } from '../../session-websocket.service';
 import Swal from 'sweetalert2';
@@ -158,6 +158,8 @@ export interface ConfirmSessionResponse {
 
 
 export class AuthService {
+  private logoutRequestInFlight = false;
+
 
 
 
@@ -1201,27 +1203,34 @@ confirmSession(
 
 
   logoutApi(): Observable<any> {
+    // A repeated click or competing component cannot send another logout POST.
+    if (this.logoutRequestInFlight) {
+      return EMPTY;
+    }
 
-    // Capture credentials before invalidating the local session.
     const accessToken = localStorage.getItem('access_token');
     const refreshToken = localStorage.getItem('refresh_token');
 
-    // Stop all protected activity immediately. The interceptor explicitly
-    // permits the logout endpoint, so this request can still reach Django.
+    // No active credentials means the user is already locally logged out.
+    if (!accessToken && !refreshToken) {
+      return EMPTY;
+    }
+
+    this.logoutRequestInFlight = true;
     this.clearSession();
 
     return this.http.post(
       `${this.apiUrl}/auth/logout/`,
-      {
-        refresh: refreshToken ?? ''
-      },
+      { refresh: refreshToken ?? '' },
       {
         headers: accessToken
-          ? {
-              Authorization: `Bearer ${accessToken}`
-            }
+          ? { Authorization: `Bearer ${accessToken}` }
           : {}
       }
+    ).pipe(
+      finalize(() => {
+        this.logoutRequestInFlight = false;
+      })
     );
   }
 

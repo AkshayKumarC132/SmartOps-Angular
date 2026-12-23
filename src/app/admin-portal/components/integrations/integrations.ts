@@ -130,6 +130,7 @@ export class Integrations implements OnInit {
   // ================================
 
   createFormType: 'email' | 'webhook' | null = null;
+  editingEndpointId: number | null = null;
 
   emailForm = {
     name: '',
@@ -162,18 +163,11 @@ export class Integrations implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    const currentUser: any = this.authService.getUser();
-    this.isSuperuser = currentUser?.is_superuser === true;
-    if (this.isSuperuser) {
-      this.integrationService.getOrganizations().pipe(
-        catchError(() => of([]))
-      ).subscribe((response: any) => {
-        this.organizations = this.normalizeList(response);
-        const activeOrg = currentUser?.organization_id ?? currentUser?.organization?.id;
-        this.selectedOrganizationId = activeOrg ?? this.organizations[0]?.id ?? null;
-        this.cdr.detectChanges();
-      });
-    }
+    // This screen is organization-admin scoped even when the Django account
+    // also has is_superuser=True. Platform-wide integration administration
+    // belongs in the dedicated Super Admin portal.
+    this.isSuperuser = false;
+    this.selectedOrganizationId = null;
     this.loadData();
   }
 
@@ -229,8 +223,7 @@ export class Integrations implements OnInit {
       this.integrationService.getDeliveryHistory(
         this.deliveryPage,
         this.deliveryPageSize,
-        this.deliveryFilter,
-        this.isSuperuser ? this.selectedOrganizationId : null
+        this.deliveryFilter
       ).pipe(
         catchError(error => {
           console.error('Delivery history error:', error);
@@ -402,13 +395,25 @@ private normalizeList(response: any): any[] {
     type: 'email' | 'webhook'
   ): void {
     this.createFormType = type;
+    this.editingEndpointId = null;
     this.selectedEvents = [];
+    this.successMessage = '';
+    this.errorMessage = '';
+  }
+
+  openEditForm(endpoint: IntegrationEndpoint, type: 'email' | 'webhook'): void {
+    this.createFormType = type;
+    this.editingEndpointId = endpoint.id;
+    this.selectedEvents = [...(endpoint.events || [])];
+    this.emailForm = { name: endpoint.name || '', email: endpoint.email || '' };
+    this.webhookForm = { name: endpoint.name || '', url: endpoint.url || '' };
     this.successMessage = '';
     this.errorMessage = '';
   }
 
   closeCreateForm(): void {
     this.createFormType = null;
+    this.editingEndpointId = null;
 
     this.emailForm = {
       name: '',
@@ -481,22 +486,16 @@ private normalizeList(response: any): any[] {
       }
     }
 
-    const request =
-      this.createFormType === 'email'
-        ? this.integrationService.createEmailEndpoint({
-            name: this.emailForm.name.trim(),
-            email: this.emailForm.email.trim(),
-            events,
-            is_active: true,
-            ...organizationPayload
-          })
-        : this.integrationService.createWebhookEndpoint({
-            name: this.webhookForm.name.trim(),
-            url: this.webhookForm.url.trim(),
-            events,
-            is_active: true,
-            ...organizationPayload
-          });
+    const requestData = this.createFormType === 'email'
+      ? { name: this.emailForm.name.trim(), email: this.emailForm.email.trim(), events, ...organizationPayload }
+      : { name: this.webhookForm.name.trim(), url: this.webhookForm.url.trim(), events, ...organizationPayload };
+    const request = this.createFormType === 'email'
+      ? (this.editingEndpointId
+          ? this.integrationService.updateEmailEndpoint(this.editingEndpointId, requestData)
+          : this.integrationService.createEmailEndpoint({ ...requestData, is_active: true }))
+      : (this.editingEndpointId
+          ? this.integrationService.updateWebhookEndpoint(this.editingEndpointId, requestData)
+          : this.integrationService.createWebhookEndpoint({ ...requestData, is_active: true }));
 
     this.saving = true;
     this.errorMessage = '';
@@ -509,8 +508,9 @@ private normalizeList(response: any): any[] {
     ).subscribe({
 
       next: () => {
-        this.successMessage =
-          'Integration endpoint created successfully.';
+        this.successMessage = this.editingEndpointId
+          ? 'Integration endpoint updated successfully.'
+          : 'Integration endpoint created successfully.';
 
         this.closeCreateForm();
         this.loadDataAfterSave();
@@ -579,6 +579,23 @@ private normalizeList(response: any): any[] {
         this.cdr.detectChanges();
       }
 
+    });
+  }
+
+  async deleteEndpoint(endpoint: IntegrationEndpoint, channel: 'email' | 'webhook'): Promise<void> {
+    const confirmation = await Swal.fire({
+      title: 'Delete endpoint?',
+      text: `The ${channel} endpoint "${endpoint.name}" will be removed. Existing delivery history will remain.`,
+      icon: 'warning', showCancelButton: true,
+      confirmButtonText: 'Delete endpoint', cancelButtonText: 'Cancel'
+    });
+    if (!confirmation.isConfirmed) return;
+    const request = channel === 'email'
+      ? this.integrationService.deleteEmailEndpoint(endpoint.id)
+      : this.integrationService.deleteWebhookEndpoint(endpoint.id);
+    request.subscribe({
+      next: () => { this.successMessage = 'Endpoint deleted successfully.'; this.loadData(); },
+      error: (error: any) => { this.errorMessage = this.getErrorMessage(error); this.cdr.detectChanges(); }
     });
   }
 

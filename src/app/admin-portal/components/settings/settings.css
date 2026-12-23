@@ -1046,3 +1046,55 @@
     width: 100%;
   }
 }
+
+/* Password visibility controls */
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrapper input {
+  width: 100%;
+  min-width: 0;
+  padding-right: 46px;
+}
+
+.password-visibility-button {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #7b8794;
+  cursor: pointer;
+  padding: 0;
+}
+
+.password-visibility-button:hover {
+  background: #eef8f7;
+  color: #239f99;
+}
+
+.password-visibility-button:focus-visible {
+  outline: 2px solid #239f99;
+  outline-offset: 1px;
+}
+
+.password-visibility-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

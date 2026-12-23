@@ -40,12 +40,6 @@ export class IntegrationService {
   }
 
 
-  getOrganizations(): Observable<any> {
-    return this.http.get<any>(
-      `${this.apiUrl}/super_admin_dashboard/organizations/summary/`
-    );
-  }
-
   // ================================
   // EMAIL ENDPOINTS
   // ================================

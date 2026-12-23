@@ -1,1 +1,23 @@
 <router-outlet></router-outlet>
+
+<div
+  class="server-outage-overlay"
+  *ngIf="serverUnavailable$ | async"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="server-outage-title"
+  aria-describedby="server-outage-description"
+>
+  <section class="server-outage-card">
+    <div class="server-outage-icon" aria-hidden="true">!</div>
+    <h1 id="server-outage-title">Server connection lost</h1>
+    <p id="server-outage-description">
+      SmartOps is temporarily unavailable. Your session is being preserved.
+      Please wait while we reconnect automatically.
+    </p>
+    <div class="server-outage-progress" aria-label="Reconnecting">
+      <span></span>
+    </div>
+    <p class="server-outage-footnote">Do not close this page. Your login will not be revoked because of this interruption.</p>
+  </section>
+</div>

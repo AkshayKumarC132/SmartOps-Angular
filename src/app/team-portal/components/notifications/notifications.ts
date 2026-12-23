@@ -340,7 +340,7 @@ export class Notifications implements OnInit, OnDestroy {
           ? 'activity'
           : 'details';
 
-    void this.router.navigate(['/ticket', ticketId], { fragment });
+    void this.router.navigate(['/team-member/ticket', ticketId], { fragment });
   }
 
   // =========================================================

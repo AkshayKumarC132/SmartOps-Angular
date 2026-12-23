@@ -26,6 +26,7 @@
       <input
         type="text"
         [(ngModel)]="searchText"
+        (keyup.enter)="applyFilters()"
         placeholder="Search tickets..."
       >
     </div>
@@ -33,7 +34,7 @@
     <div class="filter-group">
 
       <!-- STATUS FILTER -->
-      <select [(ngModel)]="selectedStatus">
+      <select [(ngModel)]="selectedStatus" (ngModelChange)="applyFilters()">
         <option value="All">All Statuses</option>
         <option value="Open">Open</option>
         <option value="Assigned">Assigned</option>
@@ -43,13 +44,17 @@
       </select>
 
       <!-- PRIORITY FILTER -->
-      <select [(ngModel)]="selectedPriority">
+      <select [(ngModel)]="selectedPriority" (ngModelChange)="applyFilters()">
         <option value="All">All Priorities</option>
         <option value="Low">Low</option>
         <option value="Medium">Medium</option>
         <option value="High">High</option>
         <option value="Critical">Critical</option>
       </select>
+
+      <button type="button" class="clear-button" (click)="applyFilters()">
+        Search
+      </button>
 
       <!-- CLEAR FILTERS -->
       <button
@@ -262,25 +267,6 @@
                 </svg>
 
                 View
-              </button>
-
-              <!-- ADDED DELETE BUTTON -->
-              <button
-                type="button"
-                class="delete-button"
-                [disabled]="deletingTicketId === ticket.id"
-                (click)="$event.stopPropagation(); deleteTicket(ticket)"
-                (keydown.enter)="$event.stopPropagation()"
-                (keydown.space)="$event.stopPropagation()"
-              >
-                <svg viewBox="0 0 24 24">
-                  <path d="M3 6h18"></path>
-                  <path d="M8 6V4h8v2"></path>
-                  <path d="M19 6l-1 14H6L5 6"></path>
-                  <path d="M10 11v5M14 11v5"></path>
-                </svg>
-
-                {{ deletingTicketId === ticket.id ? 'Deleting...' : 'Delete' }}
               </button>
 
             </td>
