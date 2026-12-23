@@ -26,10 +26,15 @@ export class TicketService {
   // Backend must return only tickets created by this user.
   // ----------------------------------------------------------
 
-  getTickets(page = 1, pageSize = 10): Observable<any> {
-    const params = new HttpParams()
+  getTickets(page = 1, pageSize = 10, filters: { search?: string; status?: string; priority?: string; category?: string; team?: string; assigned_to?: string; ordering?: string } = {}): Observable<any> {
+    let params = new HttpParams()
       .set('page', String(page))
       .set('page_size', String(pageSize));
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && String(value).trim() !== '' && String(value).toLowerCase() !== 'all') {
+        params = params.set(key, String(value).trim());
+      }
+    });
     return this.http.get<any>(this.ticketsUrl, { params });
   }
 

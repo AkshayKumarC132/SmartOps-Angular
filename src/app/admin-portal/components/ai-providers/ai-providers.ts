@@ -85,8 +85,16 @@ export class AiProviders implements OnInit {
         this.loadSelection();
       },
       error: error => {
-        this.loadError = this.errorMessage(error, 'Could not load available AI providers.');
-        this.loading = false;
+        // The provider catalogue endpoint can fail independently of the
+        // organization selection and request-history endpoints. Keep those
+        // parts of the page usable instead of stopping the entire page load.
+        this.availableProviders = [];
+        this.loadError = error?.status === 500
+          ? 'The provider catalogue is temporarily unavailable. Your organization selection and provider request history will still be loaded. Please retry shortly.'
+          : this.errorMessage(error, 'Could not load available AI providers.');
+
+        this.loadOrganizationRequests();
+        this.loadSelection();
         this.cdr.markForCheck();
       }
     });
@@ -379,10 +387,24 @@ export class AiProviders implements OnInit {
 
   label(provider: string): string {
     const known: Record<string, string> = {
-      OPENAI: 'OpenAI',
-      OLLAMA: 'Ollama'
+      OPENAI: 'ChatGPT',
+      GEMINI: 'Gemini',
+      ANTHROPIC: 'Anthropic',
+      OLLAMA: 'Ollama',
+      DEEPSEEK: 'DeepSeek'
     };
     return known[provider.toUpperCase()] ?? provider;
+  }
+
+  providerSymbol(provider: string): string {
+    const symbols: Record<string, string> = {
+      GEMINI: '✦',
+      OPENAI: '֎',
+      ANTHROPIC: '✴',
+      OLLAMA: '◉',
+      DEEPSEEK: '◈'
+    };
+    return symbols[provider.toUpperCase()] ?? '✦';
   }
 
   trackProvider(_index: number, provider: AvailableAIProvider): number {

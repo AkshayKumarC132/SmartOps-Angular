@@ -331,14 +331,30 @@
                 </span>
               </td>
 
-              <td>
-                <button
-                  type="button"
-                  class="table-action"
-                  (click)="toggleEndpoint(endpoint, 'email')"
-                >
-                  {{ endpoint.is_active ? 'Deactivate' : 'Activate' }}
-                </button>
+              <td class="endpoint-action-cell">
+                <div class="endpoint-actions" role="group" aria-label="Email endpoint actions">
+                  <button
+                    type="button"
+                    class="endpoint-action-btn endpoint-action-toggle"
+                    [class.is-active]="endpoint.is_active"
+                    [attr.aria-label]="endpoint.is_active ? 'Deactivate email endpoint' : 'Activate email endpoint'"
+                    [title]="endpoint.is_active ? 'Deactivate endpoint' : 'Activate endpoint'"
+                    (click)="toggleEndpoint(endpoint, 'email')"
+                  >
+                    <span class="action-symbol" aria-hidden="true">{{ endpoint.is_active ? 'Ⅱ' : '▶' }}</span>
+                    <span>{{ endpoint.is_active ? 'Deactivate' : 'Activate' }}</span>
+                  </button>
+                  <button type="button" class="endpoint-action-btn endpoint-action-edit" (click)="openEditForm(endpoint, 'email')" aria-label="Edit email endpoint" title="Edit endpoint">
+                    <span class="action-symbol" aria-hidden="true">✎</span>
+                    <span>Edit</span>
+                  </button>
+                  <button type="button" class="endpoint-action-btn endpoint-action-delete" (click)="deleteEndpoint(endpoint, 'email')" aria-label="Delete email endpoint" title="Delete endpoint">
+                    <svg class="action-trash-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M4 7H20M10 11V17M14 11V17M5.5 7L6.5 20H17.5L18.5 7M9 7V4H15V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
 
             </tr>
@@ -447,14 +463,30 @@
                 </span>
               </td>
 
-              <td>
-                <button
-                  type="button"
-                  class="table-action"
-                  (click)="toggleEndpoint(endpoint, 'webhook')"
-                >
-                  {{ endpoint.is_active ? 'Deactivate' : 'Activate' }}
-                </button>
+              <td class="endpoint-action-cell">
+                <div class="endpoint-actions" role="group" aria-label="Webhook endpoint actions">
+                  <button
+                    type="button"
+                    class="endpoint-action-btn endpoint-action-toggle"
+                    [class.is-active]="endpoint.is_active"
+                    [attr.aria-label]="endpoint.is_active ? 'Deactivate webhook endpoint' : 'Activate webhook endpoint'"
+                    [title]="endpoint.is_active ? 'Deactivate endpoint' : 'Activate endpoint'"
+                    (click)="toggleEndpoint(endpoint, 'webhook')"
+                  >
+                    <span class="action-symbol" aria-hidden="true">{{ endpoint.is_active ? 'Ⅱ' : '▶' }}</span>
+                    <span>{{ endpoint.is_active ? 'Deactivate' : 'Activate' }}</span>
+                  </button>
+                  <button type="button" class="endpoint-action-btn endpoint-action-edit" (click)="openEditForm(endpoint, 'webhook')" aria-label="Edit webhook endpoint" title="Edit endpoint">
+                    <span class="action-symbol" aria-hidden="true">✎</span>
+                    <span>Edit</span>
+                  </button>
+                  <button type="button" class="endpoint-action-btn endpoint-action-delete" (click)="deleteEndpoint(endpoint, 'webhook')" aria-label="Delete webhook endpoint" title="Delete endpoint">
+                    <svg class="action-trash-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M4 7H20M10 11V17M14 11V17M5.5 7L6.5 20H17.5L18.5 7M9 7V4H15V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Delete</span>
+                  </button>
+                </div>
               </td>
 
             </tr>
@@ -649,9 +681,9 @@
         <div>
           <h2>
             {{
-              createFormType === 'email'
-                ? 'Create Email Endpoint'
-                : 'Create Webhook Endpoint'
+              editingEndpointId
+                ? (createFormType === 'email' ? 'Edit Email Endpoint' : 'Edit Webhook Endpoint')
+                : (createFormType === 'email' ? 'Create Email Endpoint' : 'Create Webhook Endpoint')
             }}
           </h2>
 
@@ -751,7 +783,7 @@
             class="primary-button"
             [disabled]="saving"
           >
-            {{ saving ? 'Saving...' : 'Create Endpoint' }}
+            {{ saving ? 'Saving...' : (editingEndpointId ? 'Save Changes' : 'Create Endpoint') }}
           </button>
         </div>
 
@@ -841,7 +873,7 @@
             class="primary-button"
             [disabled]="saving"
           >
-            {{ saving ? 'Saving...' : 'Create Endpoint' }}
+            {{ saving ? 'Saving...' : (editingEndpointId ? 'Save Changes' : 'Create Endpoint') }}
           </button>
         </div>
 

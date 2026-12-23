@@ -50,40 +50,27 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   const refreshAndRetry = () =>
     authService.refreshAccessToken().pipe(
-      switchMap(newAccessToken => {
-        if (Swal.isVisible()) { void Swal.close(); }
-        const retryRequest = req.clone({
-          setHeaders: {
-            Authorization: `Bearer ${newAccessToken}`
-          }
-        });
-
-        // Retry once. This call does not re-enter this interceptor.
-        return next(retryRequest);
-      }),
       catchError(refreshError => {
         const statusCode = refreshError instanceof HttpErrorResponse
           ? refreshError.status
           : -1;
 
-        // A network error or 5xx response means the server is unavailable.
-        // Preserve local credentials and keep the current dashboard open.
+        // Temporary network/server failures must not destroy a valid session.
         if (statusCode === 0 || statusCode >= 500 || statusCode === -1) {
-          if (!Swal.isVisible()) {
-            void Swal.fire({
-              icon: 'error',
-              title: 'Page Not Found',
-              text: 'Server is currently unavailable. Please try again later.',
-              showConfirmButton: false,
-              allowOutsideClick: false,
-              allowEscapeKey: false
-            });
-          }
           return throwError(() => refreshError);
         }
 
         redirectToLogin();
         return throwError(() => refreshError);
+      }),
+      switchMap(newAccessToken => {
+        if (Swal.isVisible()) { void Swal.close(); }
+        const retryRequest = req.clone({
+          setHeaders: { Authorization: `Bearer ${newAccessToken}` }
+        });
+        // Errors from the retried API request (400/403/404/5xx) are not
+        // refresh failures and must never clear the authenticated session.
+        return next(retryRequest);
       })
     );
 

@@ -79,6 +79,16 @@ export class NotificationService {
     private readonly authService: AuthService,
   ) {}
 
+  getUnreadCount(): Observable<number> {
+    return this.http.get<{ unread_count?: number }>(
+      `${this.apiUrl}/notifications/unread-count/`,
+      { headers: this.getHeaders() },
+    ).pipe(
+      map(response => Math.max(0, Number(response?.unread_count ?? 0))),
+      tap(count => this.unreadCountSubject.next(count)),
+    );
+  }
+
   getInboxNotifications(): Observable<InboxNotification[]> {
     return this.http.get<InboxApiRecord[] | InboxPage>(
       `${this.apiUrl}/notifications/`,

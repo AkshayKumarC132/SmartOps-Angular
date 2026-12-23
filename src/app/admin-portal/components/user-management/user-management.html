@@ -497,7 +497,7 @@
           id="editRole"
           name="editRole"
           [(ngModel)]="userForm.role"
-          [disabled]="saving"
+          [disabled]="saving || editingUser?.role === 'Admin'"
           (ngModelChange)="onRoleChange()"
         >
           <option value="Requester">Requester</option>
@@ -513,21 +513,79 @@
           </option>
         </select>
 
-        <small>Eligible users can have AI enabled or disabled individually.</small>
+        <small *ngIf="editingUser?.role === 'Admin'">
+          Admin role cannot be changed from User Management.
+        </small>
+        <small *ngIf="editingUser?.role !== 'Admin'">
+          Eligible users can have AI enabled or disabled individually.
+        </small>
+      </div>
+
+      <!-- OLD PASSWORD: ADMIN ACCOUNTS ONLY -->
+      <div class="form-group" *ngIf="editingUser?.role === 'Admin'">
+        <label for="editOldPassword">Old Password</label>
+        <div class="password-input-wrapper">
+          <input
+            id="editOldPassword"
+            [type]="showOldPassword ? 'text' : 'password'"
+            name="editOldPassword"
+            [(ngModel)]="userForm.old_password"
+            placeholder="Enter current password"
+            autocomplete="current-password"
+            [disabled]="saving"
+          />
+          <button
+            type="button"
+            class="password-visibility-toggle"
+            (click)="toggleOldPasswordVisibility()"
+            [disabled]="saving"
+            [attr.aria-label]="showOldPassword ? 'Hide old password' : 'Show old password'"
+            [attr.title]="showOldPassword ? 'Hide password' : 'Show password'"
+          >
+            <svg *ngIf="!showOldPassword" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg *ngIf="showOldPassword" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 3 18 18"></path>
+              <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"></path>
+              <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"></path>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- NEW PASSWORD -->
       <div class="form-group">
         <label for="editPassword">New Password</label>
-
-        <input
-          id="editPassword"
-          type="password"
-          name="editPassword"
-          [(ngModel)]="userForm.password"
-          placeholder="Leave empty to keep current password"
-          [disabled]="saving"
-        />
+        <div class="password-input-wrapper">
+          <input
+            id="editPassword"
+            [type]="showNewPassword ? 'text' : 'password'"
+            name="editPassword"
+            [(ngModel)]="userForm.password"
+            placeholder="Leave empty to keep current password"
+            [disabled]="saving"
+          />
+          <button
+            type="button"
+            class="password-visibility-toggle"
+            (click)="toggleNewPasswordVisibility()"
+            [disabled]="saving"
+            [attr.aria-label]="showNewPassword ? 'Hide new password' : 'Show new password'"
+            [attr.title]="showNewPassword ? 'Hide password' : 'Show password'"
+          >
+            <svg *ngIf="!showNewPassword" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <svg *ngIf="showNewPassword" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m3 3 18 18"></path>
+              <path d="M10.6 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"></path>
+              <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"></path>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- AI ACCESS -->
@@ -561,7 +619,7 @@
       </div>
 
       <!-- ACCOUNT ACTIVE -->
-      <div class="form-toggle-row">
+      <div class="form-toggle-row" *ngIf="editingUser?.role !== 'Admin'">
         <div>
           <strong>Account Active</strong>
           <span>Allow this user to access SmartOps.</span>

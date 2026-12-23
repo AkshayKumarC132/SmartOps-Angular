@@ -33,6 +33,10 @@ export class UserManagement implements OnInit {
   loading = true;
   saving = false;
 
+  // Independent visibility controls for the Edit User password fields.
+  showOldPassword = false;
+  showNewPassword = false;
+
   errorMessage = '';
   successMessage = '';
 
@@ -61,6 +65,7 @@ export class UserManagement implements OnInit {
     first_name: '',
     last_name: '',
     password: '',
+    old_password: '',
     role: 'Requester',
     is_ai_enabled: false,
     is_active: true
@@ -93,6 +98,14 @@ export class UserManagement implements OnInit {
 
   ngOnInit(): void {
     this.loadUsers();
+  }
+
+  toggleOldPasswordVisibility(): void {
+    this.showOldPassword = !this.showOldPassword;
+  }
+
+  toggleNewPasswordVisibility(): void {
+    this.showNewPassword = !this.showNewPassword;
   }
 
   // =====================================================
@@ -765,6 +778,7 @@ closeUserDetailsModal(): void {
       first_name: '',
       last_name: '',
       password: '',
+      old_password: '',
       role: 'Requester',
       is_ai_enabled: false,
       is_active: true
@@ -911,6 +925,8 @@ closeUserDetailsModal(): void {
   // =====================================================
 
   openEditUser(user: User): void {
+    this.showOldPassword = false;
+    this.showNewPassword = false;
     this.editingUser = user;
 
     const role = user.role || 'Requester';
@@ -921,6 +937,7 @@ closeUserDetailsModal(): void {
       first_name: user.first_name || '',
       last_name: user.last_name || '',
       password: '',
+      old_password: '',
       role,
       is_ai_enabled: user.is_ai_enabled ?? this.canUseAI(role),
       is_active: user.is_active ?? true
@@ -939,6 +956,8 @@ closeUserDetailsModal(): void {
   }
 
   closeEditModal(): void {
+    this.showOldPassword = false;
+    this.showNewPassword = false;
     if (this.saving) {
       return;
     }
@@ -959,9 +978,7 @@ closeUserDetailsModal(): void {
     this.errorMessage = '';
     this.successMessage = '';
 
-    if (this.saving) {
-      return;
-    }
+    if (this.saving) return;
 
     if (!this.editingUser?.id) {
       this.errorMessage = 'Unable to identify the user.';
@@ -974,82 +991,75 @@ closeUserDetailsModal(): void {
     }
 
     const userId = this.editingUser.id;
+    const isAdminAccount = this.editingUser.role === 'Admin';
     const newPassword = this.userForm.password;
+    const oldPassword = this.userForm.old_password;
 
     if (newPassword.trim() && newPassword.length < 7) {
-      this.errorMessage =
-        'Password must contain at least 7 characters.';
+      this.errorMessage = 'Password must contain at least 7 characters.';
       return;
     }
 
-    const aiEnabled = this.canUseAI(this.userForm.role)
-      ? this.userForm.is_ai_enabled
-      : false;
+    if (isAdminAccount && newPassword.trim() && !oldPassword.trim()) {
+      this.errorMessage = 'Old password is required to change an Admin password.';
+      return;
+    }
 
     const payload: any = {
       email: this.userForm.email.trim(),
       first_name: this.userForm.first_name.trim(),
       last_name: this.userForm.last_name.trim(),
-      is_ai_enabled: aiEnabled,
-      is_active: this.userForm.is_active
+      is_ai_enabled: this.canUseAI(this.editingUser.role)
+        ? this.userForm.is_ai_enabled
+        : false
     };
 
-    if (this.userForm.role !== this.editingUser.role) {
-      payload.role = this.userForm.role;
+    // Admin role and account-active status are intentionally immutable here.
+    if (!isAdminAccount) {
+      payload.is_active = this.userForm.is_active;
+      if (this.userForm.role !== this.editingUser.role) {
+        payload.role = this.userForm.role;
+      }
     }
 
-    // Do not include the password in the profile update payload.
     this.saving = true;
-
     this.userService.updateUser(userId, payload).subscribe({
       next: () => {
-        // If no new password was entered, finish the profile update.
         if (!newPassword.trim()) {
-          this.finishUserUpdate(
-            'User updated successfully.'
-          );
+          this.finishUserUpdate('User updated successfully.');
           return;
         }
 
-        // Change the password through the dedicated Django endpoint.
-        this.userService.changeUserPassword(
-          userId,
-          newPassword
-        ).subscribe({
-          next: () => {
-            this.finishUserUpdate(
-              'User details and password updated successfully.'
-            );
-          },
+        // Admin accounts use ChangePasswordView (old_password + new_password).
+        // Other accounts retain the existing admin password-reset endpoint.
+        const passwordRequest = isAdminAccount
+          ? this.userService.changePassword({
+              old_password: oldPassword,
+              new_password: newPassword
+            })
+          : this.userService.changeUserPassword(userId, newPassword);
 
+        passwordRequest.subscribe({
+          next: () => this.finishUserUpdate(
+            isAdminAccount
+              ? 'Admin details and password updated successfully.'
+              : 'User details and password updated successfully.'
+          ),
           error: error => {
-            console.error(
-              'Password update error:',
-              error
-            );
-
+            console.error('Password update error:', error);
             this.saving = false;
-
             this.handleError(
               error,
               'User details were updated, but the password could not be changed.'
             );
-
             this.cdr.detectChanges();
           }
         });
       },
-
       error: error => {
         console.error('User update error:', error);
-
         this.saving = false;
-
-        this.handleError(
-          error,
-          'Unable to update user.'
-        );
-
+        this.handleError(error, 'Unable to update user.');
         this.cdr.detectChanges();
       }
     });
@@ -1060,6 +1070,7 @@ closeUserDetailsModal(): void {
     this.showEditModal = false;
     this.editingUser = null;
     this.userForm.password = '';
+    this.userForm.old_password = '';
 
     this.successMessage = message;
 

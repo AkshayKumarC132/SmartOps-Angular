@@ -207,32 +207,17 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             In-App Notifications
           </h2>
+          <label class="preference-row"><span>New tickets</span><input type="checkbox" [(ngModel)]="preferences.in_app.ticket_created" name="inappCreated"><span class="switch"></span></label>
           <label class="preference-row"><span>Ticket assigned to me</span><input type="checkbox" [(ngModel)]="preferences.in_app.ticket_assigned" name="inappAssigned"><span class="switch"></span></label>
           <label class="preference-row"><span>Ticket status changes</span><input type="checkbox" [(ngModel)]="preferences.in_app.ticket_status_changed" name="inappStatus"><span class="switch"></span></label>
-          <label class="preference-row"><span>New comments on my tickets</span><input type="checkbox" [(ngModel)]="preferences.in_app.ticket_comments" name="inappComments"><span class="switch"></span></label>
-          <label class="preference-row"><span>SLA breach warnings</span><input type="checkbox" [(ngModel)]="preferences.in_app.sla_warnings" name="inappSla"><span class="switch"></span></label>
-          <label class="preference-row"><span>AI suggestions available</span><input type="checkbox" [(ngModel)]="preferences.in_app.ai_suggestions" name="inappAi"><span class="switch"></span></label>
+          <label class="preference-row"><span>Priority changes</span><input type="checkbox" [(ngModel)]="preferences.in_app.ticket_priority_changed" name="inappPriority"><span class="switch"></span></label>
+          <label class="preference-row"><span>Category changes</span><input type="checkbox" [(ngModel)]="preferences.in_app.ticket_category_changed" name="inappCategory"><span class="switch"></span></label>
+          <label class="preference-row"><span>New comments on my tickets</span><input type="checkbox" [(ngModel)]="preferences.in_app.comment_added" name="inappComments"><span class="switch"></span></label>
+          <label class="preference-row"><span>SLA breach warnings</span><input type="checkbox" [(ngModel)]="preferences.in_app.sla_warning" name="inappSla"><span class="switch"></span></label>
+          <label class="preference-row"><span>AI suggestions available</span><input type="checkbox" [(ngModel)]="preferences.in_app.ai_suggestion" name="inappAi"><span class="switch"></span></label>
         </div>
 
-        <div class="notification-section">
-          <h2 class="notification-section-title">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-            Email Notifications
-          </h2>
-          <label class="preference-row"><span>Ticket updates</span><input type="checkbox" [(ngModel)]="preferences.email.ticket_updates" name="emailUpdates"><span class="switch"></span></label>
-          <label class="preference-row"><span>Weekly digest</span><input type="checkbox" [(ngModel)]="preferences.email.weekly_digest" name="emailDigest"><span class="switch"></span></label>
-          <label class="preference-row"><span>Mentions</span><input type="checkbox" [(ngModel)]="preferences.email.mentions" name="emailMentions"><span class="switch"></span></label>
-        </div>
-
-        <div class="notification-section">
-          <h2 class="notification-section-title">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
-            Slack Notifications
-          </h2>
-          <label class="preference-row"><span>Critical alerts</span><input type="checkbox" [(ngModel)]="preferences.slack.critical_alerts" name="slackCritical"><span class="switch"></span></label>
-          <label class="preference-row"><span>SLA alerts</span><input type="checkbox" [(ngModel)]="preferences.slack.sla_alerts" name="slackSla"><span class="switch"></span></label>
-          <label class="preference-row"><span>Team mentions</span><input type="checkbox" [(ngModel)]="preferences.slack.team_mentions" name="slackMentions"><span class="switch"></span></label>
-        </div>
+        <p class="notification-help">Email and webhook delivery is managed through your organization’s Integrations endpoint subscriptions. Slack delivery is not enabled in this deployment.</p>
 
         <div class="panel-footer">
           <button class="primary-button" type="button" (click)="savePreferences()" [disabled]="savingPreferences">

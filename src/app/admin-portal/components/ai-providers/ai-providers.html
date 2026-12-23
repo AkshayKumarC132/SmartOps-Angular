@@ -45,7 +45,7 @@
   <section class="current-provider-panel" *ngIf="!isPlatformSuperuser && !loading && selectionState">
     <div class="current-provider-copy">
       <div class="eyebrow">CURRENT AI CONFIGURATION</div>
-      <h2>{{ effectiveProvider ? label(effectiveProvider.provider) : 'No active provider' }}</h2>
+      <h2><span *ngIf="effectiveProvider" class="provider-inline-symbol">{{ providerSymbol(effectiveProvider.provider) }}</span>{{ effectiveProvider ? label(effectiveProvider.provider) : 'No active provider' }}</h2>
       <p *ngIf="effectiveProvider">{{ effectiveProvider.model_name }}</p>
       <p *ngIf="!effectiveProvider">Your organization does not currently have an active platform default provider.</p>
     </div>
@@ -86,10 +86,10 @@
         <div class="provider-brand">
           <div class="provider-logo" [class.openai-logo]="provider.provider === 'OPENAI'"
             [class.ollama-logo]="provider.provider === 'OLLAMA'">
-            <span>{{ provider.provider === 'OPENAI' ? '◎' : provider.provider === 'OLLAMA' ? '◉' : '✦' }}</span>
+            <span>{{ providerSymbol(provider.provider) }}</span>
           </div>
           <div>
-            <h2>{{ label(provider.provider) }}</h2>
+            <h2><span class="provider-inline-symbol">{{ providerSymbol(provider.provider) }}</span>{{ label(provider.provider) }}</h2>
             <p>{{ provider.provider === 'OLLAMA' ? 'Self-hosted local AI model' : provider.provider === 'OPENAI' ? 'Cloud-hosted AI model' : 'Approved external AI provider' }}</p>
           </div>
         </div>
@@ -130,7 +130,7 @@
 
 
   <!-- Organization Admin request tracking only. No review/configuration actions are exposed here. -->
-  <section class="org-provider-requests" *ngIf="!loading">
+  <section class="org-provider-requests" *ngIf="!loading && !loadError">
     <div class="org-requests-heading">
       <div>
         <div class="eyebrow">ORGANIZATION REQUEST TRACKING</div>
@@ -187,9 +187,6 @@
       </div>
       <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED' && request.configuration_status === 'REQUESTED'">
         Waiting for config from Super Admin.
-      </div>
-      <div class="org-request-next-step approved-next" *ngIf="request.status === 'APPROVED' && request.configuration_status === 'CONFIGURED'">
-        Configuration received. This provider will appear in the available providers list when the backend makes it available.
       </div>
       <div class="org-request-next-step rejected-next" *ngIf="request.status === 'REJECTED'">
         This request was rejected. Review the Super Admin notes, if provided.
@@ -270,8 +267,15 @@
 
       <div class="request-field">
         <label for="requested-provider-name">Provider name <span>*</span></label>
-        <input id="requested-provider-name" type="text" [(ngModel)]="requestProviderName"
-          name="requestProviderName" placeholder="e.g. ANTHROPIC" maxlength="50" />
+        <select id="requested-provider-name" [(ngModel)]="requestProviderName"
+          name="requestProviderName" required>
+          <option value="" disabled>Select an AI provider</option>
+          <option value="GEMINI">✦ Gemini</option>
+          <option value="OPENAI">֎ ChatGPT</option>
+          <option value="ANTHROPIC">✴ Anthropic</option>
+          <option value="OLLAMA">◉ Ollama</option>
+          <option value="DEEPSEEK">◈ DeepSeek</option>
+        </select>
       </div>
       <div class="request-field">
         <label for="requested-model-name">Model name <span>*</span></label>

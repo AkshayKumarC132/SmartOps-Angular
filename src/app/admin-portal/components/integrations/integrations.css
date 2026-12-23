@@ -1043,3 +1043,114 @@ tbody tr:hover {
   color: #b54708;
   font-size: 12px;
 }
+
+
+/* Endpoint row actions: clear, separated controls */
+.endpoint-action-cell {
+  min-width: 250px;
+  white-space: nowrap;
+}
+
+.endpoint-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.endpoint-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.endpoint-action-btn:focus-visible {
+  outline: 3px solid rgba(16, 185, 129, .22);
+  outline-offset: 2px;
+}
+
+.endpoint-action-btn:active {
+  transform: translateY(1px);
+}
+
+.endpoint-action-toggle {
+  color: #087e70;
+  background: #ecfdf3;
+  border-color: #abefc6;
+}
+.endpoint-action-toggle:hover {
+  background: #d1fadf;
+  border-color: #75e0a7;
+}
+
+.endpoint-action-toggle:not(.is-active) {
+  color: #175cd3;
+  background: #eff8ff;
+  border-color: #b2ddff;
+}
+.endpoint-action-toggle:not(.is-active):hover {
+  background: #dbeeff;
+  border-color: #84caff;
+}
+
+.endpoint-action-edit {
+  color: #344054;
+  background: #f8fafc;
+  border-color: #d0d5dd;
+}
+.endpoint-action-edit:hover {
+  color: #175cd3;
+  background: #eff8ff;
+  border-color: #b2ddff;
+}
+
+.endpoint-action-delete {
+  color: #b42318;
+  background: #fff5f4;
+  border-color: #fecdca;
+}
+.endpoint-action-delete:hover {
+  color: #912018;
+  background: #fee4e2;
+  border-color: #fda29b;
+}
+
+.action-trash-icon {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.action-symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 1100px) {
+  .endpoint-action-cell { min-width: 230px; }
+  .endpoint-actions { gap: 5px; }
+  .endpoint-action-btn { padding: 0 8px; }
+}
+
+@media (max-width: 640px) {
+  .endpoint-actions { align-items: stretch; }
+  .endpoint-action-btn { min-height: 34px; }
+}

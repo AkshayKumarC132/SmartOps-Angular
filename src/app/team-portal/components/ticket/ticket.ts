@@ -62,7 +62,12 @@ export class Tickets implements OnInit {
     this.loading = true;
     this.errorMessage = '';
 
-    this.ticketService.getTickets(this.currentPage, this.pageSize).subscribe({
+    this.ticketService.getTickets(this.currentPage, this.pageSize, {
+      search: this.searchText,
+      status: this.selectedStatus,
+      priority: this.selectedPriority,
+      ordering: '-id'
+    }).subscribe({
       next: (response: any) => {
         // console.log('Admin Tickets Response:', response);
 
@@ -106,64 +111,13 @@ export class Tickets implements OnInit {
   // ============================================
 
   get filteredTickets(): Ticket[] {
-    let result = [...this.tickets];
+    // Filtering is performed by the tenant-scoped API before pagination.
+    return this.tickets;
+  }
 
-    const search = this.searchText.trim().toLowerCase();
-
-    if (search) {
-      result = result.filter(ticket => {
-        const ticketId =
-          ticket.ticket_id?.toLowerCase() || '';
-
-        const ticketName =
-          ticket.ticket_name?.toLowerCase() || '';
-
-        const category =
-          String(ticket.category ?? '').toLowerCase();
-
-        const status =
-          ticket.status?.toLowerCase() || '';
-
-        const priority =
-          ticket.priority?.toLowerCase() || '';
-
-        const team =
-          this.getDisplayValue(ticket.team).toLowerCase();
-
-        const assignedTo =
-          this.getAssignedToDisplay(ticket).toLowerCase();
-
-        const slaDueDate =
-          this.getSlaDueDate(ticket)?.toLowerCase() || '';
-
-        return (
-          ticketId.includes(search) ||
-          ticketName.includes(search) ||
-          category.includes(search) ||
-          status.includes(search) ||
-          priority.includes(search) ||
-          team.includes(search) ||
-          assignedTo.includes(search) ||
-          slaDueDate.includes(search)
-        );
-      });
-    }
-
-    if (this.selectedStatus !== 'All') {
-      result = result.filter(
-        ticket => ticket.status === this.selectedStatus
-      );
-    }
-
-    if (this.selectedPriority !== 'All') {
-      result = result.filter(
-        ticket =>
-          ticket.priority?.toLowerCase() ===
-          this.selectedPriority.toLowerCase()
-      );
-    }
-
-    return result;
+  applyFilters(): void {
+    this.currentPage = 1;
+    this.loadTickets();
   }
 
   // ============================================

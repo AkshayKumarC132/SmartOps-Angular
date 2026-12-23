@@ -11,6 +11,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { SecurityContext } from '@angular/core';
 import {
   ActivatedRoute,
   Router
@@ -26,6 +27,7 @@ import {
   OrganizationContextService
 } from '../../services/organization-context.service';
 import Swal from 'sweetalert2';
+import { Subscription } from 'rxjs';
 @Component({
   selector: 'app-ticket-details',
   standalone: true,
@@ -38,7 +40,10 @@ import Swal from 'sweetalert2';
 })
 export class TicketDetails implements OnInit, OnDestroy {
   ticket: any = null;
+  /** Activity entries are managed separately from the ticket API model. */
+  ticketActivities: any[] = [];
   ticketId: number | null = null;
+  private routeParamsSubscription?: Subscription;
 
   // Ticket comments
   comments: any[] = [];
@@ -107,6 +112,8 @@ export class TicketDetails implements OnInit, OnDestroy {
   assigning = false;
   assignmentMessage = '';
   assignmentError = false;
+  statusSaving = false;
+  statusUpdate = '';
 
   statusOptions: string[] = [
     'Open',
@@ -145,24 +152,26 @@ export class TicketDetails implements OnInit, OnDestroy {
     this.loadTeams();
     this.loadTags();
 
-    const id = this.route.snapshot.paramMap.get('id');
-
-    if (!id || id.trim() === '') {
-      this.loading = false;
-      this.errorMessage = 'Ticket ID was not found.';
-      return;
-    }
-
-    const parsedId = Number(id);
-
-    if (isNaN(parsedId) || parsedId <= 0) {
-      this.loading = false;
-      this.errorMessage = 'Invalid ticket ID.';
-      return;
-    }
-
-    this.ticketId = parsedId;
-    this.loadTicket(parsedId);
+    this.routeParamsSubscription = this.route.paramMap.subscribe(params => {
+      const id = params.get('id');
+      const parsedId = Number(id);
+      if (!id || !Number.isInteger(parsedId) || parsedId <= 0) {
+        this.ticketId = null;
+        this.ticket = null;
+        this.loading = false;
+        this.errorMessage = id ? 'Invalid ticket ID.' : 'Ticket ID was not found.';
+        this.cdr.detectChanges();
+        return;
+      }
+      if (this.ticketId !== parsedId) {
+        this.releaseAttachmentPreviewUrl();
+        this.ticketId = parsedId;
+        this.ticket = null;
+        this.comments = [];
+        this.ticketActivities = [];
+        this.loadTicket(parsedId);
+      }
+    });
   }
 
   // ============================================
@@ -755,28 +764,14 @@ export class TicketDetails implements OnInit, OnDestroy {
               renderEndnotes: true
             });
 
-          } else if (['xls', 'xlsx', 'csv'].includes(extension)) {
-            const XLSX = await import('xlsx');
+          } else if (extension === 'csv') {
+            this.previewAttachmentType = 'text';
+            this.previewAttachmentText = await blob.text();
 
-            const workbook = XLSX.read(
-              new Uint8Array(await blob.arrayBuffer()),
-              { type: 'array' }
-            );
-
-            this.previewAttachmentType = 'spreadsheet';
-
-            this.previewAttachmentHtml = workbook.SheetNames.map(
-              (sheetName) => {
-                const sheet = workbook.Sheets[sheetName];
-
-                return `
-                  <section class="spreadsheet-sheet">
-                    <h3>${this.escapePreviewHtml(sheetName)}</h3>
-                    ${XLSX.utils.sheet_to_html(sheet)}
-                  </section>
-                `;
-              }
-            ).join('');
+          } else if (['xls', 'xlsx'].includes(extension)) {
+            this.previewAttachmentType = 'other';
+            this.previewAttachmentError =
+              'Spreadsheet preview is disabled for security. Download the file to open it in a trusted spreadsheet application.';
 
           } else if (
             ['txt', 'log', 'md', 'json', 'xml', 'html', 'yaml', 'yml'].includes(extension)
@@ -997,6 +992,7 @@ onEscapeKey(event: Event): void {
   }
 
   ngOnDestroy(): void {
+    this.routeParamsSubscription?.unsubscribe();
     this.releaseAttachmentPreviewUrl();
   }
 
@@ -1436,6 +1432,7 @@ onEscapeKey(event: Event): void {
         // console.log('FULL TICKET RESPONSE:', response);
 
         this.ticket = response;
+          this.statusUpdate = response.status || 'Open';
         this.loadComments();
         this.assignedUserDisplayName = '';
 
@@ -1617,6 +1614,78 @@ onEscapeKey(event: Event): void {
 
     this.setCurrentAssignee();
     this.setCurrentTeam();
+  }
+
+  get currentUserId(): number | null {
+    try {
+      const user = JSON.parse(localStorage.getItem('user') || '{}');
+      const id = Number(user?.id ?? user?.user_id);
+      return Number.isFinite(id) && id > 0 ? id : null;
+    } catch {
+      return null;
+    }
+  }
+
+  get isAssignedToCurrentUser(): boolean {
+    if (!this.ticket || this.currentUserId === null) return false;
+    const assigned = this.ticket.assigned_to;
+    const assignedId = Number(
+      this.ticket.assigned_to_id ??
+      (assigned && typeof assigned === 'object' ? assigned.id ?? assigned.pk : assigned)
+    );
+    return Number.isFinite(assignedId) && assignedId === this.currentUserId;
+  }
+
+  get canSelfAssign(): boolean {
+    return !!this.ticket &&
+      !this.ticket.assigned_to &&
+      !this.ticket.assigned_to_id &&
+      !!this.ticket.team &&
+      !['Closed', 'Invalid'].includes(this.ticket.status);
+  }
+
+  assignTicketToMe(): void {
+    if (!this.ticketId || !this.canSelfAssign || this.assigning) return;
+    this.assigning = true;
+    this.assignmentMessage = '';
+    this.assignmentError = false;
+    this.ticketService.assignTicketToMe(this.ticketId).subscribe({
+      next: () => {
+        this.assigning = false;
+        this.assignmentMessage = 'Ticket assigned to you successfully.';
+        this.loadTicket(this.ticketId!);
+        this.cdr.detectChanges();
+      },
+      error: error => {
+        this.assigning = false;
+        this.assignmentError = true;
+        this.assignmentMessage =
+          error?.error?.Error || error?.error?.detail ||
+          'Unable to assign this ticket. It may already be claimed.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  updateTicketStatus(): void {
+    if (!this.ticketId || !this.isAssignedToCurrentUser || this.statusSaving) return;
+    if (!this.statusUpdate || this.statusUpdate === this.ticket?.status) return;
+    this.statusSaving = true;
+    this.ticketService.updateTicket(this.ticketId, { status: this.statusUpdate }).subscribe({
+      next: () => {
+        this.statusSaving = false;
+        this.successMessage = 'Ticket status updated successfully.';
+        this.loadTicket(this.ticketId!);
+        this.cdr.detectChanges();
+      },
+      error: error => {
+        this.statusSaving = false;
+        this.errorMessage =
+          error?.error?.Message || error?.error?.detail ||
+          'Unable to update ticket status.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   // ============================================

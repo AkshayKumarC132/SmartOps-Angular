@@ -19,7 +19,7 @@ export class ApiErrorService {
     if (body && typeof body === 'object' && !Array.isArray(body)) {
       const data = body as Record<string, unknown>;
 
-      for (const key of ['detail', 'message', 'error', 'non_field_errors']) {
+      for (const key of ['detail', 'message', 'error', 'non_field_errors', 'Message', 'Error', 'Errors']) {
         const value = data[key];
 
         if (typeof value === 'string' && value.trim()) {

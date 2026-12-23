@@ -4,7 +4,9 @@ import {
   Component,
   EventEmitter,
   Input,
-  Output
+  Output,
+  OnDestroy,
+  OnInit
 } from '@angular/core';
 
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,6 +15,7 @@ import { AsyncPipe } from '@angular/common';
 
 import { NotificationService } from '../../services/notification';
 import { AuthService } from '../../services/auth';
+import { Subscription, catchError, EMPTY, startWith, switchMap, timer } from 'rxjs';
 
 @Component({
   selector: 'app-navbar',
@@ -21,10 +24,23 @@ import { AuthService } from '../../services/auth';
   templateUrl: './navbar.html',
   styleUrl: './navbar.css'
 })
-export class Navbar {
+export class Navbar implements OnInit, OnDestroy {
 
   loggingOut = false;
   logoutError = '';
+  private unreadPolling?: Subscription;
+
+  ngOnInit(): void {
+    this.unreadPolling = timer(0, 30000).pipe(
+      switchMap(() => this.notificationService.getUnreadCount().pipe(
+        catchError(() => EMPTY)
+      ))
+    ).subscribe();
+  }
+
+  ngOnDestroy(): void {
+    this.unreadPolling?.unsubscribe();
+  }
 
   // Receive sidebar state from parent layout
   @Input() sidebarOpen = true;

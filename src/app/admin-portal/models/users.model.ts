@@ -1,10 +1,17 @@
 export interface NotificationPreferences {
   in_app: {
+    ticket_created: boolean;
     ticket_assigned: boolean;
     ticket_status_changed: boolean;
-    ticket_comments: boolean;
-    sla_warnings: boolean;
-    ai_suggestions: boolean;
+    ticket_priority_changed: boolean;
+    ticket_category_changed: boolean;
+    comment_added: boolean;
+    tag_added: boolean;
+    tag_removed: boolean;
+    attachment_added: boolean;
+    attachment_deleted: boolean;
+    sla_warning: boolean;
+    ai_suggestion: boolean;
   };
 
   email: {

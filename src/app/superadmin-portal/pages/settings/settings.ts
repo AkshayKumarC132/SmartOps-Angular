@@ -50,17 +50,10 @@ private sessionsLoaded = false;
 
   // NOTIFICATION PREFERENCES
   notificationPreferences = {
-    ticketAssigned: false,
-    ticketStatusChanges: false,
-    newComments: false,
-    slaWarnings: false,
-    aiSuggestions: false,
-    emailTicketUpdates: false,
-    weeklyDigest: false,
-    emailMentions: false,
-    slackUrgentAlerts: false,
-    slackSlaAlerts: false,
-    slackTeamMentions: false
+    in_app: {
+      organization_request_updates: true,
+      ai_provider_request_updates: true
+    }
   };
 
   // PASSWORD FIELDS
@@ -134,9 +127,12 @@ private sessionsLoaded = false;
 
           if (response.notification_preferences) {
 
+            const stored = response.notification_preferences;
             this.notificationPreferences = {
-              ...this.notificationPreferences,
-              ...response.notification_preferences
+              in_app: {
+                ...this.notificationPreferences.in_app,
+                ...(stored.in_app && typeof stored.in_app === 'object' ? stored.in_app : {})
+              }
             };
 
           }
@@ -539,7 +535,7 @@ signOutCurrentSession(): void {
     this.settingsService.updateProfile(this.userId, {
 
       notification_preferences: {
-        ...this.notificationPreferences
+        in_app: { ...this.notificationPreferences.in_app }
       }
 
     })
@@ -553,13 +549,15 @@ signOutCurrentSession(): void {
 
       next: (response: any) => {
 
-        this.notificationPreferences = {
-
-          ...this.notificationPreferences,
-
-          ...(response.Data?.notification_preferences || {})
-
-        };
+        const stored = response.Data?.notification_preferences;
+        if (stored?.in_app && typeof stored.in_app === 'object') {
+          this.notificationPreferences = {
+            in_app: {
+              ...this.notificationPreferences.in_app,
+              ...stored.in_app
+            }
+          };
+        }
 
         this.alertService.success(
           'Notification preferences updated successfully!'

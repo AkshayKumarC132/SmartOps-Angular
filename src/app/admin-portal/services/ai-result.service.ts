@@ -426,9 +426,20 @@ export class AIResultService {
       );
     }
 
-    return throwError(() => ({
-      message,
-      originalError: error
-    }));
+    if (error instanceof HttpErrorResponse) {
+      const originalBody = error.error;
+      const body = originalBody && typeof originalBody === 'object' && !Array.isArray(originalBody)
+        ? { ...originalBody, message: (originalBody as Record<string, unknown>)['message'] || message }
+        : { message, detail: message, original: originalBody };
+      return throwError(() => new HttpErrorResponse({
+        error: body,
+        headers: error.headers,
+        status: error.status,
+        statusText: error.statusText,
+        url: error.url || undefined
+      }));
+    }
+
+    return throwError(() => new Error(message));
   }
 }

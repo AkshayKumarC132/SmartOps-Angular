@@ -181,29 +181,86 @@
         <div class="password-section">
           <div class="form-group full-width">
             <label>Current Password</label>
-            <input
-              type="password"
-              [(ngModel)]="passwordForm.current_password"
-              placeholder="Enter current password"
-            />
+            <div class="password-input-wrapper">
+              <input
+                [type]="showCurrentPassword ? 'text' : 'password'"
+                [(ngModel)]="passwordForm.current_password"
+                placeholder="Enter current password"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="password-visibility-button"
+                (click)="togglePasswordVisibility('current')"
+                [attr.aria-label]="showCurrentPassword ? 'Hide current password' : 'Show current password'"
+                [attr.title]="showCurrentPassword ? 'Hide password' : 'Show password'"
+              >
+                <svg *ngIf="!showCurrentPassword" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg *ngIf="showCurrentPassword" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                  <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 4-.8" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="form-group">
             <label>New Password</label>
-            <input
-              type="password"
-              [(ngModel)]="passwordForm.new_password"
-              placeholder="New password"
-            />
+            <div class="password-input-wrapper">
+              <input
+                [type]="showNewPassword ? 'text' : 'password'"
+                [(ngModel)]="passwordForm.new_password"
+                placeholder="New password"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                class="password-visibility-button"
+                (click)="togglePasswordVisibility('new')"
+                [attr.aria-label]="showNewPassword ? 'Hide new password' : 'Show new password'"
+                [attr.title]="showNewPassword ? 'Hide password' : 'Show password'"
+              >
+                <svg *ngIf="!showNewPassword" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg *ngIf="showNewPassword" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                  <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 4-.8" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="form-group">
             <label>Confirm New Password</label>
-            <input
-              type="password"
-              [(ngModel)]="passwordForm.confirm_password"
-              placeholder="Confirm password"
-            />
+            <div class="password-input-wrapper">
+              <input
+                [type]="showConfirmPassword ? 'text' : 'password'"
+                [(ngModel)]="passwordForm.confirm_password"
+                placeholder="Confirm password"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                class="password-visibility-button"
+                (click)="togglePasswordVisibility('confirm')"
+                [attr.aria-label]="showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'"
+                [attr.title]="showConfirmPassword ? 'Hide password' : 'Show password'"
+              >
+                <svg *ngIf="!showConfirmPassword" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <svg *ngIf="showConfirmPassword" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                  <path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8.1 2 12 2 12s3.6 7 10 7a10.6 10.6 0 0 0 4-.8" />
+                </svg>
+              </button>
+            </div>
           </div>
 
           <div class="password-action">
@@ -345,6 +402,11 @@
           </div>
 
           <div class="preference-row">
+            <div><strong>New tickets</strong></div>
+            <label class="toggle"><input type="checkbox" [(ngModel)]="notificationPreferences.in_app.ticket_created" /><span class="slider"></span></label>
+          </div>
+
+          <div class="preference-row">
             <div><strong>Ticket assigned to me</strong></div>
             <label class="toggle">
               <input
@@ -367,11 +429,20 @@
           </div>
 
           <div class="preference-row">
+            <div><strong>Priority changes</strong></div>
+            <label class="toggle"><input type="checkbox" [(ngModel)]="notificationPreferences.in_app.ticket_priority_changed" /><span class="slider"></span></label>
+          </div>
+          <div class="preference-row">
+            <div><strong>Category changes</strong></div>
+            <label class="toggle"><input type="checkbox" [(ngModel)]="notificationPreferences.in_app.ticket_category_changed" /><span class="slider"></span></label>
+          </div>
+
+          <div class="preference-row">
             <div><strong>New comments on my tickets</strong></div>
             <label class="toggle">
               <input
                 type="checkbox"
-                [(ngModel)]="notificationPreferences.in_app.ticket_comments"
+                [(ngModel)]="notificationPreferences.in_app.comment_added"
               />
               <span class="slider"></span>
             </label>
@@ -382,7 +453,7 @@
             <label class="toggle">
               <input
                 type="checkbox"
-                [(ngModel)]="notificationPreferences.in_app.sla_warnings"
+                [(ngModel)]="notificationPreferences.in_app.sla_warning"
               />
               <span class="slider"></span>
             </label>
@@ -393,106 +464,14 @@
             <label class="toggle">
               <input
                 type="checkbox"
-                [(ngModel)]="notificationPreferences.in_app.ai_suggestions"
+                [(ngModel)]="notificationPreferences.in_app.ai_suggestion"
               />
               <span class="slider"></span>
             </label>
           </div>
 
           <div class="preference-divider"></div>
-
-          <div class="preference-section-title">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="14" rx="2"
-                fill="none" stroke="currentColor" stroke-width="1.7" />
-              <path d="M4 7l8 6 8-6"
-                fill="none" stroke="currentColor" stroke-width="1.7"
-                stroke-linejoin="round" />
-            </svg>
-            <span>Email Notifications</span>
-          </div>
-
-          <div class="preference-row">
-            <div><strong>Ticket updates</strong></div>
-            <label class="toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="notificationPreferences.email.ticket_updates"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="preference-row">
-            <div><strong>Weekly digest</strong></div>
-            <label class="toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="notificationPreferences.email.weekly_digest"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="preference-row">
-            <div><strong>Mentions</strong></div>
-            <label class="toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="notificationPreferences.email.mentions"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="preference-divider"></div>
-
-          <div class="preference-section-title">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M7 4a2 2 0 1 0 0 4h2V4H7zM13 4a2 2 0 1 0 0 4h2V4h-2zM9 10H5a2 2 0 1 0 0 4h4v-4zM15 10h4a2 2 0 1 0 0 4h-4v-4zM9 16H7a2 2 0 1 0 0 4h2v-4zM15 16h2a2 2 0 1 0 0-4h-2v4z"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            <span>Slack Notifications</span>
-          </div>
-
-          <div class="preference-row">
-            <div><strong>Critical ticket alerts</strong></div>
-            <label class="toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="notificationPreferences.slack.critical_alerts"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="preference-row">
-            <div><strong>SLA breach alerts</strong></div>
-            <label class="toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="notificationPreferences.slack.sla_alerts"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
-
-          <div class="preference-row">
-            <div><strong>Team mentions</strong></div>
-            <label class="toggle">
-              <input
-                type="checkbox"
-                [(ngModel)]="notificationPreferences.slack.team_mentions"
-              />
-              <span class="slider"></span>
-            </label>
-          </div>
+          <p class="preference-help">Email and webhook delivery is controlled by your organization’s endpoint subscriptions in Integrations. Slack delivery is not enabled in this deployment, so unsupported toggles are not shown.</p>
 
           <div
             class="notification-message success-message"

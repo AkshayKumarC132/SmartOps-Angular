@@ -50,7 +50,16 @@ export class NotificationWebSocketService {
   }
 
   private openSocket(): void {
-    if (!this.shouldReconnect || !this.token) return;
+    // Read the latest token for every reconnect; never retain an expired JWT.
+    const currentToken = typeof localStorage !== 'undefined'
+      ? localStorage.getItem('access_token')
+      : null;
+    if (!currentToken) {
+      this.disconnect();
+      return;
+    }
+    this.token = currentToken;
+    if (!this.shouldReconnect) return;
 
     if (
       this.socket?.readyState === WebSocket.OPEN ||

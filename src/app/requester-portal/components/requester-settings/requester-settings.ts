@@ -61,11 +61,18 @@ export class RequesterSettings implements OnInit {
 
   preferences: any = {
     in_app: {
+      ticket_created: true,
       ticket_assigned: true,
       ticket_status_changed: true,
-      ticket_comments: true,
-      sla_warnings: true,
-      ai_suggestions: true
+      ticket_priority_changed: true,
+      ticket_category_changed: true,
+      comment_added: true,
+      tag_added: true,
+      tag_removed: true,
+      attachment_added: true,
+      attachment_deleted: true,
+      sla_warning: true,
+      ai_suggestion: true
     },
     email: {
       ticket_updates: true,

@@ -1,7 +1,7 @@
 
 import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 import { environment } from '../environments/environment';
-import Swal from 'sweetalert2';
 
 @Injectable({
   providedIn: 'root'
@@ -10,11 +10,9 @@ export class SessionWebsocketService {
   private socket: WebSocket | null = null;
 
   private heartbeat: ReturnType<typeof setInterval> | null = null;
-  private revocationTimer: ReturnType<typeof setTimeout> | null = null;
-  private revocationRetryAttempt = 0;
 
-  // A short interruption of either WebSocket must not immediately log out.
-  // Reconnect session monitoring first; log out only if it stays unavailable.
+  // Connection interruptions preserve the existing login. The UI is blocked
+  // until the session WebSocket reconnects; outages never revoke credentials.
   private sessionReconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private sessionReconnectAttempts = 0;
   private readonly sessionReconnectMaxDelayMs = 5000;
@@ -22,7 +20,6 @@ export class SessionWebsocketService {
   private intentionallyStopped = false;
   private handlingDisconnect = false;
   private connecting = false;
-  private flushingRevocations = false;
   private pageLeaving = false;
 
   private readonly heartbeatInterval = 15000;
@@ -31,17 +28,10 @@ export class SessionWebsocketService {
   // WebSocket interruptions. The endpoint does not use Redis or require a token.
   private healthCheckTimer: ReturnType<typeof setInterval> | null = null;
   private healthCheckInProgress = false;
-  private outagePopupVisible = false;
+  private readonly serverUnavailableSubject = new BehaviorSubject<boolean>(false);
+  readonly serverUnavailable$ = this.serverUnavailableSubject.asObservable();
   private readonly healthCheckIntervalMs = 5000;
 
-
-  // Retry pending revocation with bounded exponential backoff:
-  // 5s, 10s, 20s, 40s, then at most every 60s.
-  private readonly revocationRetryBaseDelay = 5000;
-  private readonly revocationRetryMaxDelay = 60000;
-
-  private readonly pendingRevocationKey =
-    'smartops_pending_session_revocation';
 
   private readonly pageReloadKey =
     'smartops_ws_page_reload';
@@ -77,6 +67,24 @@ export class SessionWebsocketService {
       }
     });
 
+    // Synchronize login/logout/context changes made in another browser tab.
+    window.addEventListener('storage', event => {
+      if (event.key !== 'access_token' && event.key !== null) return;
+
+      if (!event.newValue) {
+        this.disconnect();
+        if (!window.location.pathname.startsWith('/login')) {
+          window.location.replace('/login?error=session-ended');
+        }
+        return;
+      }
+
+      this.disconnect();
+      this.intentionallyStopped = false;
+      this.handlingDisconnect = false;
+      this.connect();
+    });
+
     // Start monitoring after successful authentication.
     window.addEventListener(
       'smartops-session-authenticated',
@@ -90,11 +98,9 @@ export class SessionWebsocketService {
       }
     );
 
-    // Retry pending backend revocation when network returns.
+    // Resume connectivity monitoring when the browser network returns.
+    // An outage never triggers logout or session revocation.
     window.addEventListener('online', () => {
-      this.clearRevocationRetry();
-      void this.flushPendingRevocation();
-
       const token = localStorage.getItem('access_token');
 
       if (token && !this.handlingDisconnect) {
@@ -106,13 +112,10 @@ export class SessionWebsocketService {
     window.addEventListener('offline', () => {
       if (localStorage.getItem('access_token') && !this.handlingDisconnect) {
         this.showBackendUnavailablePopup();
-        this.startHealthMonitoring();
       }
     });
 
-    // Process a pending revocation from an earlier server failure.
-    // Further retries are scheduled only while a revocation remains pending.
-    // Restore monitoring after browser refresh.
+    // Restore monitoring after browser refresh without changing the session.
     const token = localStorage.getItem('access_token');
 
     if (token) {
@@ -125,8 +128,6 @@ export class SessionWebsocketService {
       this.connect();
     }
 
-    // Process a pending revocation from an earlier server failure.
-    this.flushPendingRevocation();
   }
 
   // --------------------------------------------------
@@ -187,19 +188,13 @@ export class SessionWebsocketService {
   }
 
   private showBackendUnavailablePopup(): void {
-    if (this.outagePopupVisible || this.handlingDisconnect) {
+    if (this.handlingDisconnect || !localStorage.getItem('access_token')) {
       return;
     }
 
-    this.outagePopupVisible = true;
-    void Swal.fire({
-      icon: 'error',
-      title: 'Page Not Found',
-      text: 'The server connection is unavailable. The application will reconnect automatically.',
-      showConfirmButton: false,
-      allowOutsideClick: false,
-      allowEscapeKey: false
-    });
+    // Keep the authenticated session intact. The root component displays a
+    // full-screen blocker until the session WebSocket reconnects successfully.
+    this.serverUnavailableSubject.next(true);
   }
 
   // --------------------------------------------------
@@ -236,11 +231,9 @@ export class SessionWebsocketService {
 
     this.connecting = true;
 
-    const base =
-      (environment as any).wsUrl ||
-      environment.apiUrl
-        .replace(/^http/, 'ws')
-        .replace(/\/api\/v1\/?$/, '');
+    const configuredWsBase = String((environment as any).wsUrl ?? '').trim();
+    const base = configuredWsBase ||
+      `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}`;
 
     let socket: WebSocket;
 
@@ -278,12 +271,7 @@ export class SessionWebsocketService {
 
       this.stopHealthMonitoring();
 
-      if (this.outagePopupVisible) {
-        this.outagePopupVisible = false;
-        if (Swal.isVisible()) {
-          Swal.close();
-        }
-      }
+      this.serverUnavailableSubject.next(false);
 
       // A successful reconnect within the grace period preserves the login.
       this.clearSessionReconnectState();
@@ -527,17 +515,6 @@ this.sessionReconnectAttempts = 0;
       '[SESSION] Ending current login session.'
     );
 
-    // Save refresh token for backend revocation.
-    const refresh = localStorage.getItem('refresh_token');
-
-    if (refresh) {
-      localStorage.setItem(
-        this.pendingRevocationKey,
-        refresh
-      );
-      this.revocationRetryAttempt = 0;
-    }
-
     // Immediately clear local authentication.
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
@@ -554,132 +531,12 @@ this.sessionReconnectAttempts = 0;
   }
 
   // --------------------------------------------------
-  // BACKEND SESSION REVOCATION
-  // --------------------------------------------------
-
-  private async flushPendingRevocation(): Promise<void> {
-    if (
-      this.flushingRevocations ||
-      !navigator.onLine
-    ) {
-      return;
-    }
-
-    const refresh = localStorage.getItem(
-      this.pendingRevocationKey
-    );
-
-    // No pending revocation means no logout API request.
-    if (!refresh) {
-      return;
-    }
-
-    this.flushingRevocations = true;
-    this.clearRevocationRetry();
-
-    try {
-      const api =
-        environment.apiUrl.replace(/\/$/, '') +
-        '/auth/logout/';
-
-      console.log(
-        '[SESSION] Sending pending backend session revocation.'
-      );
-
-      const response = await fetch(api, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          refresh
-        })
-      });
-
-      if (response.ok) {
-        console.log(
-          '[SESSION] Backend session successfully revoked.'
-        );
-
-        localStorage.removeItem(this.pendingRevocationKey);
-        this.revocationRetryAttempt = 0;
-        this.clearRevocationRetry();
-
-      } else if (
-        response.status === 400 ||
-        response.status === 401
-      ) {
-        // The token is invalid, expired or already revoked.
-        // Retrying it cannot revoke anything further.
-        console.warn(
-          '[SESSION] Pending revocation token rejected:',
-          response.status
-        );
-
-        localStorage.removeItem(this.pendingRevocationKey);
-        this.revocationRetryAttempt = 0;
-        this.clearRevocationRetry();
-
-      } else {
-        // Keep the token and retry transient server errors with backoff.
-        console.warn(
-          '[SESSION] Backend revocation failed. A delayed retry is scheduled:',
-          response.status
-        );
-        this.scheduleRevocationRetry();
-      }
-
-    } catch (error) {
-      // Network/server unavailable: retain token and retry with backoff.
-      console.warn(
-        '[SESSION] Backend unavailable. A delayed revocation retry is scheduled.',
-        error
-      );
-      this.scheduleRevocationRetry();
-
-    } finally {
-      this.flushingRevocations = false;
-    }
-  }
-
-  // --------------------------------------------------
-  // REVOCATION RETRY SCHEDULING
-  // --------------------------------------------------
-
-  private scheduleRevocationRetry(): void {
-    if (
-      this.revocationTimer ||
-      !localStorage.getItem(this.pendingRevocationKey)
-    ) {
-      return;
-    }
-
-    const delay = Math.min(
-      this.revocationRetryBaseDelay * Math.pow(2, this.revocationRetryAttempt),
-      this.revocationRetryMaxDelay
-    );
-
-    this.revocationRetryAttempt += 1;
-
-    this.revocationTimer = setTimeout(() => {
-      this.revocationTimer = null;
-      void this.flushPendingRevocation();
-    }, delay);
-  }
-
-  private clearRevocationRetry(): void {
-    if (this.revocationTimer) {
-      clearTimeout(this.revocationTimer);
-      this.revocationTimer = null;
-    }
-  }
-
-  // --------------------------------------------------
   // PUBLIC DISCONNECT
   // --------------------------------------------------
 
   disconnect(): void {
     this.intentionallyStopped = true;
+    this.serverUnavailableSubject.next(false);
 
     this.clearSessionReconnectState();
     this.clearHeartbeat();

@@ -14,7 +14,8 @@ import {
   tap,
   map,
   shareReplay,
-  finalize
+  finalize,
+  EMPTY
 } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
@@ -72,6 +73,8 @@ export interface ConfirmSessionResponse {
   providedIn: 'root'
 })
 export class AuthService {
+  private logoutRequestInFlight = false;
+
   private readonly apiUrl =
     environment.apiUrl.replace(/\/+$/, '');
 
@@ -496,6 +499,7 @@ export class AuthService {
   // ----------------------------------------------------------
 
   clearSession(): void {
+    this.sessionWebsocket.disconnect();
     this.removeStorageItem('access_token');
     this.removeStorageItem('refresh_token');
     this.removeStorageItem('user');
@@ -509,27 +513,34 @@ export class AuthService {
   // ----------------------------------------------------------
 
   logoutApi(): Observable<any> {
-    const accessToken =
-      this.getStorageItem('access_token');
+    // A repeated click or competing component cannot send another logout POST.
+    if (this.logoutRequestInFlight) {
+      return EMPTY;
+    }
 
-    const refreshToken =
-      this.getStorageItem('refresh_token');
+    const accessToken = localStorage.getItem('access_token');
+    const refreshToken = localStorage.getItem('refresh_token');
 
-    // Clear local session immediately.
+    // No active credentials means the user is already locally logged out.
+    if (!accessToken && !refreshToken) {
+      return EMPTY;
+    }
+
+    this.logoutRequestInFlight = true;
     this.clearSession();
 
     return this.http.post(
       `${this.apiUrl}/auth/logout/`,
-      {
-        refresh: refreshToken ?? ''
-      },
+      { refresh: refreshToken ?? '' },
       {
         headers: accessToken
-          ? {
-              Authorization: `Bearer ${accessToken}`
-            }
+          ? { Authorization: `Bearer ${accessToken}` }
           : {}
       }
+    ).pipe(
+      finalize(() => {
+        this.logoutRequestInFlight = false;
+      })
     );
   }
 

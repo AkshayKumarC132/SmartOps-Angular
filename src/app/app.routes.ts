@@ -38,7 +38,7 @@ export const routes: Routes = [
     path: '',
     component: AdminLayout,
     canActivate: [authGuard, roleGuard],
-    canDeactivate: [navigationLockCanActivateChild],
+    canActivateChild: [navigationLockCanActivateChild],
     data: { roles: ['Admin', 'Additional Admin'] },
     children: [
       {
